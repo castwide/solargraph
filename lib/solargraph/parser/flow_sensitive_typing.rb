@@ -216,21 +216,22 @@ module Solargraph
           made = pins.drop(ivar ? ivars_from : locals_from).find do |pin|
             pin.name == name && pin.location&.range == range
           end
-          pins.push made.rejoin(rest_of_compound_statement) if made
+          pins.push made.rejoin(rest_of_compound_statement) if made.is_a?(Pin::BaseVariable)
         end
       end
 
       # True if #process_guarded_reassignment narrowed `name` for the
       # code after an if, from the end of the if to `rest`'s end
       #
-      # @param pins [Array<Pin::BaseVariable>]
+      # @param pins [Array<Pin::Base>]
       # @param name [String]
       # @param rest [Range]
       #
       # @return [Boolean]
       def narrowed? pins, name, rest
         pins.any? do |pin|
-          pin.source == :flow_sensitive_typing && pin.name == name && !pin.rejoined && pin.presence == rest
+          pin.is_a?(Pin::BaseVariable) && pin.source == :flow_sensitive_typing &&
+            pin.name == name && !pin.rejoined && pin.presence == rest
         end
       end
 
