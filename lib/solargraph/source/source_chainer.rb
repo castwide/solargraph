@@ -167,7 +167,7 @@ module Solargraph
           if brackets.zero? && parens.zero? && squares.zero? && [' ', "\r", "\n", "\t"].include?(char)
             in_whitespace = true
           else
-            if brackets.zero? && parens.zero? && squares.zero? && in_whitespace && !((char == '.') || (@source.code[(index + 1)..] || '').strip.start_with?('.'))
+            if brackets.zero? && parens.zero? && squares.zero? && in_whitespace && !((char == '.') || (@source.code[(index + 1)..] || raise(IndexError, "offset #{index} past end of source")).strip.start_with?('.'))
               rest = @source.code[(index + 1)..] || raise(IndexError, "offset #{index} past end of source")
               index += (rest.length - rest.lstrip.length)
               break
