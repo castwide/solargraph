@@ -23,6 +23,7 @@ module Solargraph
     #
     # @param path [String]
     # @return [Metagem, nil]
+    # @sg-ignore https://github.com/castwide/solargraph/pull/1451
     def find_by_path path
       return system_find_by_path(path) unless bundled?
 
@@ -104,6 +105,7 @@ module Solargraph
       nil
     end
 
+    # @return [void]
     def build_from_bundler_definition
       @metagems = Bundler.definition.specs.map do |spec|
         Metagem.from_specification(spec)
@@ -111,9 +113,11 @@ module Solargraph
       groups = Bundler.definition.groups.to_h do |group|
         [group, Bundler.definition.specs_for([group]).map(&:name)]
       end
+      # @sg-ignore Need to resolve @generic T from a block's yieldreturn
       @bundled_group_map = groups.transform_values { |names| names.map { |name| bundled_metagem_name_map[name] } }
     end
 
+    # @return [void]
     def build_from_gemfile_lock
       require 'bundler'
       parser = Bundler::LockfileParser.new(File.read(lockfile))
@@ -245,6 +249,7 @@ module Solargraph
     # @param version [String]
     # @return [Array(String, String), nil]
     def locate_loaded_gem name, version
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       spec = Gem::Specification.find_all_by_name(name).find { |gs| gs.version.to_s == version }
       spec && [spec.full_gem_path, spec.spec_file]
     end
@@ -290,6 +295,7 @@ module Solargraph
       exact = File.join(home, 'specifications', "#{name}-#{version}.gemspec")
       return exact if File.file?(exact)
       variants = Dir[File.join(home, 'specifications', "#{name}-#{version}-*.gemspec")].select { |f| File.file?(f) }
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       local = variants.find { |f| File.basename(f) == "#{name}-#{version}-#{Gem::Platform.local}.gemspec" }
       local || variants.first
     end
@@ -305,6 +311,7 @@ module Solargraph
     # @return [String]
     def rubygems_source_string source
       remotes = source.respond_to?(:remotes) ? source.remotes : []
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       remotes.empty? ? 'https://rubygems.org' : remotes.map { |r| r.to_s.chomp('/') }.join(',')
     end
 
@@ -372,18 +379,21 @@ module Solargraph
              .map { |spec| Metagem.from_specification(spec) }
     end
 
+    # @return [Hash{String => Metagem}]
     def bundled_metagem_name_map
       @bundled_metagem_name_map ||= bundled.to_set
                                            .classify(&:name)
                                            .transform_values(&:first)
     end
 
+    # @return [Hash{String => Metagem, nil}]
     def bundled_metagem_path_map
       @bundled_metagem_path_map ||= Hash.new do |hash, path|
         hash[path] = bundled.find { |mg| mg.require?(path) }
       end
     end
 
+    # @return [Hash{Symbol => Array<Metagem>}]
     def bundled_group_map
       @bundled_group_map ||= {}
     end

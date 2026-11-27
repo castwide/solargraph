@@ -10,7 +10,7 @@ module Solargraph
     # @return [String]
     attr_reader :full_path
 
-    # @return [String]
+    # @return [String, nil]
     attr_reader :spec_file
 
     # @return [String]
@@ -28,6 +28,13 @@ module Solargraph
     # @return [String]
     attr_reader :cache_name
 
+    # @param name [String]
+    # @param full_path [String]
+    # @param spec_file [String, nil]
+    # @param source [String]
+    # @param version [String]
+    # @param dependencies [Array<String>]
+    # @param require_paths [Array<String>, nil]
     def initialize name:, full_path:, spec_file:, source:, version:, dependencies:, require_paths: nil
       @name = name
       @full_path = full_path
@@ -46,6 +53,7 @@ module Solargraph
       !!@cache_name
     end
 
+    # @param path [String]
     def require? path
       require_paths.any? do |req|
         File.file?(File.join(full_path, req, "#{path}.rb"))
@@ -73,7 +81,7 @@ module Solargraph
                   dependencies: gem.runtime_dependencies.map(&:name))
     end
 
-    # @parse [String, nil]
+    # @param spec_file [String, nil]
     # @return [Array<String>]
     def self.parse_require_paths spec_file
       return ['lib'] unless spec_file && File.file?(spec_file)
@@ -81,11 +89,15 @@ module Solargraph
       source = Solargraph::Source.load(spec_file)
       node = Parser::NodeMethods.call_nodes_from(source.node)
                                 .flatten
+                                # @sg-ignore Array#flatten returns a bare Array
                                 .find { |node| node.children[1] == :require_paths= }
       return ['lib'] unless node &&
+                            # @sg-ignore Array#flatten returns a bare Array
                             node.children[2]&.type == :array &&
+                            # @sg-ignore Array#flatten returns a bare Array
                             node.children[2].children.all? { |elem| elem.type == :str }
 
+      # @sg-ignore Array#flatten returns a bare Array
       node.children[2]
           .children
           .map { |elem| elem.children[0] }
