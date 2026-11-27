@@ -209,6 +209,18 @@ module Solargraph
           [type, new_signature_pin]
         end
 
+        # @param api_map [ApiMap]
+        # @param name_pin [Pin::Base]
+        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @return [Boolean]
+        def any_argument_undefined? api_map, name_pin, locals
+          arg_name_pin = Pin::ProxyType.anonymous(name_pin.context,
+                                                  closure: name_pin.closure,
+                                                  gates: name_pin.gates,
+                                                  source: :chain)
+          arguments.any? { |arg| arg.infer(api_map, arg_name_pin, locals).undefined? }
+        end
+
         # @param pins [::Enumerable<Pin::Base>]
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base] its #binder resolves `self` in the declarations of `pins`
@@ -231,12 +243,24 @@ module Solargraph
             sorted_overloads = with_block + without_block
             # @type [Pin::Signature, nil]
             new_signature_pin = nil
+            # An argument of unknown type matches every overload, so the
+            # call may return what any matching overload returns
+            matched_types = []
+            first_signature = nil
+            any_undefined = nil
             # @sg-ignore flow sensitive typing should handle is_a? and next
             # @param ol [Pin::Signature]
             sorted_overloads.each do |ol|
-              type, new_signature_pin = match_overload_type(ol, p, api_map, name_pin, locals, type, new_signature_pin)
-              break if type.defined?
+              type, new_signature_pin = match_overload_type(ol, p, api_map, name_pin, locals, ComplexType::UNDEFINED,
+                                                            new_signature_pin)
+              next unless type.defined?
+              first_signature ||= new_signature_pin
+              matched_types.push type
+              any_undefined = any_argument_undefined?(api_map, name_pin, locals) if any_undefined.nil?
+              break unless any_undefined
             end
+            new_signature_pin = first_signature if first_signature
+            type = ComplexType.new(matched_types.flat_map(&:items).uniq) unless matched_types.empty?
             p = p.with_single_signature(new_signature_pin) unless new_signature_pin.nil?
             next p.proxy(type) if type.defined?
             if !p.macros.empty?
