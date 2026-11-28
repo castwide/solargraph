@@ -893,6 +893,27 @@ describe Solargraph::Source::Chain::Call do
     expect(clip.infer.rooted_tags).to eq('::Set<::Foo::Bar::Symbol>')
   end
 
+  it 'infers every overload an argument of unknown type could select' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @overload bar(value)
+        #   @param value [String]
+        #   @return [String]
+        # @overload bar(value)
+        #   @param value [Integer]
+        #   @return [Integer]
+        def bar(value); end
+      end
+      result = Foo.new.bar(unknown_method)
+      result
+    ), 'test.rb')
+    api_map = Solargraph::ApiMap.new
+    api_map.map source
+
+    clip = api_map.clip_at('test.rb', [11, 7])
+    expect(clip.infer.rooted_tags).to eq('::String, ::Integer')
+  end
+
   context 'with an RBS declaration of a core method' do
     around do |example|
       require 'tmpdir'
