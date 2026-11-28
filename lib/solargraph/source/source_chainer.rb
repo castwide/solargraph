@@ -152,6 +152,7 @@ module Solargraph
 
       # @param index [Integer]
       # @return [Integer]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       def get_signature_data_at index
         brackets = 0
         squares = 0
