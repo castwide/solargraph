@@ -40,8 +40,7 @@ module Solargraph
       # @param attribute [Boolean]
       # @param signatures [::Array<Signature>, nil]
       # @param anon_splat [Boolean]
-      # @param rbs_annotations [::Enumerable<::String>] RBS method annotations
-      #   (not YARD tags), e.g. 'pure' from %a{pure}
+      # @param rbs_annotations [::Enumerable<::String>] e.g. 'pure' from %a{pure}
       # @param context [ComplexType, ComplexType::UniqueType, nil]
       # @param overloading [Boolean] true for an RBS `def m: ... | ...` that adds to an earlier declaration's overloads
       # @param [Hash{Symbol => Object}] splat
@@ -406,8 +405,7 @@ module Solargraph
         @attribute
       end
 
-      # The method's RBS method annotations, e.g. 'pure' from %a{pure};
-      # not YARD tags. See
+      # The method's annotations, e.g. 'pure' from %a{pure}. See
       # https://github.com/ruby/rbs/blob/master/docs/syntax.md#annotations
       #
       # @return [::Set<::String>]

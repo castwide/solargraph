@@ -10,8 +10,7 @@ module Solargraph
         # @return [::Array<::Symbol>]
         attr_reader :delete
 
-        # RBS method annotations to add to the method, e.g. 'pure' for
-        # %a{pure}; not YARD tags. See
+        # Annotations to add to the method, e.g. 'pure' for %a{pure}. See
         # https://github.com/ruby/rbs/blob/master/docs/syntax.md#annotations
         #
         # @return [::Set<::String>]
@@ -25,8 +24,8 @@ module Solargraph
         # @param name [String]
         # @param tags [::Array<YARD::Tags::Tag>]
         # @param delete [::Array<Symbol>]
-        # @param rbs_annotations [::Enumerable<::String>] RBS method annotations
-        #   (not YARD tags) to add, e.g. 'pure' for %a{pure}
+        # @param rbs_annotations [::Enumerable<::String>] to add, e.g. 'pure'
+        #   for %a{pure}
         # @param splat [Hash]
         def initialize location, name, tags, delete = [], rbs_annotations: [], **splat
           super(location: location, name: name, **splat)
