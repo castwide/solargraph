@@ -25,11 +25,10 @@ module Solargraph
       @@conventions.delete_if { |c| c.is_a?(convention) }
     end
 
-    # The gems other than Solargraph that define the registered conventions,
-    # keyed like {Workspace#plugin_versions}. A Workspace with no directory
-    # has no config naming its plugins, so it uses these to pick its gem
-    # cache directory. A convention's gem is the loaded gem whose directory
-    # holds the file that defines the convention's class.
+    # Gems other than Solargraph defining registered conventions, keyed like
+    # {Workspace#plugin_versions}; a Workspace with no directory (so no config
+    # naming plugins) uses these to pick its gem cache directory. A convention's
+    # gem is the loaded gem whose directory holds its class's source file.
     #
     # @return [Hash{String => String}] gem name => version
     def self.plugin_versions
