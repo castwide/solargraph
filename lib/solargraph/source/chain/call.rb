@@ -87,7 +87,7 @@ module Solargraph
           # Accumulating every type's result treats the binder as a union, which is the only
           # multi-type binder ComplexType builds; dedup on rooted_tags rather than #tag, which
           # reports only the first member and so collapses two distinct unions.
-          narrowed(resolved.uniq { |pin| [pin.path, pin.return_type.rooted_tags] }, api_map, name_pin, locals)
+          narrowed_pins(resolved.uniq { |pin| [pin.path, pin.return_type.rooted_tags] }, api_map, name_pin, locals)
         end
 
         private
@@ -221,7 +221,7 @@ module Solargraph
         # @param name_pin [Pin::Base]
         # @param locals [::Array<Pin::LocalVariable, Pin::ExpressionNarrowing>]
         # @return [::Array<Pin::Base>]
-        def narrowed pins, api_map, name_pin, locals
+        def narrowed_pins pins, api_map, name_pin, locals
           steps = call_steps(name_pin)
           return pins if steps.nil? || location.nil? || with_block? || !arguments.empty?
           return pins unless pins.all? { |pin| pin.is_a?(Pin::Method) && (pin.attribute? || pin.pure?) }
