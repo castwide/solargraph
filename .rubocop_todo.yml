@@ -453,8 +453,7 @@ Style/WordArray:
 # SupportedStyles: long, short
 YARD/CollectionStyle:
   Exclude:
-    - 'lib/solargraph/api_map/constants.rb'
-    - 'lib/solargraph/api_map/store.rb'
+    - 'lib/solargraph/parser/comment_ripper.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
 # Configuration parameters: EnforcedStylePrototypeName.
@@ -467,7 +466,6 @@ YARD/MismatchName:
 
 YARD/TagTypeSyntax:
   Exclude:
-    - 'lib/solargraph/parser/comment_ripper.rb'
     - 'lib/solargraph/rbs_translator.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
