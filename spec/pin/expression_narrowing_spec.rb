@@ -68,8 +68,8 @@ describe Solargraph::Pin::ExpressionNarrowing do
     end
   end
 
-  it 'is an ExpressionType whose expression is its steps' do
-    expect(narrowing).to be_a(Solargraph::Pin::ExpressionType)
+  it 'is a Narrowing whose expression is its steps' do
+    expect(narrowing).to be_a(Solargraph::Pin::Narrowing)
     expect(narrowing.expression).to eq(narrowing.steps)
   end
 

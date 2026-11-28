@@ -15,7 +15,7 @@ module Solargraph
     autoload :Signature,        'solargraph/pin/signature'
     autoload :MethodAlias,      'solargraph/pin/method_alias'
     autoload :DelegatedMethod,  'solargraph/pin/delegated_method'
-    autoload :ExpressionType,   'solargraph/pin/expression_type'
+    autoload :Narrowing,        'solargraph/pin/narrowing'
     autoload :BaseVariable,     'solargraph/pin/base_variable'
     autoload :InstanceVariable, 'solargraph/pin/instance_variable'
     autoload :ClassVariable,    'solargraph/pin/class_variable'

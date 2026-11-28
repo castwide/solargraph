@@ -4,7 +4,7 @@ module Solargraph
   module Pin
     # Mix-in for pins that state the type an expression has within a range
     # of a file. A variable reference is the simplest expression.
-    module ExpressionType
+    module Narrowing
       # @!method presence
       #   @abstract
       #   @return [Range, nil] where the type holds

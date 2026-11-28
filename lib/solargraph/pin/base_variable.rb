@@ -7,7 +7,7 @@ module Solargraph
     class BaseVariable < Base
       # include Solargraph::Source::NodeMethods
       include Solargraph::Parser::NodeMethods
-      include ExpressionType
+      include Narrowing
 
       # @return [Array<Parser::AST::Node>]
       attr_reader :assignments

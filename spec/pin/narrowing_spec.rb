@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-describe Solargraph::Pin::ExpressionType do
-  it 'is an expression type whose expression is the variable name' do
+describe Solargraph::Pin::Narrowing do
+  it 'is a narrowing whose expression is the variable name' do
     map = Solargraph::SourceMap.load_string(%(
       x = 'string'
       x

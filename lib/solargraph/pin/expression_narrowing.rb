@@ -10,7 +10,7 @@ module Solargraph
     # or [:call, :[], key] for an index whose key is [[:literal, :sym, :k]]
     # or a variable root.
     class ExpressionNarrowing < Base
-      include ExpressionType
+      include Narrowing
 
       # @return [::Array<::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
       #     ::Array(:cvar, ::Symbol), ::Array(:self_call, ::Symbol),
