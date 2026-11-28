@@ -232,8 +232,7 @@ module Solargraph
           viewing = viewing.closure until viewing.nil? || viewing.is_a?(Pin::Closure)
           narrowings = locals.grep(Pin::ExpressionNarrowing).select do |narrowing|
             narrowing.expression == steps && narrowing.visible_at?(viewing, location) &&
-              # @sg-ignore Unresolved call to proves? on Solargraph::Pin::LocalVariable,
-              #   Solargraph::Pin::ExpressionNarrowing
+              # @sg-ignore https://github.com/apiology/solargraph/pull/358
               narrowing.proves?(api_map, bindings) && !rebound_between?(viewing, narrowing)
           end
           return pins if narrowings.empty?
