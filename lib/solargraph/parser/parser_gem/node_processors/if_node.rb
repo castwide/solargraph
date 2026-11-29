@@ -8,10 +8,11 @@ module Solargraph
           include ParserGem::NodeMethods
 
           def process
-            FlowSensitiveTyping.new(locals,
+            FlowSensitiveTyping.new(narrowings,
                                     ivars,
                                     enclosing_breakable_pin,
-                                    enclosing_compound_statement_pin).process_if(node)
+                                    enclosing_compound_statement_pin,
+                                    closure: region.closure).process_if(node)
             condition_node = node.children[0]
             if condition_node
               pins.push Solargraph::Pin::CompoundStatement.new(
@@ -20,7 +21,7 @@ module Solargraph
                 node: condition_node,
                 source: :parser
               )
-              NodeProcessor.process(condition_node, region, pins, locals, ivars)
+              NodeProcessor.process(condition_node, region, pins, narrowings, ivars)
             end
             then_node = node.children[1]
             if then_node
@@ -30,7 +31,7 @@ module Solargraph
                 node: then_node,
                 source: :parser
               )
-              NodeProcessor.process(then_node, region, pins, locals, ivars)
+              NodeProcessor.process(then_node, region, pins, narrowings, ivars)
             end
 
             else_node = node.children[2]
@@ -41,7 +42,7 @@ module Solargraph
                 node: else_node,
                 source: :parser
               )
-              NodeProcessor.process(else_node, region, pins, locals, ivars)
+              NodeProcessor.process(else_node, region, pins, narrowings, ivars)
             end
 
             true

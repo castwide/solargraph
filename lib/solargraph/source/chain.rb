@@ -95,12 +95,12 @@ module Solargraph
       #       in the chain, it changes.  (e.g., for 'b' in a.b.c, it
       #       should represent the type of 'a').
       #
-      # @param locals [::Array<Pin::LocalVariable>] Any local
-      #   variables / method parameters etc visible by the statement
+      # @param narrowings [::Array<Pin::Narrowing>] variables and expression
+      #   narrowings visible at this point
       #
       # @return [::Array<Pin::Base>] Pins representing possible return
       #   types of this method.
-      def define api_map, name_pin, locals
+      def define api_map, name_pin, narrowings
         return [] if undefined?
 
         # working_pin is the surrounding closure pin for the link
@@ -110,13 +110,17 @@ module Solargraph
         #
         # @todo ProxyType uses 'type' for the binder, but '
         working_pin = name_pin
+        # Lets Chain::Call find narrowings of repeated attr_reader and
+        # pure calls; see Pin::ProxyType#receiver_steps
+        receiver_steps = []
+        receiver_bindings = []
         # @sg-ignore Need to add nil check here
         links[0..-2].each do |link|
-          pins = link.resolve(api_map, working_pin, locals)
-          type = infer_from_definitions(pins, working_pin, api_map, locals)
+          pins = link.resolve(api_map, working_pin, narrowings)
+          type = infer_from_definitions(pins, working_pin, api_map, narrowings)
           if type.undefined?
             logger.debug do
-              "Chain#define(links=#{links.map(&:desc)}, name_pin=#{name_pin.inspect}, locals=#{locals}) => [] - undefined type from #{link.desc}"
+              "Chain#define(links=#{links.map(&:desc)}, name_pin=#{name_pin.inspect}, narrowings=#{narrowings}) => [] - undefined type from #{link.desc}"
             end
             return []
           end
@@ -125,23 +129,32 @@ module Solargraph
           # evaluation.  However, we use the last link's return type
           # for the binder, as this is chaining off of it, and the
           # binder is now the lhs of the rhs we are evaluating.
-          working_pin = Pin::ProxyType.anonymous(name_pin.context, binder: type, closure: name_pin, source: :chain)
+          receiver_bindings = pins.grep(Pin::LocalVariable) if receiver_steps&.empty? && link.is_a?(Chain::Call)
+          receiver_steps = next_receiver_steps(receiver_steps, link, pins)
+          working_pin = Pin::ProxyType.anonymous(name_pin.context,
+                                                 binder: type, closure: name_pin, source: :chain,
+                                                 receiver_steps: receiver_steps, receiver_bindings: receiver_bindings)
           logger.debug do
-            "Chain#define(links=#{links.map(&:desc)}, name_pin=#{name_pin.inspect}, locals=#{locals}) - after processing #{link.desc}, new working_pin=#{working_pin} with binder #{working_pin.binder}"
+            "Chain#define(links=#{links.map(&:desc)}, name_pin=#{name_pin.inspect}, narrowings=#{narrowings}) - after processing #{link.desc}, new working_pin=#{working_pin} with binder #{working_pin.binder}"
           end
         end
-        links.last.last_context = working_pin
-        links.last.resolve(api_map, working_pin, locals)
+        # links is never empty -- the constructor pads an empty links
+        # array with UNDEFINED_CALL -- but Array#last is typed nilable.
+        last_link = links.last
+        return [] if last_link.nil?
+
+        last_link.last_context = working_pin
+        last_link.resolve(api_map, working_pin, narrowings)
       end
 
       # @param api_map [ApiMap]
       # @param name_pin [Pin::Base] The pin for the closure in which this code runs
-      # @param locals [::Array<Pin::LocalVariable>]
+      # @param narrowings [::Array<Pin::Narrowing>]
       # @return [ComplexType]
       # @sg-ignore
-      def infer api_map, name_pin, locals
+      def infer api_map, name_pin, narrowings
         # includes binder as it is mutable in Pin::Block
-        cache_key = [node, node&.location, links, name_pin&.return_type, name_pin&.binder, locals]
+        cache_key = [node, node&.location, links, name_pin&.return_type, name_pin&.binder, narrowings]
         if @@inference_invalidation_key == api_map.hash
           cached = @@inference_cache[cache_key]
           return cached if cached
@@ -149,7 +162,7 @@ module Solargraph
           @@inference_invalidation_key = api_map.hash
           @@inference_cache = {}
         end
-        out = infer_uncached(api_map, name_pin, locals).downcast_to_literal_if_possible
+        out = infer_uncached(api_map, name_pin, narrowings).downcast_to_literal_if_possible
         logger.debug do
           "Chain#infer() - caching result - cache_key_hash=#{cache_key.hash}, links.map(&:hash)=#{links.map(&:hash)}, links=#{links}, cache_key.map(&:hash) = #{cache_key.map(&:hash)}, cache_key=#{cache_key}"
         end
@@ -158,20 +171,21 @@ module Solargraph
 
       # @param api_map [ApiMap]
       # @param name_pin [Pin::Base]
-      # @param locals [::Array<Pin::LocalVariable>]
+      # @param narrowings [::Array<Pin::Narrowing>]
       # @return [ComplexType, ComplexType::UniqueType]
-      def infer_uncached api_map, name_pin, locals
-        pins = define(api_map, name_pin, locals)
+      def infer_uncached api_map, name_pin, narrowings
+        pins = define(api_map, name_pin, narrowings)
         if pins.empty?
           logger.debug do
-            "Chain#infer_uncached(links=#{links.map(&:desc)}, locals=#{locals.map(&:desc)}) => undefined - no pins"
+            "Chain#infer_uncached(links=#{links.map(&:desc)}, narrowings=#{narrowings.map(&:desc)}) => undefined - no pins"
           end
           return ComplexType::UNDEFINED
         end
-        type = infer_from_definitions(pins, links.last.last_context, api_map, locals)
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1392
+        type = infer_from_definitions(pins, links.last.last_context, api_map, narrowings)
         out = maybe_nil(type, api_map)
         logger.debug do
-          "Chain#infer_uncached(links=#{links.map(&:desc)}, locals=#{locals.map(&:desc)}, " \
+          "Chain#infer_uncached(links=#{links.map(&:desc)}, narrowings=#{narrowings.map(&:desc)}, " \
             "name_pin=#{name_pin}, name_pin.closure=#{name_pin&.closure&.inspect}, " \
             "name_pin.binder=#{name_pin&.binder}) => #{out.rooted_tags.inspect}"
         end
@@ -184,9 +198,7 @@ module Solargraph
       end
 
       # @return [Boolean]
-      # @sg-ignore false "return type could not be inferred"
       def require_parameter?
-        # @sg-ignore false "Unresolved call to require_parameter? on Solargraph::Source::Chain::Link"
         links.last.is_a?(Chain::Parameter) && links.last.require_parameter?
       end
 
@@ -259,9 +271,9 @@ module Solargraph
       # @param pins [::Array<Pin::Base>]
       # @param name_pin [Pin::Base]
       # @param api_map [ApiMap]
-      # @param locals [::Enumerable<Pin::LocalVariable>]
+      # @param narrowings [::Array<Pin::Narrowing>]
       # @return [ComplexType, ComplexType::UniqueType]
-      def infer_from_definitions pins, name_pin, api_map, locals
+      def infer_from_definitions pins, name_pin, api_map, narrowings
         # @type [::Array<ComplexType, ComplexType::UniqueType>]
         types = []
         unresolved_pins = []
@@ -321,6 +333,42 @@ module Solargraph
           return type
         end
         type.self_to_type(name_pin.context)
+      end
+
+      # Extends receiver steps (see #define) with the step `link` reads, or
+      # breaks the chain (returns nil) once `link` is anything other than a
+      # variable or an argument-less attr_reader or pure (RBS %a{pure})
+      # call, the only ones known to return the same value on a repeat call.
+      #
+      # @param steps [::Array<::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+      #     ::Array(:cvar, ::Symbol), ::Array(:self_call, ::Symbol),
+      #     ::Array(:call, ::Symbol),
+      #     ::Array(:call, :[], ::Array<::Array(:literal, :str, ::String),
+      #       ::Array(:literal, :sym, ::Symbol), ::Array(:literal, :int, ::Integer),
+      #       ::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+      #       ::Array(:cvar, ::Symbol)>)>, nil] see Pin::ProxyType#receiver_steps
+      # @param link [Chain::Link]
+      # @param pins [::Array<Pin::Base>] what `link` resolved to
+      # @return [::Array<::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+      #     ::Array(:cvar, ::Symbol), ::Array(:self_call, ::Symbol),
+      #     ::Array(:call, ::Symbol),
+      #     ::Array(:call, :[], ::Array<::Array(:literal, :str, ::String),
+      #       ::Array(:literal, :sym, ::Symbol), ::Array(:literal, :int, ::Integer),
+      #       ::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+      #       ::Array(:cvar, ::Symbol)>)>, nil]
+      def next_receiver_steps steps, link, pins
+        return nil if steps.nil?
+        return nil unless steps.empty? || link.is_a?(Chain::Call)
+        # explicit self, e.g. 'self' in 'self.location', reads like a bare call
+        return steps if link.is_a?(Chain::Head) && link.word == 'self'
+        return [[:ivar, link.word.to_sym]] if link.is_a?(Chain::InstanceVariable)
+        return nil unless link.is_a?(Chain::Call) && !link.is_a?(Chain::ZSuper)
+        return nil if link.with_block? || !link.arguments.empty? || pins.empty?
+        return [[:lvar, link.word.to_sym]] if steps.empty? && pins.all?(Pin::LocalVariable)
+        return nil unless pins.all? { |pin| pin.is_a?(Pin::Method) && (pin.attribute? || pin.pure?) }
+
+        # a call with no receiver but self, e.g. 'location' in 'location.filename'
+        steps + [[steps.empty? ? :self_call : :call, link.word.to_sym]]
       end
 
       # @param type [ComplexType, ComplexType::UniqueType]

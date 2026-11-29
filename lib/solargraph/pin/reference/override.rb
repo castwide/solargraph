@@ -10,6 +10,12 @@ module Solargraph
         # @return [::Array<::Symbol>]
         attr_reader :delete
 
+        # Annotations to add to the method, e.g. 'pure' for %a{pure}. See
+        # https://github.com/ruby/rbs/blob/master/docs/syntax.md#annotations
+        #
+        # @return [::Set<::String>]
+        attr_reader :rbs_annotations
+
         def closure
           nil
         end
@@ -18,11 +24,14 @@ module Solargraph
         # @param name [String]
         # @param tags [::Array<YARD::Tags::Tag>]
         # @param delete [::Array<Symbol>]
+        # @param rbs_annotations [::Enumerable<::String>] to add, e.g. 'pure'
+        #   for %a{pure}
         # @param splat [Hash]
-        def initialize location, name, tags, delete = [], **splat
+        def initialize location, name, tags, delete = [], rbs_annotations: [], **splat
           super(location: location, name: name, **splat)
           @tags = tags
           @delete = delete
+          @rbs_annotations = rbs_annotations.to_set
         end
 
         # @param name [String]

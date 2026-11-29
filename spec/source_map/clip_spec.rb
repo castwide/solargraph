@@ -159,7 +159,7 @@ describe Solargraph::SourceMap::Clip do
     api_map.map source
     cursor = source.cursor_at(Solargraph::Position.new(2, 0))
     clip = described_class.new(api_map, cursor)
-    expect(clip.locals.map(&:name)).to include('x')
+    expect(clip.narrowings.map(&:name)).to include('x')
   end
 
   it 'detects local variables passed into blocks' do
@@ -173,7 +173,7 @@ describe Solargraph::SourceMap::Clip do
     api_map.map source
     cursor = source.cursor_at(Solargraph::Position.new(4, 0))
     clip = described_class.new(api_map, cursor)
-    expect(clip.locals.map(&:name)).to include('x')
+    expect(clip.narrowings.map(&:name)).to include('x')
   end
 
   it 'ignores local variables assigned after blocks' do
@@ -187,7 +187,7 @@ describe Solargraph::SourceMap::Clip do
     api_map.map source
     cursor = source.cursor_at(Solargraph::Position.new(3, 0))
     clip = described_class.new(api_map, cursor)
-    expect(clip.locals.map(&:name)).not_to include('z')
+    expect(clip.narrowings.map(&:name)).not_to include('z')
   end
 
   it 'puts local variables first in completion results' do
