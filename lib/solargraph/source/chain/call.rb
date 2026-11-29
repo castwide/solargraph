@@ -148,7 +148,7 @@ module Solargraph
                                                     gates: name_pin.gates,
                                                     source: :chain)
             atype = atypes[idx] ||= arg.infer(api_map, arg_name_pin, locals)
-            # @sg-ignore https://github.com/castwide/solargraph/pull/1494
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1474
             unless param.compatible_arg?(atype, api_map) || param.restarg?
               match = false
               break
