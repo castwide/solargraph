@@ -223,7 +223,7 @@ module Solargraph
       end
 
       # @return [String]
-      def narrowing_subject
+      def expression
         name
       end
 

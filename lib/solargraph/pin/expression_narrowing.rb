@@ -64,7 +64,7 @@ module Solargraph
       #       ::Array(:literal, :sym, ::Symbol), ::Array(:literal, :int, ::Integer),
       #       ::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
       #       ::Array(:cvar, ::Symbol)>)>]
-      def narrowing_subject
+      def expression
         steps
       end
 

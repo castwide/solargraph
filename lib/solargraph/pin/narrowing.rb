@@ -13,7 +13,7 @@ module Solargraph
       #   @param other_closure [Pin::Closure]
       #   @param other_loc [Location]
       #   @return [Boolean]
-      # @!method narrowing_subject
+      # @!method expression
       #   @abstract
       #   @return [String, ::Array<::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
       #       ::Array(:cvar, ::Symbol), ::Array(:self_call, ::Symbol),
