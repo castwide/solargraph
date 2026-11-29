@@ -176,7 +176,7 @@ module Solargraph
             # first node in a method call instead of the entire call.
             chain = Parser.chain(node, nil, nil)
             # @sg-ignore Need to add nil check here
-            result = chain.infer(api_map, closure, clip.locals).self_to_type(closure.context)
+            result = chain.infer(api_map, closure, clip.narrowings).self_to_type(closure.context)
             types.push result unless result.undefined?
           end
         end

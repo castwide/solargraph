@@ -42,13 +42,13 @@ module Solargraph
 
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Closure] name_pin.binder should give us the type of the object on which 'word' will be invoked
-        # @param locals [::Array<Pin::LocalVariable>]
-        def resolve api_map, name_pin, locals
+        # @param narrowings [::Array<Pin::Narrowing>]
+        def resolve api_map, name_pin, narrowings
           return super_pins(api_map, name_pin) if word == 'super'
           return yield_pins(api_map, name_pin) if word == 'yield'
-          found = api_map.var_at_location(locals, word, name_pin, location) if head?
+          found = api_map.var_at_location(Pin::Narrowing.variables(narrowings), word, name_pin, location) if head?
 
-          return inferred_pins([found], api_map, name_pin, locals) unless found.nil?
+          return inferred_pins([found], api_map, name_pin, narrowings) unless found.nil?
           binder = name_pin.binder
           # this is a q_call - i.e., foo&.bar - assume result of call
           # will be nil or result as if binder were not nil -
@@ -80,14 +80,14 @@ module Solargraph
                                                      gates: name_pin.gates,
                                                      binder: context,
                                                      source: :chain)
-            resolved.concat inferred_pins([pin], api_map, type_name_pin, locals)
+            resolved.concat inferred_pins([pin], api_map, type_name_pin, narrowings)
           end
           return [] if unresolved_type && !api_map.loose_unions
           return [] if resolved.empty?
           # Accumulating every type's result treats the binder as a union, which is the only
           # multi-type binder ComplexType builds; dedup on rooted_tags rather than #tag, which
           # reports only the first member and so collapses two distinct unions.
-          narrowed_pins(resolved.uniq { |pin| [pin.path, pin.return_type.rooted_tags] }, api_map, name_pin, locals)
+          narrowed_pins(resolved.uniq { |pin| [pin.path, pin.return_type.rooted_tags] }, api_map, name_pin, narrowings)
         end
 
         private
@@ -128,11 +128,11 @@ module Solargraph
         # @param pin [Pin::Method]
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base]
-        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @param type [ComplexType]
         # @param new_signature_pin [Pin::Signature, nil]
         # @return [::Array(ComplexType, Pin::Signature)]
-        def match_overload_type overload, pin, api_map, name_pin, locals, type, new_signature_pin
+        def match_overload_type overload, pin, api_map, name_pin, narrowings, type, new_signature_pin
           return [type, new_signature_pin] unless overload.arity_matches?(arguments, with_block?)
 
           match = true
@@ -147,7 +147,7 @@ module Solargraph
                                                     closure: name_pin.closure,
                                                     gates: name_pin.gates,
                                                     source: :chain)
-            atype = atypes[idx] ||= arg.infer(api_map, arg_name_pin, locals)
+            atype = atypes[idx] ||= arg.infer(api_map, arg_name_pin, narrowings)
             # @sg-ignore flow sensitive typing should handle is_a? and next
             unless param.compatible_arg?(atype, api_map) || param.restarg?
               match = false
@@ -162,9 +162,9 @@ module Solargraph
             # @sg-ignore Need to add nil check here
             blocktype = if block.links.map(&:class) == [BlockSymbol]
                           # like the bar in foo(&:bar)
-                          block_symbol_call_type(api_map, name_pin.context, block_atypes, locals)
+                          block_symbol_call_type(api_map, name_pin.context, block_atypes, narrowings)
                         else
-                          block_call_type(api_map, name_pin, locals)
+                          block_call_type(api_map, name_pin, narrowings)
                         end
           end
           new_signature_pin = overload.resolve_generics_from_context_until_complete(overload.generics, atypes, nil, nil,
@@ -219,9 +219,9 @@ module Solargraph
         # @param pins [::Array<Pin::Base>] what this call resolved to
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base]
-        # @param locals [::Array<Pin::LocalVariable, Pin::ExpressionNarrowing>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [::Array<Pin::Base>]
-        def narrowed_pins pins, api_map, name_pin, locals
+        def narrowed_pins pins, api_map, name_pin, narrowings
           steps = call_steps(name_pin)
           return pins if steps.nil? || location.nil? || with_block? || !arguments.empty?
           return pins unless pins.all? { |pin| pin.is_a?(Pin::Method) && (pin.attribute? || pin.pure?) }
@@ -230,12 +230,12 @@ module Solargraph
           viewing = name_pin
           # @sg-ignore https://github.com/castwide/solargraph/pull/1338
           viewing = viewing.closure until viewing.nil? || viewing.is_a?(Pin::Closure)
-          narrowings = locals.grep(Pin::ExpressionNarrowing).select do |narrowing|
+          applicable = narrowings.grep(Pin::ExpressionNarrowing).select do |narrowing|
             narrowing.expression == steps && narrowing.visible_at?(viewing, location) &&
               # @sg-ignore https://github.com/apiology/solargraph/pull/358
               narrowing.proves?(api_map, bindings) && !rebound_between?(viewing, narrowing)
           end
-          return pins if narrowings.empty?
+          return pins if applicable.empty?
 
           pins.map do |pin|
             type = pin.typify(api_map)
@@ -243,7 +243,7 @@ module Solargraph
             # @sg-ignore Wrong argument type for Enumerable#reduce: method expected
             #   Symbol, received Solargraph::ComplexType,
             #   Solargraph::ComplexType::UniqueType
-            type = narrowings.reduce(type) { |result, narrowing| narrowing.narrow(result, api_map) }
+            type = applicable.reduce(type) { |result, narrowing| narrowing.narrow(result, api_map) }
             # an undefined type would shadow the method's own
             type.defined? ? pin.proxy(type) : pin
           end
@@ -291,9 +291,9 @@ module Solargraph
         # @param pins [::Enumerable<Pin::Base>]
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base] its #binder resolves `self` in the declarations of `pins`
-        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [::Array<Pin::Base>]
-        def inferred_pins pins, api_map, name_pin, locals
+        def inferred_pins pins, api_map, name_pin, narrowings
           result = pins.map do |p|
             next p unless p.is_a?(Pin::Method)
             overloads = p.signatures
@@ -313,17 +313,17 @@ module Solargraph
             # @sg-ignore flow sensitive typing should handle is_a? and next
             # @param ol [Pin::Signature]
             sorted_overloads.each do |ol|
-              type, new_signature_pin = match_overload_type(ol, p, api_map, name_pin, locals, type, new_signature_pin)
+              type, new_signature_pin = match_overload_type(ol, p, api_map, name_pin, narrowings, type, new_signature_pin)
               break if type.defined?
             end
             p = p.with_single_signature(new_signature_pin) unless new_signature_pin.nil?
             next p.proxy(type) if type.defined?
             if !p.macros.empty?
-              result = process_macro(p, api_map, name_pin.context, locals)
+              result = process_macro(p, api_map, name_pin.context, narrowings)
               # @sg-ignore flow sensitive typing should be able to handle redefinition
               next result unless result.return_type.undefined?
             elsif !p.directives.empty?
-              result = process_directive(p, api_map, name_pin.context, locals)
+              result = process_directive(p, api_map, name_pin.context, narrowings)
               # @sg-ignore flow sensitive typing should be able to handle redefinition
               next result unless result.return_type.undefined?
             end
@@ -371,9 +371,9 @@ module Solargraph
         # @param pin [Pin::Base]
         # @param api_map [ApiMap]
         # @param context [ComplexType, ComplexType::UniqueType]
-        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [Pin::Base]
-        def process_macro pin, api_map, context, locals
+        def process_macro pin, api_map, context, narrowings
           pin.macros.each do |macro|
             # @todo 'Wrong argument type for
             #   Solargraph::Source::Chain::Call#inner_process_macro:
@@ -382,7 +382,7 @@ module Solargraph
             #   in the 'Chain::Array' class internally, leaving
             #   ::Array#each shadowed when it shouldn't be.
             # @sg-ignore macro is Solargraph::YardMap::Macro, wraps a YARD::Tags::MacroDirective
-            result = inner_process_macro(pin, macro, api_map, context, locals)
+            result = inner_process_macro(pin, macro, api_map, context, narrowings)
             return result unless result.return_type.undefined?
           end
           Pin::ProxyType.anonymous(ComplexType::UNDEFINED, source: :chain)
@@ -391,14 +391,14 @@ module Solargraph
         # @param pin [Pin::Method]
         # @param api_map [ApiMap]
         # @param context [ComplexType, ComplexType::UniqueType]
-        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [Pin::ProxyType]
-        def process_directive pin, api_map, context, locals
+        def process_directive pin, api_map, context, narrowings
           pin.directives.each do |dir|
             macro = api_map.named_macro(dir.tag.name)
             next if macro.nil?
             # @sg-ignore macro is Solargraph::YardMap::Macro, wraps a YARD::Tags::MacroDirective
-            result = inner_process_macro(pin, macro, api_map, context, locals)
+            result = inner_process_macro(pin, macro, api_map, context, narrowings)
             return result unless result.return_type.undefined?
           end
           Pin::ProxyType.anonymous ComplexType::UNDEFINED, source: :chain
@@ -408,10 +408,10 @@ module Solargraph
         # @param macro [YARD::Tags::MacroDirective]
         # @param api_map [ApiMap]
         # @param context [ComplexType, ComplexType::UniqueType]
-        # @param locals [::Array<Pin::LocalVariable, Pin::Parameter>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [Pin::ProxyType]
-        def inner_process_macro pin, macro, api_map, context, locals
-          vals = arguments.map { |c| Pin::ProxyType.anonymous(c.infer(api_map, pin, locals), source: :chain) }
+        def inner_process_macro pin, macro, api_map, context, narrowings
+          vals = arguments.map { |c| Pin::ProxyType.anonymous(c.infer(api_map, pin, narrowings), source: :chain) }
           txt = macro.tag.text.clone
           # @sg-ignore Need to add nil check here
           if txt.empty? && macro.tag.name
@@ -499,9 +499,9 @@ module Solargraph
         # @param api_map [ApiMap]
         # @param context [ComplexType, ComplexType::UniqueType]
         # @param block_parameter_types [::Array<ComplexType>]
-        # @param locals [::Array<Pin::LocalVariable>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [ComplexType, nil]
-        def block_symbol_call_type api_map, context, block_parameter_types, locals
+        def block_symbol_call_type api_map, context, block_parameter_types, narrowings
           # Ruby's shorthand for sending the passed in method name
           # to the first yield parameter with no arguments
           # @sg-ignore Need to add nil check here
@@ -530,9 +530,9 @@ module Solargraph
 
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base]
-        # @param locals [::Array<Pin::LocalVariable>]
+        # @param narrowings [::Array<Pin::Narrowing>]
         # @return [ComplexType, nil]
-        def block_call_type api_map, name_pin, locals
+        def block_call_type api_map, name_pin, narrowings
           return nil unless with_block?
 
           block_pin = find_block_pin(api_map)
@@ -540,7 +540,7 @@ module Solargraph
           # here will only be defined inside the block itself and we
           # need to be able to see them
           # @sg-ignore Need to add nil check here
-          block.infer(api_map, block_pin, locals)
+          block.infer(api_map, block_pin, narrowings)
         end
 
         protected

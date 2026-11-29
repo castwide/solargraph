@@ -18,14 +18,14 @@ module Solargraph
       # what an earlier read in the body sees on the next pass
       REPEATING = %i[while until while_post until_post for block numblock].freeze
 
-      # @param locals [Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::ExpressionNarrowing>]
+      # @param narrowings [Array<Pin::Narrowing>]
       # @param ivars [Array<Solargraph::Pin::InstanceVariable>]
       # @param enclosing_breakable_pin [Solargraph::Pin::Breakable, nil]
       # @param enclosing_compound_statement_pin [Solargraph::Pin::CompoundStatement, nil]
       # @param closure [Solargraph::Pin::Closure, nil] the enclosing closure,
       #   where narrowings of expressions such as 'pin.location' apply
-      def initialize locals, ivars, enclosing_breakable_pin, enclosing_compound_statement_pin, closure: nil
-        @locals = locals
+      def initialize narrowings, ivars, enclosing_breakable_pin, enclosing_compound_statement_pin, closure: nil
+        @narrowings = narrowings
         @ivars = ivars
         @enclosing_breakable_pin = enclosing_breakable_pin
         @enclosing_compound_statement_pin = enclosing_compound_statement_pin
@@ -222,11 +222,11 @@ module Solargraph
       # @return [void]
       def add_downcast_var pin, presence:, downcast_type:, downcast_not_type:
         if pin.is_a?(Pin::ExpressionNarrowing)
-          locals.push Pin::ExpressionNarrowing.new(steps: pin.steps, presence: presence,
-                                                   exclude_return_type: downcast_not_type,
-                                                   intersection_return_types: [downcast_type].compact,
-                                                   closure: pin.closure, location: pin.location,
-                                                   source: :flow_sensitive_typing)
+          narrowings.push Pin::ExpressionNarrowing.new(steps: pin.steps, presence: presence,
+                                                       exclude_return_type: downcast_not_type,
+                                                       intersection_return_types: [downcast_type].compact,
+                                                       closure: pin.closure, location: pin.location,
+                                                       source: :flow_sensitive_typing)
           return
         end
 
@@ -236,7 +236,7 @@ module Solargraph
                                source: :flow_sensitive_typing,
                                presence: presence)
         if pin.is_a?(Pin::LocalVariable)
-          locals.push(new_pin)
+          narrowings.push(new_pin)
         elsif pin.is_a?(Pin::InstanceVariable)
           ivars.push(new_pin)
         else
@@ -478,7 +478,8 @@ module Solargraph
         if variable_name.start_with?('@')
           ivars.find { |ivar| ivar.name == variable_name && (!ivar.presence || ivar.presence.include?(position)) }
         else
-          locals.find { |pin| pin.name == variable_name && (!pin.presence || pin.presence.include?(position)) }
+          # @sg-ignore flow sensitive typing needs to handle attrs
+          narrowings.find { |pin| pin.name == variable_name && (!pin.presence || pin.presence.include?(position)) }
         end
       end
 
@@ -702,7 +703,7 @@ module Solargraph
         %i[return raise next redo retry].include?(clause_node&.type)
       end
 
-      attr_reader :locals, :ivars, :enclosing_breakable_pin, :enclosing_compound_statement_pin, :closure
+      attr_reader :narrowings, :ivars, :enclosing_breakable_pin, :enclosing_compound_statement_pin, :closure
     end
   end
 end
