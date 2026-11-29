@@ -23,6 +23,14 @@ module Solargraph
       #         ::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
       #         ::Array(:cvar, ::Symbol)>)>] what the refinement is about:
       #     a variable name, or ExpressionNarrowing steps
+
+      # @param narrowings [::Array<Narrowing>] e.g. a source map's narrowings
+      # @return [::Array<BaseVariable>] the variables among `narrowings`,
+      #   without expression narrowings such as h[k]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1437
+      def self.variables narrowings
+        narrowings.grep(BaseVariable)
+      end
     end
   end
 end

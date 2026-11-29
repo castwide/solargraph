@@ -17,10 +17,10 @@ module Solargraph
       end
 
       # @sg-ignore Translate to something flow sensitive typing understands
-      # @return [Array<Solargraph::Pin::LocalVariable>]
-      def locals
+      # @return [Array<Pin::Narrowing>]
+      def narrowings
         generate
-        @locals || []
+        @narrowings || []
       end
 
       private
@@ -30,7 +30,7 @@ module Solargraph
         return if @generated
 
         @generated = true
-        @pins, @locals = Mapper.map(@source)
+        @pins, @narrowings = Mapper.map(@source)
       end
     end
   end

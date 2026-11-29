@@ -5,12 +5,12 @@ module Solargraph
     class FlowSensitiveTyping
       include Solargraph::Parser::NodeMethods
 
-      # @param locals [Array<Solargraph::Pin::LocalVariable>]
+      # @param narrowings [Array<Pin::Narrowing>]
       # @param ivars [Array<Solargraph::Pin::InstanceVariable>]
       # @param enclosing_breakable_pin [Solargraph::Pin::Breakable, nil]
       # @param enclosing_compound_statement_pin [Solargraph::Pin::CompoundStatement, nil]
-      def initialize locals, ivars, enclosing_breakable_pin, enclosing_compound_statement_pin
-        @locals = locals
+      def initialize narrowings, ivars, enclosing_breakable_pin, enclosing_compound_statement_pin
+        @narrowings = narrowings
         @ivars = ivars
         @enclosing_breakable_pin = enclosing_breakable_pin
         @enclosing_compound_statement_pin = enclosing_compound_statement_pin
@@ -210,7 +210,7 @@ module Solargraph
                                source: :flow_sensitive_typing,
                                presence: presence)
         if pin.is_a?(Pin::LocalVariable)
-          locals.push(new_pin)
+          narrowings.push(new_pin)
         elsif pin.is_a?(Pin::InstanceVariable)
           ivars.push(new_pin)
         else
@@ -303,7 +303,7 @@ module Solargraph
           ivars.find { |ivar| ivar.name == variable_name && (!ivar.presence || ivar.presence.include?(position)) }
         else
           # @sg-ignore flow sensitive typing needs to handle attrs
-          locals.find { |pin| pin.name == variable_name && (!pin.presence || pin.presence.include?(position)) }
+          narrowings.find { |pin| pin.name == variable_name && (!pin.presence || pin.presence.include?(position)) }
         end
       end
 
@@ -465,7 +465,7 @@ module Solargraph
         %i[return raise next redo retry].include?(clause_node&.type)
       end
 
-      attr_reader :locals, :ivars, :enclosing_breakable_pin, :enclosing_compound_statement_pin
+      attr_reader :narrowings, :ivars, :enclosing_breakable_pin, :enclosing_compound_statement_pin
     end
   end
 end
