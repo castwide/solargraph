@@ -28,7 +28,7 @@ describe Solargraph::Pin::ExpressionNarrowing do
 
   # @return [Array<Solargraph::Pin::Base>]
   def pins
-    api_map.source_map('test.rb').pins + api_map.source_map('test.rb').locals
+    api_map.source_map('test.rb').pins + api_map.source_map('test.rb').narrowings
   end
 
   # @return [Solargraph::Pin::ExpressionNarrowing]
@@ -68,8 +68,8 @@ describe Solargraph::Pin::ExpressionNarrowing do
     end
   end
 
-  it 'is an ExpressionType whose expression is its steps' do
-    expect(narrowing).to be_a(Solargraph::Pin::ExpressionType)
+  it 'is a Narrowing whose expression is its steps' do
+    expect(narrowing).to be_a(Solargraph::Pin::Narrowing)
     expect(narrowing.expression).to eq(narrowing.steps)
   end
 
@@ -121,7 +121,7 @@ describe Solargraph::Pin::ExpressionNarrowing do
     ), 'mod.rb')
     source_map = Solargraph::SourceMap.map(source)
     copies = source_map.pins.select { |pin| pin.is_a?(Solargraph::Pin::Method) && pin.name == 'bar' }
-    h = source_map.locals.find { |pin| pin.name == 'h' }
+    h = source_map.narrowings.find { |pin| pin.name == 'h' }
     narrowing = described_class.new(steps: [%i[lvar h], %i[call size]], presence: Solargraph::Range.from_to(4, 0, 6, 0),
                                     closure: copies.first,
                                     location: Solargraph::Location.new('mod.rb', Solargraph::Range.from_to(4, 0, 4, 0)))

@@ -13,8 +13,8 @@ module Solargraph
         # @return [Array<Pin::Base>]
         attr_reader :pins
 
-        # @return [Array<Pin::ExpressionType>] the file's variables and expression narrowings
-        attr_reader :expression_types
+        # @return [Array<Pin::Narrowing>]
+        attr_reader :narrowings
 
         # @return [Array<Pin::InstanceVariable>]
         attr_reader :ivars
@@ -22,13 +22,13 @@ module Solargraph
         # @param node [Parser::AST::Node]
         # @param region [Region]
         # @param pins [Array<Pin::Base>]
-        # @param expression_types [Array<Pin::ExpressionType>] the file's variables and expression narrowings
+        # @param narrowings [Array<Pin::Narrowing>]
         # @param ivars [Array<Pin::InstanceVariable>]
-        def initialize node, region, pins, expression_types, ivars
+        def initialize node, region, pins, narrowings, ivars
           @node = node
           @region = region
           @pins = pins
-          @expression_types = expression_types
+          @narrowings = narrowings
           @ivars = ivars
           @processed_children = false
         end
@@ -74,7 +74,7 @@ module Solargraph
           @processed_children = true
           node.children.each do |child|
             next unless Parser.is_ast_node?(child)
-            NodeProcessor.process(child, subregion, pins, expression_types, ivars)
+            NodeProcessor.process(child, subregion, pins, narrowings, ivars)
           end
         end
 

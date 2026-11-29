@@ -1559,7 +1559,7 @@ describe Solargraph::Parser::FlowSensitiveTyping do
         end
       )
       api_map = Solargraph::ApiMap.new.map(Solargraph::Source.load_string(code, 'test.rb'))
-      names = api_map.source_map('test.rb').locals.grep(Solargraph::Pin::LocalVariable).map(&:name)
+      names = api_map.source_map('test.rb').narrowings.grep(Solargraph::Pin::LocalVariable).map(&:name)
       expect(names.uniq).to contain_exactly('h', 'k')
     end
 

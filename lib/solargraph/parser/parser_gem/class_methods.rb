@@ -40,12 +40,12 @@ module Solargraph
         end
 
         # @param source [Source]
-        # @return [Array(Array<Pin::Base>, Array<Pin::ExpressionType>)]
+        # @return [Array(Array<Pin::Base>, Array<Pin::Narrowing>)]
         def map source
           # @sg-ignore Need to add nil check here
-          pins, expression_types, ivars = NodeProcessor.process(source.node, Region.new(source: source))
+          pins, narrowings, ivars = NodeProcessor.process(source.node, Region.new(source: source))
           pins.concat(ivars)
-          [pins, expression_types]
+          [pins, narrowings]
         end
 
         # @param source [Source]

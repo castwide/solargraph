@@ -35,10 +35,10 @@ module Solargraph
       # @param node [Parser::AST::Node]
       # @param region [Region]
       # @param pins [Array<Pin::Base>]
-      # @param expression_types [Array<Pin::ExpressionType>] the file's variables and expression narrowings
+      # @param narrowings [Array<Pin::Narrowing>]
       # @param ivars [Array<Pin::InstanceVariable>]
-      # @return [Array(Array<Pin::Base>, Array<Pin::ExpressionType>, Array<Pin::InstanceVariable>)]
-      def self.process node, region = Region.new, pins = [], expression_types = [], ivars = []
+      # @return [Array(Array<Pin::Base>, Array<Pin::Narrowing>, Array<Pin::InstanceVariable>)]
+      def self.process node, region = Region.new, pins = [], narrowings = [], ivars = []
         if pins.empty?
           pins.push Pin::Namespace.new(
             location: region.source.location,
@@ -46,17 +46,17 @@ module Solargraph
             source: :parser
           )
         end
-        return [pins, expression_types, ivars] unless Parser.is_ast_node?(node)
+        return [pins, narrowings, ivars] unless Parser.is_ast_node?(node)
         node_processor_classes = @@processors[node.type] || [NodeProcessor::Base]
 
         node_processor_classes.each do |klass|
-          processor = klass.new(node, region, pins, expression_types, ivars)
+          processor = klass.new(node, region, pins, narrowings, ivars)
           process_next = processor.process
 
           break unless process_next
         end
 
-        [pins, expression_types, ivars]
+        [pins, narrowings, ivars]
       end
     end
   end

@@ -18,8 +18,8 @@ module Solargraph
 
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Base]
-        # @param expression_types [::Array<Pin::ExpressionType>] variables and expression narrowings visible at this point
-        def resolve api_map, name_pin, expression_types
+        # @param narrowings [::Array<Pin::Narrowing>]
+        def resolve api_map, name_pin, narrowings
           super_pins(api_map, name_pin)
         end
       end

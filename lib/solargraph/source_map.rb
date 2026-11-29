@@ -27,14 +27,15 @@ module Solargraph
       pins + convention_pins
     end
 
-    # @return [Array<Pin::ExpressionType>] the file's variables and expression narrowings
-    def expression_types
-      data.expression_types
+    # @return [Array<Pin::Narrowing>]
+    def narrowings
+      data.narrowings
     end
 
+    # @deprecated Use #narrowings instead
     # @return [Array<Pin::BaseVariable>]
     def locals
-      @locals ||= Pin::ExpressionType.variables(expression_types)
+      Pin::Narrowing.variables(narrowings)
     end
 
     # @param source [Source]
@@ -70,7 +71,7 @@ module Solargraph
     def api_hash
       @api_hash ||= (pins_by_class(Pin::Constant) + pins_by_class(Pin::Namespace).select do |pin|
         pin.namespace.to_s > ''
-      end + pins_by_class(Pin::Reference) + pins_by_class(Pin::Method).map(&:node) + expression_types).hash
+      end + pins_by_class(Pin::Reference) + pins_by_class(Pin::Method).map(&:node) + narrowings).hash
     end
 
     # @return [String, nil]
@@ -134,7 +135,7 @@ module Solargraph
     # @return [Array<Solargraph::Pin::Base>]
     def locate_pins location
       # return nil unless location.start_with?("#{filename}:")
-      (pins + locals).select { |pin| pin.location == location }
+      (pins + Pin::Narrowing.variables(narrowings)).select { |pin| pin.location == location }
     end
 
     # @param line [Integer]
@@ -165,17 +166,11 @@ module Solargraph
     end
 
     # @param location [Location]
-    # @return [Array<Pin::ExpressionType>] variables and expression narrowings visible at this point
-    def expression_types_at location
+    # @return [Array<Pin::Narrowing>]
+    def narrowings_at location
       return [] if location.filename != filename
       closure = locate_closure_pin(location.range.start.line, location.range.start.character)
-      expression_types.select { |pin| pin.visible_at?(closure, location) }
-    end
-
-    # @param location [Location]
-    # @return [Array<Pin::BaseVariable>]
-    def locals_at location
-      Pin::ExpressionType.variables(expression_types_at(location))
+      narrowings.select { |pin| pin.visible_at?(closure, location) }
     end
 
     # @return [Array<Parser::AST::Node>]

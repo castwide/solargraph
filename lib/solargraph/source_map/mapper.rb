@@ -23,12 +23,12 @@ module Solargraph
         @filename = source.filename
         @code = source.code
         @comments = source.comments
-        @pins, @expression_types = Parser.map(source)
+        @pins, @narrowings = Parser.map(source)
         # @param p [Solargraph::Pin::Base]
         @pins.each { |p| p.source = :code }
-        @expression_types.each { |l| l.source = :code }
+        @narrowings.each { |l| l.source = :code }
         process_comment_directives
-        [@pins, @expression_types]
+        [@pins, @narrowings]
         # rescue Exception => e
         #   Solargraph.logger.warn "Error mapping #{source.filename}: [#{e.class}] #{e.message}"
         #   Solargraph.logger.warn e.backtrace.join("\n")

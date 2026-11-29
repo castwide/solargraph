@@ -111,25 +111,34 @@ describe Solargraph::Source::Chain::Call do
     expect(type.tag).to eq('String')
   end
 
-  it 'infers types from a named macro that a directive names' do
+  it 'infers types from a named macro matching a directive on the method' do
     source = Solargraph::Source.load_string(%(
-      class Foo
-        # @!macro [new] stringy
-        #   @return [String]
-        def a; end
-
-        # @!method stringy
-        def b
-          unknown_call
-        end
+      # @!macro [new] klassify
+      #   @return [Array<$1>]
+      class Example
+        # @!method klassify
+        def self.foo(klass); end
       end
-      Foo.new.b
+      Example.foo(String)
     ), 'test.rb')
-    api_map = Solargraph::ApiMap.new
-    api_map.map(source)
-    chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(11, 14))
+    api_map = Solargraph::ApiMap.new.map(source)
+    chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(7, 15))
     type = chain.infer(api_map, Solargraph::Pin::ROOT_PIN, [])
-    expect(type.tag).to eq('String')
+    expect(type.to_s).to eq('Array<String>')
+  end
+
+  it 'skips directives on the method that name no macro' do
+    source = Solargraph::Source.load_string(%(
+      class Example
+        # @!visibility private
+        def self.foo(klass); end
+      end
+      Example.foo(String)
+    ), 'test.rb')
+    api_map = Solargraph::ApiMap.new.map(source)
+    chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(5, 15))
+    type = chain.infer(api_map, Solargraph::Pin::ROOT_PIN, [])
+    expect(type.to_s).to eq('nil')
   end
 
   it 'infers generic types from Array#reverse' do

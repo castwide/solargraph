@@ -17,10 +17,10 @@ module Solargraph
       end
 
       # @sg-ignore Translate to something flow sensitive typing understands
-      # @return [Array<Solargraph::Pin::ExpressionType>] the file's variables and expression narrowings
-      def expression_types
+      # @return [Array<Pin::Narrowing>]
+      def narrowings
         generate
-        @expression_types || []
+        @narrowings || []
       end
 
       private
@@ -30,7 +30,7 @@ module Solargraph
         return if @generated
 
         @generated = true
-        @pins, @expression_types = Mapper.map(@source)
+        @pins, @narrowings = Mapper.map(@source)
       end
     end
   end
