@@ -21,10 +21,10 @@ module Solargraph
     def initialize directory, requires, extra_gem_names = []
       @repo = Repo.new(directory)
       @plugins = if directory
-        Workspace::Config.new(directory).plugins
-      else
-        []
-      end
+                   Workspace::Config.new(directory).plugins
+                 else
+                   []
+                 end
       @directory = directory
       @requires = requires
       @extra_gem_names = extra_gem_names
@@ -69,6 +69,7 @@ module Solargraph
     end
 
     # @param new_requires [Array<String>]
+    # @param new_gem_names [Array<String>]
     # @return [Boolean]
     def update new_requires, new_gem_names = []
       return false if requires == new_requires && new_gem_names == extra_gem_names && !cache_changed?

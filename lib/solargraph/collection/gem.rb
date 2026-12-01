@@ -7,9 +7,7 @@ module Solargraph
     class Gem < Base
       include Logging
 
-      attr_reader :metagem
-
-      attr_reader :plugins
+      attr_reader :metagem, :plugins
 
       @@path_source_cache = {}
 

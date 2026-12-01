@@ -116,10 +116,10 @@ module Solargraph
       raise ArgumentError, 'No gems specified.' if gems.empty?
       repo = Solargraph::Repo.new(options[:directory])
       plugins = if options[:directory]
-        Solargraph::Workspace::Config.new(options[:directory]).plugins
-      else
-        []
-      end
+                  Solargraph::Workspace::Config.new(options[:directory]).plugins
+                else
+                  []
+                end
       gems.each do |gem|
         if gem == 'core'
           Solargraph::Collection::Core.uncache
@@ -158,14 +158,14 @@ module Solargraph
     )
     option :directory, type: :string, desc: 'Workspace directory', default: Dir.pwd
     option :rebuild, type: :boolean, desc: 'Rebuild existing documentation', default: false
-    # @param names [Array<String>]
+    # @param gem_names [Array<String>]
     # @return [void]
     # @param [Array<Object>] gem_names
     def cache *gem_names
       repo = Solargraph::Repo.new(options[:directory])
       plugins = if options[:directory]
         Solargraph::Workspace::Config.new(options[:directory]).plugins
-      else
+                else
         []
       end
       plugins.each do |plugin|
