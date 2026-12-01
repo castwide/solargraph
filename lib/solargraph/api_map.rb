@@ -239,7 +239,7 @@ module Solargraph
 
       api_map.external.unloaded_gems.each do |metagem|
         out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
-        Collection::Gem.load metagem
+        Collection::Gem.load metagem, api_map.workspace.config.plugins
       end
       load(directory, loose_unions: loose_unions)
     end

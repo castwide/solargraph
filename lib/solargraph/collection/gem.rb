@@ -9,16 +9,20 @@ module Solargraph
 
       attr_reader :metagem
 
+      attr_reader :plugin_gems
+
       @@path_source_cache = {}
 
       # @param metagem [Metagem]
-      def initialize metagem
+      # @param plugins [Array<String>]
+      def initialize metagem, plugins = []
         super()
         @metagem = metagem
+        @plugins = plugins
       end
 
       def cache_file
-        File.join CacheDir.gem_dir, "#{metagem.cache_name}.ser"
+        File.join CacheDir.gem_dir, *plugin_directories, "#{metagem.cache_name}.ser"
       end
 
       def load
@@ -30,11 +34,20 @@ module Solargraph
         @pins ||= without_yard
       end
 
-      def self.cached? metagem
-        metagem.cacheable? && File.exist?(new(metagem).cache_file)
+      def self.cached? metagem, plugins = []
+        metagem.cacheable? && File.exist?(new(metagem, plugins).cache_file)
       end
 
       private
+
+      def plugin_directories
+        @plugins.map do |plugin|
+          gem = ::Gem::Specification.find_by_name(plugin)
+          Metagem.from_specification(gem).cache_name
+        rescue ::Gem::MissingSpecError => _e
+          nil
+        end
+      end
 
       def with_yard
         code_objects = Yardoc.load!(metagem)
