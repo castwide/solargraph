@@ -9,7 +9,7 @@ module Solargraph
 
       attr_reader :metagem
 
-      attr_reader :plugin_gems
+      attr_reader :plugins
 
       @@path_source_cache = {}
 
@@ -26,7 +26,7 @@ module Solargraph
       end
 
       def load
-        return super if metagem.cacheable?
+        return super if metagem.cacheable? && plugins_cacheable?
         @@path_source_cache[metagem.full_path] ||= pins
       end
 
@@ -35,18 +35,27 @@ module Solargraph
       end
 
       def self.cached? metagem, plugins = []
-        metagem.cacheable? && File.exist?(new(metagem, plugins).cache_file)
+        File.exist?(new(metagem, plugins).cache_file)
       end
 
       private
 
-      def plugin_directories
-        @plugins.map do |plugin|
+      def plugin_metagems
+        @plugin_metagems ||= plugins.map do |plugin|
           gem = ::Gem::Specification.find_by_name(plugin)
-          Metagem.from_specification(gem).cache_name
+          Metagem.from_specification(gem)
         rescue ::Gem::MissingSpecError => _e
+          Solargraph.logger.warn "Failed to load plugin #{plugin}"
           nil
-        end
+        end.compact
+      end
+
+      def plugin_directories
+        plugin_metagems.map(&:cache_name)
+      end
+
+      def plugins_cacheable?
+        plugin_metagems.all?(&:cacheable?)
       end
 
       def with_yard
@@ -62,7 +71,8 @@ module Solargraph
 
         # Generating an ApiMap is necessary for processing macros
         bench = Bench.new(source_maps: source_maps)
-        source_pins = ApiMap.new.catalog(bench).pins.select { |pin| files.include?(pin.filename) }
+        api_map = ApiMap.new.catalog(bench)
+        source_pins = api_map.pins - ApiMap.core_pins - api_map.external.pins
 
         rbs_pins = RbsMap::Gem.pins(metagem)
         RbsMap::Helpers.combine(source_pins, rbs_pins)

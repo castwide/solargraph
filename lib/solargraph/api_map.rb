@@ -19,6 +19,10 @@ module Solargraph
 
     @@core_pins = Collection::Core.load
 
+    def self.core_pins
+      @@core_pins
+    end
+
     # @param pins [Array<Solargraph::Pin::Base>]
     # @param loose_unions [Boolean] if true, a potential type can be
     #   inferred if ANY of the UniqueTypes in the base chain's
