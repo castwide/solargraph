@@ -34,8 +34,13 @@ module Solargraph
         @pins ||= without_yard
       end
 
+      def cacheable?
+        plugins_cacheable? && metagem.cacheable?
+      end
+
       def self.cached? metagem, plugins = []
-        File.exist?(new(metagem, plugins).cache_file)
+        coll = new(metagem, plugins)
+        coll.cacheable? && File.exist?(coll.cache_file)
       end
 
       private
@@ -51,7 +56,7 @@ module Solargraph
       end
 
       def plugin_directories
-        plugin_metagems.map(&:cache_name)
+        plugin_metagems.select(&:cacheable?).map(&:cache_name)
       end
 
       def plugins_cacheable?
