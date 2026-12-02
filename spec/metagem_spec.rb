@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'tmpdir'
+
 describe Solargraph::Metagem do
   let(:attributes) do
     {
@@ -62,6 +64,24 @@ describe Solargraph::Metagem do
                                                          full_path: gem_path,
                                                          spec_file: File.join(gem_path, 'gem-with-require-paths.gemspec'))
       expect(metagem.require_paths).to eq(['other'])
+    end
+
+    it 'uses frozen strings in `require_paths=` from an installed spec file' do
+      # RubyGems writes installed gemspecs with `"lib".freeze` literals
+      gem_path = File.join('spec', 'fixtures', 'gem-with-frozen-require-paths')
+      metagem = described_class.new(**attributes,
+                                    full_path: gem_path,
+                                    spec_file: File.join(gem_path, 'gem-with-frozen-require-paths.gemspec'))
+      expect(metagem.require_paths).to eq(['other'])
+    end
+
+    it 'defaults to lib when `require_paths=` has a non-literal element' do
+      Dir.mktmpdir do |dir|
+        spec_file = File.join(dir, 'foo.gemspec')
+        File.write(spec_file, "Gem::Specification.new { |s| s.require_paths = ['other'.upcase] }\n")
+        metagem = described_class.new(**attributes, full_path: dir, spec_file: spec_file)
+        expect(metagem.require_paths).to eq(['lib'])
+      end
     end
   end
 end
