@@ -82,13 +82,19 @@ module Solargraph
       node = Parser::NodeMethods.call_nodes_from(source.node)
                                 .flatten
                                 .find { |node| node.children[1] == :require_paths= }
-      return ['lib'] unless node &&
-                            node.children[2]&.type == :array &&
-                            node.children[2].children.all? { |elem| elem.type == :str }
+      # @sg-ignore Array#flatten returns a bare Array
+      return ['lib'] unless node && node.children[2]&.type == :array
 
-      node.children[2]
-          .children
-          .map { |elem| elem.children[0] }
+      # Installed gemspecs write each path as `"lib".freeze`
+      # @sg-ignore Array#flatten returns a bare Array
+      elems = node.children[2].children.map do |elem|
+        elem.type == :send && elem.children[1] == :freeze ? elem.children[0] : elem
+      end
+      # @sg-ignore Array#flatten returns a bare Array
+      return ['lib'] unless elems.all? { |elem| elem&.type == :str }
+
+      # @sg-ignore Array#flatten returns a bare Array
+      elems.map { |elem| elem.children[0] }
     end
   end
 end
