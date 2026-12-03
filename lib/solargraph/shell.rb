@@ -208,7 +208,7 @@ module Solargraph
 
       plugins = require_directory_plugins
       repo.bundled.each do |metagem|
-        next if Collection::Gem.cached?(metagem)
+        next if Collection::Gem.cached?(metagem, plugins) || !Collection::Gem.new(metagem, plugins).cacheable?
 
         puts "Caching #{metagem.name} #{metagem.version}"
         Collection::Gem.load(metagem, plugins)
