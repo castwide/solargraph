@@ -147,7 +147,7 @@ jobs:
     - name: clone https://github.com/lekemula/solargraph-rspec/
       run: |
        cd ..
-       git clone https://github.com/lekemula/solargraph-rspec/
+       git clone https://github.com/lekemula/solargraph-rspec/ --branch spec-workspace-plugins
        cd solargraph-rspec
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
