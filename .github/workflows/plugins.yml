@@ -181,6 +181,10 @@ jobs:
       run: |
         cd ../solargraph-rspec
         cp .solargraph.yml.example .solargraph.yml
+    - name: Update RBS collection
+      run: |
+        cd ../solargraph-rspec
+        bundle exec appraisal bundle exec rbs collection update
     - name: Solargraph generate RSpec gems YARD pins
       run: |
         cd ../solargraph-rspec
