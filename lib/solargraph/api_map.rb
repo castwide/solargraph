@@ -579,8 +579,9 @@ module Solargraph
                 else
                   get_methods(rooted_tag, scope: scope, visibility: visibility).select { |p| p.name == name }
                 end
-      methods = erase_generics(namespace_pin, rooted_type, methods) unless preserve_generics
-      methods
+      return methods if preserve_generics || !namespace_pin.is_a?(Pin::Namespace)
+
+      erase_generics(namespace_pin, rooted_type, methods)
     end
 
     # Get an array of all suggestions that match the specified path.
@@ -733,8 +734,7 @@ module Solargraph
       with_resolved_aliases = pins.map do |pin|
         next pin unless pin.is_a?(Pin::MethodAlias)
         resolved = resolve_method_alias(pin)
-        # @sg-ignore Need to add nil check here
-        next nil if resolved.respond_to?(:visibility) && !visibility.include?(resolved.visibility)
+        next nil if resolved.respond_to?(:visibility) && !visibility.include?(resolved&.visibility)
         resolved
       end.compact
       logger.debug do
@@ -867,6 +867,8 @@ module Solargraph
         if scope == :instance
           store.get_includes(fqns).reverse.each do |ref|
             in_tag = dereference(ref)
+            next if in_tag.nil?
+
             # @sg-ignore Need to add nil check here
             result.concat inner_get_methods_from_reference(in_tag, namespace_pin, rooted_type, scope, visibility, deep,
                                                            skip, true)

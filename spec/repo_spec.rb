@@ -21,6 +21,13 @@ describe Solargraph::Repo do
     end
   end
 
+  context 'without a directory' do
+    it 'finds system gems by name' do
+      repo = described_class.new(nil)
+      expect(repo.find_by_name('backport').name).to eq('backport')
+    end
+  end
+
   context 'with a bundle' do
     let(:directory) { File.join('spec', 'fixtures', 'external_bundled_gem') }
     let(:repo) { described_class.new(directory) }
