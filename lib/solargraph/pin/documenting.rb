@@ -30,6 +30,9 @@ module Solargraph
     # A module to add the Pin::Base#documentation method.
     #
     module Documenting
+      # @!method docstring
+      #   @return [YARD::Docstring]
+
       # A documentation formatter that either performs Markdown conversion for
       # text, or applies backticks for code blocks.
       #
