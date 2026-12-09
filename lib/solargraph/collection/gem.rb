@@ -38,6 +38,7 @@ module Solargraph
       end
 
       # @param metagem [Metagem]
+      # @param plugins [Array<String>]
       def self.cached? metagem, plugins = []
         coll = new(metagem, plugins)
         coll.cacheable? && File.exist?(coll.cache_file)
