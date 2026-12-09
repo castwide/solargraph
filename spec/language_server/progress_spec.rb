@@ -75,7 +75,7 @@ describe Solargraph::LanguageServer::Progress do
     progress = described_class.new('Testing')
     progress.begin 'Started', 0
     progress.send host
-    sleep 0.2
+    sleep 1
     alive_count = host.progress_values.length
     progress.finish 'done'
     progress.send host

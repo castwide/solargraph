@@ -141,13 +141,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SOLARGRAPH_CACHE: ${{ github.workspace }}/../solargraph-rspec/vendor/solargraph/cache
+      SOLARGRAPH_WITH_BUNDLER: "true"
       BUNDLE_PATH: ${{ github.workspace }}/../solargraph-rspec/vendor/bundle
     steps:
     - uses: actions/checkout@v3
     - name: clone https://github.com/lekemula/solargraph-rspec/
       run: |
        cd ..
-       git clone https://github.com/lekemula/solargraph-rspec/
+       git clone https://github.com/castwide/solargraph-rspec/ --branch spec-workspace-plugins
        cd solargraph-rspec
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
@@ -180,14 +181,18 @@ jobs:
       run: |
         cd ../solargraph-rspec
         cp .solargraph.yml.example .solargraph.yml
+    - name: Update RBS collection
+      run: |
+        cd ../solargraph-rspec
+        bundle exec appraisal bundle exec rbs collection update
     - name: Solargraph generate RSpec gems YARD pins
       run: |
         cd ../solargraph-rspec
-        SOLARGRAPH_WITH_BUNDLER=true bundle exec appraisal bundle exec solargraph bundle
+        bundle exec appraisal bundle exec solargraph bundle
     - name: Run specs
       run: |
         cd ../solargraph-rspec
-        SOLARGRAPH_WITH_BUNDLER=true bundle exec appraisal rspec --format progress
+        bundle exec appraisal rspec --format progress
 
   run_solargraph_rails_specs:
     # check out solargraph-rails as well as this project, and point the former to use the latter as a local gem

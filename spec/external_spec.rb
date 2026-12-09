@@ -69,6 +69,11 @@ describe Solargraph::External do
   end
 
   it 'imports all gems when bundler/require is required' do
+    %w[backport reverse_markdown].each do |gem|
+      metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name(gem))
+      Solargraph::Collection::Gem.load(metagem)
+    end
+
     external = described_class.new(directory, ['bundler/require'])
     gem_names = external.loaded_gems.map(&:name)
     expect(gem_names).to include('backport')
