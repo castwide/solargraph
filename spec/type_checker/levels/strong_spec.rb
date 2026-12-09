@@ -784,8 +784,6 @@ describe Solargraph::TypeChecker do
     end
 
     it 'understands Open3 methods' do
-      pending 'https://github.com/castwide/solargraph/pull/1292'
-
       source = Solargraph::Source.load_string(%(
         require 'open3'
 

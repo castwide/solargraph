@@ -303,7 +303,10 @@ module Solargraph
       # Combines same-path pins into one. They arise when a method is
       # documented in more than one file - a `@!parse` stub re-documenting
       # a method the gem already defines, or a reopened class. Aliases and
-      # DelegatedMethod are skipped; neither survives a merge.
+      # DelegatedMethod are skipped; neither survives a merge. Groups with
+      # an RBS pin are skipped too: Chain::Call resolves RBS reopens itself,
+      # adding the overloads of a `def m: ... | ...` and letting any other
+      # declaration replace the earlier one.
       #
       # @param pins [Array<Pin::Method>]
       # @return [Array<Pin::Method>]
@@ -312,7 +315,7 @@ module Solargraph
         pins.group_by(&:path).each_value do |group|
           # A pin indexed in more than one pinset recurs as the same object; combining it with itself reorders its signatures
           distinct = group.uniq(&:object_id)
-          if distinct.length == 1 || group.any? { |pin| pin.is_a?(Pin::MethodAlias) || pin.is_a?(Pin::DelegatedMethod) }
+          if distinct.length == 1 || group.any? { |pin| uncombinable?(pin) }
             result.concat(group)
           else
             # @sg-ignore group is never empty here (group_by never yields an empty group)
@@ -321,6 +324,12 @@ module Solargraph
           end
         end
         result
+      end
+
+      # @param pin [Pin::Method]
+      # @return [Boolean]
+      def uncombinable? pin
+        pin.is_a?(Pin::MethodAlias) || pin.is_a?(Pin::DelegatedMethod) || pin.source == :rbs
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
