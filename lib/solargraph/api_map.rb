@@ -253,6 +253,7 @@ module Solargraph
 
       api_map.external.unloaded_gems.each do |metagem|
         out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
+        # @sg-ignore ApiMap.load always sets a workspace
         Collection::Gem.load metagem, api_map.workspace.config.plugins
       end
       load(directory, loose_unions: loose_unions)
