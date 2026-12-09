@@ -89,6 +89,14 @@ module Solargraph
             end
             sections.last.concat l
           end
+          note_tags = docstring.tags(:note)
+          unless note_tags.empty?
+            note_section = DocSection.new(false)
+            text = "Notes:\n"
+            text += note_tags.map { |tag| "* #{tag.text}" }.join("\n")
+            note_section.concat text
+            sections.push note_section
+          end
           sections.map(&:to_s).join.strip
         end
       end
