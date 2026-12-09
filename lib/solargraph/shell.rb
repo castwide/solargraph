@@ -211,7 +211,7 @@ module Solargraph
         next if Collection::Gem.cached?(metagem, plugins) || !Collection::Gem.new(metagem, plugins).cacheable?
 
         puts "Caching #{metagem.name} #{metagem.version}"
-        Collection::Gem.load(metagem, plugins)
+        Collection::Gem.load(metagem, plugins, repo: repo)
       end
     end
 
