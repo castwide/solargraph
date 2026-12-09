@@ -304,8 +304,9 @@ module Solargraph
       # documented in more than one file - a `@!parse` stub re-documenting
       # a method the gem already defines, or a reopened class. Aliases and
       # DelegatedMethod are skipped; neither survives a merge. Groups with
-      # an overloading pin (`def m: ... | ...`) are skipped too:
-      # Chain::Call adds its overloads to the declaration it reopens.
+      # an RBS pin are skipped too: Chain::Call resolves RBS reopens itself,
+      # adding the overloads of a `def m: ... | ...` and letting any other
+      # declaration replace the earlier one.
       #
       # @param pins [Array<Pin::Method>]
       # @return [Array<Pin::Method>]
@@ -328,7 +329,7 @@ module Solargraph
       # @param pin [Pin::Method]
       # @return [Boolean]
       def uncombinable? pin
-        pin.is_a?(Pin::MethodAlias) || pin.is_a?(Pin::DelegatedMethod) || pin.overloading?
+        pin.is_a?(Pin::MethodAlias) || pin.is_a?(Pin::DelegatedMethod) || pin.source == :rbs
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
