@@ -94,7 +94,7 @@ module Solargraph
                end
       chosen ||= usable.min_by { |_, parsed_version| parsed_version }
       chosen ||= parsed.first
-      # @sg-ignore https://github.com/castwide/solargraph/pull/1474
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1259
       "#{metagem.name}-#{chosen[0]}"
     end
 
