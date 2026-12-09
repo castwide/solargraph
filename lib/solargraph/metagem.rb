@@ -25,7 +25,8 @@ module Solargraph
     # @return [Array<String>]
     attr_reader :dependencies
 
-    # @return [String]
+    # @todo strong typecheck missed nil from the unless in initialize
+    # @return [String, nil]
     attr_reader :cache_name
 
     # @param name [String]
