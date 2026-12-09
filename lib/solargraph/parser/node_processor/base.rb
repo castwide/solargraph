@@ -13,8 +13,8 @@ module Solargraph
         # @return [Array<Pin::Base>]
         attr_reader :pins
 
-        # @return [Array<Pin::LocalVariable>]
-        attr_reader :locals
+        # @return [Array<Pin::Narrowing>]
+        attr_reader :narrowings
 
         # @return [Array<Pin::InstanceVariable>]
         attr_reader :ivars
@@ -22,13 +22,13 @@ module Solargraph
         # @param node [Parser::AST::Node]
         # @param region [Region]
         # @param pins [Array<Pin::Base>]
-        # @param locals [Array<Pin::LocalVariable>]
+        # @param narrowings [Array<Pin::Narrowing>]
         # @param ivars [Array<Pin::InstanceVariable>]
-        def initialize node, region, pins, locals, ivars
+        def initialize node, region, pins, narrowings, ivars
           @node = node
           @region = region
           @pins = pins
-          @locals = locals
+          @narrowings = narrowings
           @ivars = ivars
           @processed_children = false
         end
@@ -74,7 +74,7 @@ module Solargraph
           @processed_children = true
           node.children.each do |child|
             next unless Parser.is_ast_node?(child)
-            NodeProcessor.process(child, subregion, pins, locals, ivars)
+            NodeProcessor.process(child, subregion, pins, narrowings, ivars)
           end
         end
 

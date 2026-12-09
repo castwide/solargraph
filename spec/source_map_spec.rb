@@ -88,7 +88,7 @@ describe Solargraph::SourceMap do
       end
     ), 'test.rb')
     loc = Solargraph::Location.new('test.rb', Solargraph::Range.from_to(3, 9, 3, 9))
-    locals = map.locals_at(loc)
+    locals = map.narrowings_at(loc)
     expect(locals).to be_empty
   end
 
@@ -102,7 +102,7 @@ describe Solargraph::SourceMap do
       end
     ), 'test.rb')
     loc = Solargraph::Location.new('test.rb', Solargraph::Range.from_to(4, 11, 3, 11))
-    locals = map.locals_at(loc)
+    locals = map.narrowings_at(loc)
     expect(locals).to be_empty
   end
 
@@ -116,7 +116,7 @@ describe Solargraph::SourceMap do
             Foo.bar += baz
        ), 'test.rb')
       loc = Solargraph::Location.new('test.rb', Solargraph::Range.from_to(3, 9, 3, 9))
-      locals = map.locals_at(loc)
+      locals = map.narrowings_at(loc)
       expect(locals).to be_empty
     end.not_to raise_error
   ensure
@@ -133,7 +133,7 @@ describe Solargraph::SourceMap do
             Foo.bar ||= baz
        ), 'test.rb')
       loc = Solargraph::Location.new('test.rb', Solargraph::Range.from_to(3, 9, 3, 9))
-      locals = map.locals_at(loc)
+      locals = map.narrowings_at(loc)
       expect(locals).to be_empty
     end.not_to raise_error
   ensure
@@ -150,7 +150,7 @@ describe Solargraph::SourceMap do
             Foo.bar = baz
        ), 'test.rb')
       loc = Solargraph::Location.new('test.rb', Solargraph::Range.from_to(3, 9, 3, 9))
-      locals = map.locals_at(loc)
+      locals = map.narrowings_at(loc)
       expect(locals).to be_empty
     end.not_to raise_error
   ensure
@@ -166,7 +166,7 @@ describe Solargraph::SourceMap do
         etc
       end
     ), 'test.rb')
-    locals = map.locals_at(Solargraph::Location.new('test.rb', Solargraph::Range.from_to(5, 0, 5, 0))).map(&:name)
+    locals = map.narrowings_at(Solargraph::Location.new('test.rb', Solargraph::Range.from_to(5, 0, 5, 0))).map(&:name)
     expect(locals).to eq(%w[x foo])
   end
 
