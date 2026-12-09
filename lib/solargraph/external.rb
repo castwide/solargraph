@@ -20,6 +20,11 @@ module Solargraph
     # @param extra_gem_names [Array<String>]
     def initialize directory, requires, extra_gem_names = []
       @repo = Repo.new(directory)
+      @plugins = if directory
+                   Workspace::Config.new(directory).plugins
+                 else
+                   []
+                 end
       @directory = directory
       @requires = requires
       @extra_gem_names = extra_gem_names
@@ -64,6 +69,7 @@ module Solargraph
     end
 
     # @param new_requires [Array<String>]
+    # @param new_gem_names [Array<String>]
     # @return [Boolean]
     def update new_requires, new_gem_names = []
       return false if requires == new_requires && new_gem_names == extra_gem_names && !cache_changed?
@@ -72,20 +78,6 @@ module Solargraph
       extra_gem_names.replace new_gem_names
       update!
       true
-    end
-
-    # @return [Array<String>]
-    def rbs_collection_paths
-      @rbs_collection_paths ||= read_rbs_collection_paths
-    end
-
-    # @return [String, nil]
-    def rbs_collection_config_path
-      # @todo Get rid of the '*' case
-      @rbs_collection_config_path ||= unless directory.nil? || directory.empty? || directory == '*'
-                                        yaml_file = File.join(directory, 'rbs_collection.yaml')
-                                        yaml_file if File.file?(yaml_file)
-                                      end
     end
 
     private
@@ -99,7 +91,7 @@ module Solargraph
     end
 
     def cache_changed?
-      unloaded_gems.any? { |gem| Collection::Gem.cached?(gem) }
+      unloaded_gems.any? { |gem| Collection::Gem.cached?(gem, @plugins) }
     end
 
     def load_requires
@@ -154,11 +146,11 @@ module Solargraph
     def process_gem metagem
       return if loaded_gems.include?(metagem) || unloaded_gems.include?(metagem)
 
-      if metagem.cacheable? && !Collection::Gem.cached?(metagem)
+      if metagem.cacheable? && !Collection::Gem.cached?(metagem, @plugins)
         unloaded_gems.add metagem
       else
         loaded_gems.add metagem
-        base_pins = Collection::Gem.load(metagem)
+        base_pins = Collection::Gem.load(metagem, @plugins)
         rbsc_pins = rbs_collection.load(metagem)
         if rbsc_pins.empty?
           pins.concat base_pins
