@@ -19,6 +19,7 @@ module Solargraph
 
     @@core_pins = Collection::Core.load
 
+    # @return [Array<Pin::Base>]
     def self.core_pins
       @@core_pins
     end
