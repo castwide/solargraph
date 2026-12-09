@@ -10,10 +10,11 @@ module Solargraph
           def process
             process_children
 
-            FlowSensitiveTyping.new(locals,
+            FlowSensitiveTyping.new(narrowings,
                                     ivars,
                                     enclosing_breakable_pin,
-                                    enclosing_compound_statement_pin).process_and(node)
+                                    enclosing_compound_statement_pin,
+                                    closure: region.closure).process_and(node)
           end
         end
       end

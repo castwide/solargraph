@@ -1579,7 +1579,7 @@ describe Solargraph::SourceMap::Mapper do
         end
       end
     ), 'test.rb')
-    locals = map.locals_at(
+    locals = map.narrowings_at(
       Solargraph::Location.new(
         'test.rb',
         Solargraph::Range.from_to(5, 0, 5, 0)
