@@ -115,7 +115,11 @@ module Solargraph
     def uncache *gems
       raise ArgumentError, 'No gems specified.' if gems.empty?
       repo = Solargraph::Repo.new(options[:directory])
-
+      plugins = if options[:directory]
+                  Solargraph::Workspace::Config.new(options[:directory]).plugins
+                else
+                  []
+                end
       gems.each do |gem|
         if gem == 'core'
           Solargraph::Collection::Core.uncache
@@ -123,7 +127,7 @@ module Solargraph
           FileUtils.rm_rf CacheDir.stdlib_dir
         else
           metagem = repo.find_by_name(gem)
-          Solargraph::Collection::Gem.uncache(metagem) if metagem
+          Solargraph::Collection::Gem.uncache(metagem, plugins) if metagem
         end
       end
     end
@@ -154,11 +158,12 @@ module Solargraph
     )
     option :directory, type: :string, desc: 'Workspace directory', default: Dir.pwd
     option :rebuild, type: :boolean, desc: 'Rebuild existing documentation', default: false
-    # @param names [Array<String>]
+    # @param gem_names [Array<String>]
     # @return [void]
     # @param [Array<Object>] gem_names
     def cache *gem_names
       repo = Solargraph::Repo.new(options[:directory])
+      plugins = require_directory_plugins
       metagems = if gem_names.empty?
                    if repo.bundled?
                      repo.bundled.select(&:cacheable?)
@@ -187,9 +192,9 @@ module Solargraph
                    end
                  end
       metagems.each do |metagem|
-        Collection::Gem.uncache(metagem) if options[:rebuild]
+        Collection::Gem.uncache(metagem, plugins) if options[:rebuild]
         puts "Caching #{metagem.name} #{metagem.version} (#{metagem.cache_name})"
-        Collection::Gem.load(metagem)
+        Collection::Gem.load(metagem, plugins)
       end
       puts "Documentation cached for #{metagems.count} gems."
     end
@@ -201,11 +206,12 @@ module Solargraph
       repo = Solargraph::Repo.new(options[:directory])
       raise "Bundle not found in #{options[:directory]}" unless repo.bundled?
 
+      plugins = require_directory_plugins
       repo.bundled.each do |metagem|
-        next if Collection::Gem.cached?(metagem)
+        next if Collection::Gem.cached?(metagem, plugins) || !Collection::Gem.new(metagem, plugins).cacheable?
 
         puts "Caching #{metagem.name} #{metagem.version}"
-        Collection::Gem.load(metagem)
+        Collection::Gem.load(metagem, plugins)
       end
     end
 
@@ -581,6 +587,21 @@ module Solargraph
       else
         puts pin.inspect
       end
+    end
+
+    # @return [Array<String>] Configured plugin names
+    def require_directory_plugins
+      plugins = if options[:directory]
+                  Solargraph::Workspace::Config.new(options[:directory]).plugins
+                else
+                  []
+                end
+      plugins.each do |plugin|
+        require plugin
+      rescue LoadError => e
+        Solargraph.logger.warn "Error loading plugin #{plugin}: [#{e.class}] #{e.message}"
+      end
+      plugins
     end
   end
 end
