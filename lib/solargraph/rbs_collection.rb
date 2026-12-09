@@ -4,6 +4,7 @@ module Solargraph
   # The RBS collection declared by a project's rbs_collection.lock.yaml.
   #
   class RbsCollection
+    # @return [String, nil]
     attr_reader :lockfile
 
     # @param lockfile [String, nil]
