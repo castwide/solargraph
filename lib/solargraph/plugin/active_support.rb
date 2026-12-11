@@ -14,8 +14,26 @@ module Solargraph
       private
 
       def classmethod_pins
-        pins_by_class(Pin::Reference::Include).map do |inc|
-          Pin::Reference::Extend.new(name: "#{inc.name}::ClassMethods", closure: inc.closure)
+        pins_by_class(Pin::Namespace).flat_map do |pin|
+          fqns = panel.api_map.qualify(pin.path, *pin.gates)
+          next unless pin.path && !pin.path.empty?
+          includes = ancestry(fqns)
+          includes.filter_map do |inc|
+            next if panel.api_map.get_path_pins("#{inc}::ClassMethods").empty?
+            Pin::Reference::Extend.new(name: "#{inc}::ClassMethods", closure: pin)
+          end
+        end
+        .compact
+      end
+
+      def ancestry(fqns, result = [])
+        includes = panel.api_map
+                        .get_includes(fqns)
+                        .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
+                        .reject { |inc| result.include?(inc) }
+        includes.each_with_object(result) do |inc, acc|
+          acc.push inc
+          acc.concat ancestry(inc, acc)
         end
       end
 
