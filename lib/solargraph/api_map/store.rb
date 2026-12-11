@@ -24,8 +24,8 @@ module Solargraph
       #   - pinsets[3] = workspace source pins (aka. "iced_pins")
       #   - pinsets[4] = currently open file pins
       # @return [Boolean] True if the index was updated
-      def update *pinsets, &block
-        return catalog(pinsets, &block) if pinsets.length != @pinsets.length
+      def update *pinsets
+        return catalog(pinsets) if pinsets.length != @pinsets.length
 
         changed = pinsets.find_index.with_index { |pinset, idx| @pinsets[idx] != pinset }
         return false unless changed
@@ -44,8 +44,7 @@ module Solargraph
                                     end
         end
         # @type [Index]
-        @index = @indexes.last.clone
-        @index = @index.merge(block.call) if block
+        @index = @indexes.last
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -302,7 +301,7 @@ module Solargraph
       # @param pinsets [Array<Array<Pin::Base>>]
       #
       # @return [true]
-      def catalog pinsets, &block
+      def catalog pinsets
         @pinsets = pinsets
         # @type [Array<Index>]
         @indexes = []
@@ -313,8 +312,7 @@ module Solargraph
             @indexes.push(@indexes.last&.merge(pins) || Solargraph::ApiMap::Index.new(pins))
           end
         end
-        @index = @indexes.last.clone
-        @index = @index.merge(block.call) if block
+        @index = @indexes.last
         constants.clear
         cached_qualify_superclass.clear
         true

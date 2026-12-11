@@ -112,7 +112,8 @@ module Solargraph
       end
       addon = Plugin::Addon.new
       Plugin.registry.each do |plugin|
-        panel ||= Plugin::Panel.new(source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+        temp ||= ApiMap.new(pins: iced_pins + bench.source_maps.flat_map(&:pins) + live_pins)
+        panel ||= Plugin::Panel.new(api_map: temp, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
         added = plugin.new(panel).addon
         addon.gem_names.concat added.gem_names
         addon.pins.concat added.pins
@@ -123,7 +124,7 @@ module Solargraph
       # @todo Determine what needs to be sent to global conventions
       conventions_environ.merge Convention.for_global(nil)
       external_changed = external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       @cache.clear if external_changed || store_changed
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
@@ -141,35 +142,17 @@ module Solargraph
       external.unloaded_gems
     end
 
-    # @return [Array<Pin::Base>]
-    def process_macros
-      macro_pins = []
-      Solargraph.logger.debug { "ApiMap#process_macros: processing macros for #{source_maps.size} source maps" }
-      Solargraph.logger.debug { "ApiMap#process_macros: store has #{store.macro_method_name_pins.size} macro method name pins" }
-      Solargraph.logger.debug { "ApiMap#process_macros: named macros: #{store.named_macros.keys.join(', ')}" }
-      source_maps.each do |source_map|
-        method_candidates = source_map.macro_method_candidates(store.macro_method_names)
-        Solargraph.logger.debug { "ApiMap#process_macros: processing source map for #{source_map.filename} with #{method_candidates.size} macro method candidates" }
-        method_candidates.each do |node|
-          closure = source_map.locate_closure_pin(node.location.line, node.location.column)
-          chain = Solargraph::Parser::ParserGem::NodeChainer.chain(node)
-          next unless node.children[0].nil? && store.macro_method_name_pins.key?(node.children[1].to_s)
-          match = store.macro_method_name_pins[node.children[1].to_s].find do |pin|
-            get_complex_type_methods(closure.return_type).include?(pin)
-          end
-          next unless match
-          match.macros.each do |macro|
-            macro_pins.concat macro.generate_pins_from(chain, match, source_map)
-          end
-          next
-        end
-      end
-      macro_pins
-    end
-
     # @return [Enumerable<Pin::Base>]
     def core_pins
       @@core_pins
+    end
+
+    def macro_method_names
+      store.macro_method_names
+    end
+
+    def macro_method_name_pins
+      store.macro_method_name_pins
     end
 
     # @param name [String, nil]
