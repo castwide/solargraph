@@ -26,7 +26,7 @@ module Solargraph
         .compact
       end
 
-      def ancestry(fqns, result = [])
+      def ancestry fqns, result = []
         includes = panel.api_map
                         .get_includes(fqns)
                         .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
