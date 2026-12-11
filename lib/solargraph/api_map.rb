@@ -123,7 +123,9 @@ module Solargraph
       # @todo Determine what needs to be sent to global conventions
       conventions_environ.merge Convention.for_global(nil)
       external_changed = external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) do
+        process_macros + call_site_pins
+      end
       @cache.clear if external_changed || store_changed
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
@@ -165,6 +167,20 @@ module Solargraph
         end
       end
       macro_pins
+    end
+
+    # Methods that carry call site templates, by name.
+    #
+    # @return [Hash{String => Array<Pin::Method>}]
+    def call_site_template_pins
+      store.call_site_template_pins
+    end
+
+    # The methods that calls to methods with call site templates define.
+    #
+    # @return [Array<Pin::Base>]
+    def call_site_pins
+      Parser::ParserGem::NodeProcessors::DefineMethodDefinitions::CallSites.new(self).pins
     end
 
     # @return [Enumerable<Pin::Base>]
