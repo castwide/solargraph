@@ -112,7 +112,8 @@ module Solargraph
       end
       addon = Plugin::Addon.new
       Plugin.registry.each do |plugin|
-        panel ||= Plugin::Panel.new(source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+        temp ||= ApiMap.new(pins: iced_pins + bench.source_maps.flat_map(&:pins) + live_pins)
+        panel ||= Plugin::Panel.new(api_map: temp, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
         added = plugin.new(panel).addon
         addon.gem_names.concat added.gem_names
         addon.pins.concat added.pins

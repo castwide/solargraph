@@ -2,17 +2,24 @@
 
 module Solargraph
   module Plugin
+    # A collection of data for use by plugins to generate addons.
+    #
     class Panel
-      attr_reader :source_maps, :live_map, :gem_names
+      attr_reader :api_map, :source_maps, :live_map, :gem_names
 
-      def initialize source_maps: [], live_map: nil, gem_names: []
+      # @param api_map [ApiMap]
+      # @param source_maps [Array<SourceMap>]
+      # @param live_map [SourceMap, nil]
+      # @param gem_names [Array<String>]
+      def initialize api_map:, source_maps: [], live_map: nil, gem_names: []
+        @api_map = api_map
         @source_maps = source_maps
         @live_map = live_map
         @gem_names = gem_names
       end
 
       def pins
-        @pins ||= source_maps.flat_map(&:pins)
+        @pins ||= source_maps.flat_map(&:pins) + (live_map&.pins || [])
       end
 
       def pins_by_class klass
