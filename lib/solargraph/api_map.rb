@@ -111,14 +111,15 @@ module Solargraph
         conventions_environ.merge map.conventions_environ
       end
       addon = Plugin::Addon.new
-      Plugin.registry.each do |plugin|
-        temp ||= ApiMap.new(pins: iced_pins + bench.source_maps.flat_map(&:pins) + live_pins)
-        panel ||= Plugin::Panel.new(api_map: temp, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
-        added = plugin.new(panel).addon
-        addon.gem_names.concat added.gem_names
-        addon.pins.concat added.pins
-      rescue StandardError => e
-        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+      if plugin_map.store.update(iced_pins + bench.source_maps.flat_map(&:pins) + live_pins)
+        Plugin.registry.each do |plugin|
+          panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          added = plugin.new(panel).addon
+          addon.gem_names.concat added.gem_names
+          addon.pins.concat added.pins
+        rescue StandardError => e
+          Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+        end
       end
 
       # @todo Determine what needs to be sent to global conventions
@@ -813,11 +814,6 @@ module Solargraph
     # @return [Hash{String => SourceMap}]
     attr_reader :source_map_hash
 
-    # @return [ApiMap::Store]
-    def store
-      @store ||= Store.new
-    end
-
     # @return [Solargraph::ApiMap::Cache]
     attr_reader :cache
 
@@ -1054,7 +1050,16 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
+    def plugin_map
+      @plugin_map ||= ApiMap.new
+    end
+
     protected
+
+    # @return [ApiMap::Store]
+    def store
+      @store ||= Store.new
+    end
 
     # @todo need to model type def statement in chains as a symbol so
     #   that this overload of 'protected' will typecheck @sg-ignore
