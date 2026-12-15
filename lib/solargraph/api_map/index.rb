@@ -201,14 +201,18 @@ module Solargraph
 
       # @return [void]
       def map_overrides
+        # Each replaced pin mapped to its replacement. The large arrays get
+        # one pass at the end rather than one per pin.
+        swaps = {}.compare_by_identity
         pins_by_class(Pin::Reference::Override).each do |ovr|
           # Iterate a copy: applying an override rewrites this array.
           (path_pin_hash[ovr.name] || []).dup.each do |pin|
             new_pin = ((path_pin_hash[pin.path.sub('#initialize', '.new')] || []).first if pin.path.end_with?('#initialize'))
-            apply_override pin, ovr
-            apply_override new_pin, ovr if new_pin
+            apply_override pin, ovr, swaps
+            apply_override new_pin, ovr, swaps if new_pin
           end
         end
+        swap_pending_pins swaps
       end
 
       # Join the override onto the pin as the higher-authority side and swap
@@ -216,14 +220,15 @@ module Solargraph
       #
       # @param pin [Pin::Base]
       # @param ovr [Pin::Reference::Override]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
       # @return [void]
-      def apply_override pin, ovr
+      def apply_override pin, ovr, swaps
         combined = pin.combine_with(override_pin_for(pin, ovr))
         # combined belongs to us alone, so deleting from it touches nothing shared.
         ovr.delete.each { |name| combined.docstring.delete_tags(name.to_s) }
         rebind_parameters combined
         combined.reset_generated!
-        replace_pin pin, combined
+        replace_pin pin, combined, swaps
       end
 
       # A Parameter reads its type from its closure's docstring, so the
@@ -299,19 +304,53 @@ module Solargraph
         nil
       end
 
+      # Swap new_pin in where later overrides look pins up, and record the
+      # swap for the larger collections, which swap_pending_pins updates.
+      #
       # @param old_pin [Pin::Base]
       # @param new_pin [Pin::Base]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
       # @return [void]
-      def replace_pin old_pin, new_pin
+      def replace_pin old_pin, new_pin, swaps
         replaced_pins[new_pin] = original_pin(old_pin)
         swap_macro_pin old_pin, new_pin
-        swap_pin pins, old_pin, new_pin
-        swap_pin namespace_hash[old_pin.namespace], old_pin, new_pin
-        swap_pin pin_class_hash[old_pin.class], old_pin, new_pin
         swap_pin path_pin_hash[old_pin.path], old_pin, new_pin
+        swaps[old_pin] = new_pin
+        nil
+      end
+
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def swap_pending_pins swaps
+        return nil if swaps.empty?
+
+        swap_latest_pins pins, swaps
+        swaps.each_key.map(&:class).uniq.each { |klass| swap_latest_pins pin_class_hash[klass], swaps }
+        swaps.each_key.map(&:namespace).uniq.each { |namespace| swap_latest_pins namespace_hash[namespace], swaps }
         # Rebuilt lazily from pin_class_hash, which just changed.
         @pin_select_cache.clear
         nil
+      end
+
+      # @param collection [::Array<Pin::Base>, nil]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def swap_latest_pins collection, swaps
+        return nil if collection.nil?
+
+        collection.map! { |pin| latest_pin(swaps, pin) }
+        nil
+      end
+
+      # A pin overridden twice was replaced by a pin that was replaced in
+      # turn; follow the chain to the last one.
+      #
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @param pin [Pin::Base]
+      # @return [Pin::Base]
+      def latest_pin swaps, pin
+        pin = swaps[pin] while swaps.key?(pin)
+        pin
       end
 
       # @return [void]
