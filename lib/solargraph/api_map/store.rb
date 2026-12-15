@@ -18,11 +18,6 @@ module Solargraph
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
-      #   - pinsets[0] = core Ruby pins
-      #   - pinsets[1] = documentation/gem pins
-      #   - pinsets[2] = convention pins
-      #   - pinsets[3] = workspace source pins (aka. "iced_pins")
-      #   - pinsets[4] = currently open file pins
       # @return [Boolean] True if the index was updated
       def update *pinsets, &block
         return catalog(pinsets, &block) if pinsets.length != @pinsets.length

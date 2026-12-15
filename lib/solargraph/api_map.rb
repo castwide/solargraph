@@ -111,7 +111,8 @@ module Solargraph
         conventions_environ.merge map.conventions_environ
       end
       addon = Plugin::Addon.new
-      if plugin_map.store.update(iced_pins + bench.source_maps.flat_map(&:pins) + live_pins)
+      if plugin_map.store.update(@@core_pins, external.pins, iced_pins, live_pins)
+        plugin_map.cache.clear
         Plugin.registry.each do |plugin|
           panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
           added = plugin.new(panel).addon
@@ -814,9 +815,6 @@ module Solargraph
     # @return [Hash{String => SourceMap}]
     attr_reader :source_map_hash
 
-    # @return [Solargraph::ApiMap::Cache]
-    attr_reader :cache
-
     # @param rooted_tag [String] A fully qualified namespace, with
     #   generic parameter values if applicable
     # @param scope [Symbol] :class or :instance
@@ -1055,6 +1053,9 @@ module Solargraph
     end
 
     protected
+
+    # @return [Solargraph::ApiMap::Cache]
+    attr_reader :cache
 
     # @return [ApiMap::Store]
     def store
