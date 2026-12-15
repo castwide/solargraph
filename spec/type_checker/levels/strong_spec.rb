@@ -1620,6 +1620,16 @@ describe Solargraph::TypeChecker do
         .to eq ['Declared type String does not match inferred type String, nil for variable x']
     end
 
+    it 'resolves calls on class variables in a namespace body' do
+      checker = type_checker(%(
+        module Foo
+          @@bar = 'bar'
+          @@bar.upcase
+        end
+      ))
+      expect(checker.problems.map(&:message)).to be_empty
+    end
+
     it 'types method parameters from inline rbs signatures' do
       checker = type_checker(%(
         class Foo
