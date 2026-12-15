@@ -75,7 +75,11 @@ module Solargraph
         # Generating an ApiMap is necessary for processing macros
         bench = Bench.new(source_maps: source_maps)
         api_map = ApiMap.new.catalog(bench)
-        source_pins = api_map.pins - ApiMap.core_pins - api_map.external.pins
+        # An override in this gem swaps in a new pin for the core or gem pin
+        # it targets; leave that out too, or each gem cached after it holds
+        # another copy.
+        outside_pins = (ApiMap.core_pins + api_map.external.pins).to_set
+        source_pins = api_map.pins.reject { |pin| outside_pins.include?(api_map.original_pin(pin)) }
 
         rbs_pins = RbsMap::Gem.pins(metagem)
         RbsMap::Helpers.combine(source_pins, rbs_pins)

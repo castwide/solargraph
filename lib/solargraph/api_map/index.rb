@@ -104,6 +104,18 @@ module Solargraph
         @factory_parameter_hash ||= Hash.new { |h, k| h[k] = [] }
       end
 
+      # The pin that overrides replaced to produce this one, or the pin
+      # itself if no override replaced it. Overrides swap in a new pin
+      # rather than change the one they target, so a pin from the core or
+      # a gem comes back as a new object; this finds the one it came from.
+      #
+      # @param pin [Pin::Base]
+      # @return [Pin::Base]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1266
+      def original_pin pin
+        replaced_pins.fetch(pin, pin)
+      end
+
       # @param pins [Enumerable<Pin::Base>]
       # @return [self]
       def merge pins
@@ -114,7 +126,14 @@ module Solargraph
 
       attr_writer :pins, :pin_select_cache, :namespace_hash, :pin_class_hash, :path_pin_hash, :include_references,
                   :extend_references, :prepend_references, :superclass_references, :factory_parameter_hash,
-                  :macro_method_names, :macro_method_name_pins, :included_mixin_references
+                  :macro_method_names, :macro_method_name_pins, :included_mixin_references, :replaced_pins
+
+      # Each pin an override swapped in, mapped to the pin it first replaced.
+      #
+      # @return [Hash{Pin::Base => Pin::Base}]
+      def replaced_pins
+        @replaced_pins ||= {}.compare_by_identity
+      end
 
       # @return [self]
       def deep_clone
@@ -122,6 +141,7 @@ module Solargraph
           copy.pin_select_cache = {}
           copy.pins = pins.clone
           copy.macro_method_names = macro_method_names
+          copy.replaced_pins = replaced_pins.clone
           %i[
             namespace_hash pin_class_hash path_pin_hash include_references extend_references prepend_references
             superclass_references macro_method_name_pins included_mixin_references
@@ -283,6 +303,7 @@ module Solargraph
       # @param new_pin [Pin::Base]
       # @return [void]
       def replace_pin old_pin, new_pin
+        replaced_pins[new_pin] = original_pin(old_pin)
         swap_macro_pin old_pin, new_pin
         swap_pin pins, old_pin, new_pin
         swap_pin namespace_hash[old_pin.namespace], old_pin, new_pin

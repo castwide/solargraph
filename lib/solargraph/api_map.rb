@@ -253,6 +253,16 @@ module Solargraph
       store.pins.clone.freeze
     end
 
+    # The pin an override replaced to produce this one, or the pin itself.
+    # An overridden core or gem pin is a new object in #pins; this is the
+    # one in core_pins or external.pins it came from.
+    #
+    # @param pin [Pin::Base]
+    # @return [Pin::Base]
+    def original_pin pin
+      store.original_pin pin
+    end
+
     # An array of pins based on Ruby keywords (`if`, `end`, etc.).
     #
     # @return [Enumerable<Solargraph::Pin::Keyword>]

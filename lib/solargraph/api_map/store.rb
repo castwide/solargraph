@@ -292,6 +292,12 @@ module Solargraph
         index.macro_method_name_pins
       end
 
+      # @param pin [Pin::Base]
+      # @return [Pin::Base]
+      def original_pin pin
+        index.original_pin pin
+      end
+
       private
 
       # @return [Index]
