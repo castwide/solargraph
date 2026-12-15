@@ -363,10 +363,9 @@ module Solargraph
           # @sg-ignore https://github.com/castwide/solargraph/pull/1439
           $stderr.puts "Pin not found for path '#{path}'"
           exit 1
-        else
-          pins = [resolved]
-          pin = resolved
         end
+        pins = [resolved]
+        pin = resolved
       end
       case pin
       when Pin::Namespace
