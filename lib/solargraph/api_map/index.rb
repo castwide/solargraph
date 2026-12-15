@@ -11,8 +11,11 @@ module Solargraph
       # @return [Hash{String => Array<Pin::Method>}]
       attr_reader :macro_method_name_pins
 
+      attr_reader :original
+
       # @param pins [Array<Pin::Base>]
       def initialize pins = []
+        @original = pins
         catalog pins
       end
 
