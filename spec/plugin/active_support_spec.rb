@@ -595,6 +595,39 @@ describe Solargraph::Plugin::ActiveSupport do
         expect { Solargraph::Shell.new([], { directory: workspace_dir }).cache('outer') }.to output(/Caching outer/).to_stdout
         expect(label_clip(workspace_dir).infer.to_s).to eq('String')
       end
+
+      # Install the transitive workspace's gems into its bundle path, so
+      # they are cacheable as installed gems rather than path gems
+      #
+      # @param workspace_dir [String]
+      # @return [void]
+      def install_transitive_gems workspace_dir
+        cache_dir = File.join(workspace_dir, 'vendor', 'cache')
+        FileUtils.mkdir_p cache_dir
+        Solargraph.with_clean_env do
+          %w[activesupport middle outer].each do |name|
+            _out, err, status = Open3.capture3('gem', 'build', "#{name}.gemspec", chdir: File.join(@root, name))
+            raise "gem build failed: #{err}" unless status.success?
+            FileUtils.mv Dir[File.join(@root, name, '*.gem')], cache_dir
+          end
+          File.write File.join(workspace_dir, 'Gemfile'), "source 'https://rubygems.org'\ngem 'outer'\n"
+          [%w[bundle config set --local path vendor/bundle], %w[bundle install --local]].each do |cmd|
+            _out, err, status = Open3.capture3(*cmd, chdir: workspace_dir)
+            raise "#{cmd.join(' ')} failed: #{err}" unless status.success?
+          end
+        end
+      end
+
+      it 'types accessors from such a gem after the bundle command caches it' do
+        workspace_dir = write_transitive_workspace
+        install_transitive_gems workspace_dir
+        metagems = Solargraph::Repo.new(workspace_dir).bundled
+        metagems.each { |metagem| Solargraph::Collection::Gem.uncache(metagem) }
+        expect { Solargraph::Shell.new([], { directory: workspace_dir }).bundle }.to output(/Caching outer/).to_stdout
+        expect(label_clip(workspace_dir).infer.to_s).to eq('String')
+      ensure
+        metagems&.each { |metagem| Solargraph::Collection::Gem.uncache(metagem) }
+      end
     end
   end
 end
