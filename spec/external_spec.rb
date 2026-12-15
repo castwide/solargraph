@@ -64,6 +64,9 @@ describe Solargraph::External do
   end
 
   it 'loads extra gem names and tracks unfound ones' do
+    metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name('backport'))
+    Solargraph::Collection::Gem.load(metagem)
+
     external = described_class.new(directory, [], %w[backport not_a_valid_gem])
     expect(external.loaded_gems.map(&:name)).to include('backport')
     expect(external.unfound_gem_names).to eq(['not_a_valid_gem'])
