@@ -28,6 +28,14 @@ RSpec.configure do |c|
   c.example_status_persistence_file_path = 'rspec-examples.txt'
 end
 require 'solargraph'
+
+%w[external_bundled_gem external_gemspec].each do |dir|
+  Solargraph.with_clean_env do
+    fixture = File.join('spec', 'fixtures', dir)
+    Dir.chdir(fixture) { `bundle install` }
+  end
+end
+
 # execute any logging blocks to make sure they don't blow up
 Solargraph::Logging.logger.sev_threshold = Logger::DEBUG
 # ...but still suppress logger output in specs (if possible)
@@ -46,6 +54,11 @@ def with_env_var name, value
   ensure
     ENV[name] = old_value # Restore the old value
   end
+end
+
+RSpec.configure do |config|
+  # Enable flags like --only-failures and --next-failure
+  config.example_status_persistence_file_path = 'tmp/rspec_status.txt'
 end
 
 def capture_stdout &block

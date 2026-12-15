@@ -124,6 +124,12 @@ module Solargraph
         extend_references[fqns] || []
       end
 
+      # @param fqns [String]
+      # @return [Array<Pin::Reference::IncludedMixin>]
+      def get_included_mixins fqns
+        index.included_mixin_references[fqns] || []
+      end
+
       # @param path [String]
       # @return [Array<Solargraph::Pin::Base>]
       def get_path_pins path
@@ -165,16 +171,6 @@ module Solargraph
       # @return [Enumerable<Solargraph::Pin::Method>]
       def method_pins
         pins_by_class(Solargraph::Pin::Method)
-      end
-
-      # @param fqns [String]
-      # @return [Array<String>]
-      def domains fqns
-        result = []
-        fqns_pins(fqns).each do |nspin|
-          result.concat nspin.domains
-        end
-        result
       end
 
       # @return [Hash{String => YardMap::Macro}]
@@ -244,21 +240,28 @@ module Solargraph
           end
 
           # Add includes, prepends, and extends
-          [get_includes(current), get_prepends(current), get_extends(current)].each do |refs|
+          # @type [Array<Array<Pin::Reference>>]
+          ref_lists = [get_includes(current), get_prepends(current), get_extends(current)]
+          ref_lists.each do |refs|
             next if refs.nil?
             # @param ref [String]
             refs.map(&:type).map(&:to_s).each do |ref|
-              # @sg-ignore flow sensitive typing should be able to handle redefinition
               next if ref.nil? || ref.empty? || visited.include?(ref)
-              # @sg-ignore flow sensitive typing should be able to handle redefinition
               ancestors << ref
-              # @sg-ignore flow sensitive typing should be able to handle redefinition
               queue << ref
             end
           end
         end
 
         ancestors.compact.uniq
+      end
+
+      # Get factory parameters for a method pin.
+      #
+      # @param method_pin [Pin::Method]
+      # @return [Array<Pin::FactoryParameter>]
+      def factory_parameters_for_method method_pin
+        factory_parameter_hash[method_pin.path] || []
       end
 
       # @param fqns [String]
@@ -356,6 +359,11 @@ module Solargraph
       # @return [Hash{String => Array<Pin::Reference::Extend>}]
       def extend_references
         index.extend_references
+      end
+
+      # @return [Hash{String => Array<Pin::FactoryParameter>}]
+      def factory_parameter_hash
+        index.factory_parameter_hash
       end
 
       # @param name [String]
