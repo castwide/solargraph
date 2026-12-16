@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'tmpdir'
+
 describe Solargraph::External do
   let(:directory) { File.join('spec', 'fixtures', 'external_bundled_gem') }
   let(:requires) { ['backport', 'gem/with/yard/macros', 'reverse_markdown', 'addressable'] }
@@ -69,6 +71,18 @@ describe Solargraph::External do
     it 'loads gems it cannot cache' do
       expect(external.unloaded_gems.map(&:name)).to be_empty
       expect(external.pins.map(&:path)).to include('Backport::Server')
+    end
+
+    it 'ignores plugins in the working directory when it has no directory' do
+      metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name('backport'))
+      Solargraph::Collection::Gem.uncache(metagem)
+      Dir.mktmpdir do |workspace|
+        File.write(File.join(workspace, '.solargraph.yml'), "plugins:\n  - path-plugin\n")
+        unloaded = Dir.chdir(workspace) { described_class.new('', ['backport']).unloaded_gems.map(&:name) }
+        expect(unloaded).to include('backport')
+      end
+    ensure
+      Solargraph::Collection::Gem.load(metagem)
     end
   end
 

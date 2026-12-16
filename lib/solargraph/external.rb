@@ -20,7 +20,7 @@ module Solargraph
     # @param extra_gem_names [Array<String>]
     def initialize directory, requires, extra_gem_names = []
       @repo = Repo.new(directory)
-      @plugins = if directory
+      @plugins = if directory && !directory.empty?
                    Workspace::Config.new(directory).plugins
                  else
                    []
