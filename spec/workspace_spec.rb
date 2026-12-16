@@ -153,4 +153,13 @@ describe Solargraph::Workspace do
     expect(strict_rules.level).to be(:strict)
     expect(workspace.rules(:normal)).to be(normal_rules)
   end
+
+  it 'refuses to load path plugins' do
+    allow(Solargraph.logger).to receive(:warn)
+    config = instance_double(Solargraph::Workspace::Config, directory: './path',
+                                                            calculated: ['./path/does_not_exist.rb'], max_files: 5000, require_paths: [], plugins: ['./../fixtures/pwn'])
+    workspace = described_class.new('./path', config)
+    expect(workspace.loaded_plugins).not_to include('./../fixtures/pwn')
+    expect(Solargraph.logger).to have_received(:warn).with(/Refusing to load workspace plugin/)
+  end
 end
