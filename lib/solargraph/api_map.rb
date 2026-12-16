@@ -122,7 +122,8 @@ module Solargraph
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
         # @todo Determine what needs to be sent to global conventions
-        conventions_environ.merge Convention.for_global(nil)
+        @global_environ = Convention.for_global(nil)
+        conventions_environ.merge global_environ
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
         store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
         @cache.clear
@@ -190,6 +191,13 @@ module Solargraph
     # @return [Environ]
     def conventions_environ
       @conventions_environ ||= Environ.new
+    end
+
+    # The part of conventions_environ that global conventions provide
+    #
+    # @return [Environ]
+    def global_environ
+      @global_environ ||= Environ.new
     end
 
     # @param filename [String]
