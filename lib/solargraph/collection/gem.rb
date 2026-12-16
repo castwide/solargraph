@@ -77,7 +77,8 @@ module Solargraph
         api_map = ApiMap.new.catalog(bench)
         # Global convention pins describe the workspace, not this gem, and
         # every ApiMap adds them again when it loads the gem's cached pins.
-        source_pins = api_map.pins - ApiMap.core_pins - api_map.external.pins - api_map.global_environ.pins
+        outside_pins = Set.new(ApiMap.core_pins + api_map.external.pins + api_map.global_environ.pins).compare_by_identity
+        source_pins = api_map.pins.reject { |pin| outside_pins.include?(pin) }
 
         rbs_pins = RbsMap::Gem.pins(metagem)
         RbsMap::Helpers.combine(source_pins, rbs_pins)
