@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'tmpdir'
+
 describe Solargraph::Diagnostics::RubocopHelpers do
   context 'with custom version' do
     around do |example|
@@ -49,5 +51,60 @@ describe Solargraph::Diagnostics::RubocopHelpers do
     input = 'one/two'
     output = described_class.fix_drive_letter(input)
     expect(output).to eq('one/two')
+  end
+
+  describe '.trusted_workspace?' do
+    around do |example|
+      old_trust = described_class.trusted_workspace
+      old_env = ENV.fetch('SOLARGRAPH_TRUSTED_WORKSPACE', nil)
+      old_global = ENV.fetch('SOLARGRAPH_GLOBAL_CONFIG', nil)
+      example.run
+      described_class.trusted_workspace = old_trust
+      old_env.nil? ? ENV.delete('SOLARGRAPH_TRUSTED_WORKSPACE') : ENV['SOLARGRAPH_TRUSTED_WORKSPACE'] = old_env
+      old_global.nil? ? ENV.delete('SOLARGRAPH_GLOBAL_CONFIG') : ENV['SOLARGRAPH_GLOBAL_CONFIG'] = old_global
+    end
+
+    it 'is false by default' do
+      ENV.delete('SOLARGRAPH_TRUSTED_WORKSPACE')
+      ENV.delete('SOLARGRAPH_GLOBAL_CONFIG')
+      expect(described_class.trusted_workspace?).to be(false)
+    end
+
+    it 'is true when explicitly set' do
+      described_class.trusted_workspace = true
+      expect(described_class.trusted_workspace?).to be(true)
+    end
+
+    it 'is true when the environment variable is set' do
+      ENV['SOLARGRAPH_TRUSTED_WORKSPACE'] = 'true'
+      expect(described_class.trusted_workspace?).to be(true)
+    end
+
+    it 'is true when the global config trusts RuboCop' do
+      Dir.mktmpdir do |dir|
+        config = File.join(dir, 'config.yml')
+        File.write config, "rubocop:\n  trusted: true\n"
+        ENV['SOLARGRAPH_GLOBAL_CONFIG'] = config
+        expect(described_class.trusted_workspace?).to be(true)
+      end
+    end
+
+    it 'is false when the global config does not trust RuboCop' do
+      Dir.mktmpdir do |dir|
+        config = File.join(dir, 'config.yml')
+        File.write config, "reporters:\n  - require_not_found\n"
+        ENV['SOLARGRAPH_GLOBAL_CONFIG'] = config
+        expect(described_class.trusted_workspace?).to be(false)
+      end
+    end
+
+    it 'is false when the global config is invalid' do
+      Dir.mktmpdir do |dir|
+        config = File.join(dir, 'config.yml')
+        File.write config, '-' * 50
+        ENV['SOLARGRAPH_GLOBAL_CONFIG'] = config
+        expect(described_class.trusted_workspace?).to be(false)
+      end
+    end
   end
 end

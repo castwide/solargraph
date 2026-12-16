@@ -118,6 +118,29 @@ formatter:
     version: 0.61.0       # formatting
 ```
 
+### RuboCop Workspace Trust
+
+RuboCop renders `.rubocop.yml` files as ERB templates before parsing them,
+and it `require`s the entries under a config's `require:` key. Because
+Solargraph runs RuboCop in-process for diagnostics, a malicious
+`.rubocop.yml` in an untrusted project could execute arbitrary Ruby code
+when diagnostics run.
+
+For that reason, RuboCop diagnostics only use RuboCop's default
+configuration unless the workspace is explicitly trusted. Trust can be
+granted in three ways, all outside the workspace's own files:
+
+1. The `trustedWorkspace` option in the client's initialization or
+   configuration settings (for example, `"solargraph.trustedWorkspace": true`
+   in your editor settings).
+2. A `trusted: true` value under a top-level `rubocop` key in the global
+   Solargraph config (`~/.config/solargraph/config.yml`).
+3. The `SOLARGRAPH_TRUSTED_WORKSPACE` environment variable, set to `true`
+   or `1`.
+
+Until a workspace is trusted, RuboCop diagnostics still run - they just use
+RuboCop's default configuration instead of the project's `.rubocop.yml`.
+
 ### Integrating Other Editors
 
 The [language server protocol](https://microsoft.github.io/language-server-protocol/specification) is the recommended way for integrating Solargraph into editors and IDEs. Clients can connect using either stdio or TCP. Language client developers should refer to [https://solargraph.org/guides/language-server](https://solargraph.org/guides/language-server).

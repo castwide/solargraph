@@ -28,6 +28,13 @@ module Solargraph
         # @sg-ignore Need to add nil check here
         options, paths = generate_options(source.filename, source.code)
         store = RuboCop::ConfigStore.new
+        # RuboCop renders .rubocop.yml files as ERB templates before parsing
+        # them and it requires every entry under a config's `require:` key, so
+        # a malicious config in an untrusted workspace could execute arbitrary
+        # Ruby code inside the Solargraph process (GHSL-2026-215). Unless the
+        # workspace has been explicitly trusted, use RuboCop's default config
+        # so the workspace's .rubocop.yml is never read or evaluated.
+        store.force_default_config! unless trusted_workspace?
         runner = RuboCop::Runner.new(options, store)
         # Ensure only one instance of RuboCop::Runner is running at
         # a time - it uses 'chdir' to read config files with ERB,
