@@ -6,9 +6,10 @@ module Solargraph
     # core.
     #
     class Store
+      attr_reader :indexes
+
       # @param pinsets [Array<Enumerable<Pin::Base>>]
       def initialize *pinsets
-        @pinsets = pinsets
         catalog pinsets
       end
 
@@ -18,16 +19,11 @@ module Solargraph
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
-      #   - pinsets[0] = core Ruby pins
-      #   - pinsets[1] = documentation/gem pins
-      #   - pinsets[2] = convention pins
-      #   - pinsets[3] = workspace source pins (aka. "iced_pins")
-      #   - pinsets[4] = currently open file pins
       # @return [Boolean] True if the index was updated
       def update *pinsets, &block
-        return catalog(pinsets, &block) if pinsets.length != @pinsets.length
+        return catalog(pinsets, &block) if pinsets.length != indexes.length
 
-        changed = pinsets.find_index.with_index { |pinset, idx| @pinsets[idx] != pinset }
+        changed = pinsets.find_index.with_index { |pinset, idx| indexes[idx].original != pinset }
         return false unless changed
 
         # @todo Fix this map
@@ -36,15 +32,14 @@ module Solargraph
 
         # @sg-ignore Need to add nil check here
         pinsets[changed..].each_with_index do |pins, idx|
-          @pinsets[changed + idx] = pins
-          @indexes[changed + idx] = if pins.empty?
-                                      @indexes[changed + idx - 1]
-                                    else
-                                      @indexes[changed + idx - 1].merge(pins)
-                                    end
+          indexes[changed + idx] = if pins.empty?
+                                     indexes[changed + idx - 1]
+                                   else
+                                     indexes[changed + idx - 1].merge(pins)
+                                   end
         end
         # @type [Index]
-        @index = @indexes.last.clone
+        @index = indexes.last.clone
         @index = @index.merge(block.call) if block
         constants.clear
         cached_qualify_superclass.clear
@@ -171,16 +166,6 @@ module Solargraph
       # @return [Enumerable<Solargraph::Pin::Method>]
       def method_pins
         pins_by_class(Solargraph::Pin::Method)
-      end
-
-      # @param fqns [String]
-      # @return [Array<String>]
-      def domains fqns
-        result = []
-        fqns_pins(fqns).each do |nspin|
-          result.concat nspin.domains
-        end
-        result
       end
 
       # @return [Hash{String => YardMap::Macro}]
@@ -318,7 +303,6 @@ module Solargraph
       #
       # @return [true]
       def catalog pinsets, &block
-        @pinsets = pinsets
         # @type [Array<Index>]
         @indexes = []
         pinsets.each do |pins|
