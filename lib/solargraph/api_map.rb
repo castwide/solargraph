@@ -110,7 +110,7 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
-      if base_store.update(external.pins, iced_pins, live_pins)
+      if base_store.update(external.pins.clone, iced_pins, live_pins)
         addon = Plugin::Addon.new
         plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
         Plugin.registry.each do |plugin|
