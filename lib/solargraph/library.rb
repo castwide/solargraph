@@ -667,10 +667,9 @@ module Solargraph
 
     # @return [void]
     def sync_catalog
-      return if @sync_count.zero?
-
       mutex.synchronize do
-        logger.info "Cataloging #{workspace.directory.empty? ? 'generic workspace' : workspace.directory}"
+        return if @sync_count.zero?
+        logger.warn "Cataloging #{workspace.directory.empty? ? 'generic workspace' : workspace.directory}"
         source_map_hash.each_value { |map| find_external_requires(map) }
         api_map.catalog bench
         logger.info "Catalog complete (#{api_map.source_maps.length} files, #{api_map.pins.length} pins)"
