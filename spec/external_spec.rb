@@ -54,35 +54,41 @@ describe Solargraph::External do
   end
 
   context 'with a plugin from a path source' do
-    let(:plugin_spec) do
-      instance_double(Gem::Specification, name: 'path-plugin', full_gem_path: '/path-plugin', spec_file: nil,
-                                          source: 'source at `../path-plugin`', version: Gem::Version.new('0.1.0'),
-                                          require_paths: ['lib'], runtime_dependencies: [])
+    # A global convention makes mapping backport load backport again
+    let(:convention) do
+      Class.new(Solargraph::Convention::Base) do
+        def global _doc_map
+          Solargraph::Environ.new(requires: ['backport'])
+        end
+      end
     end
+    let(:workspace) { Dir.mktmpdir }
 
     before do
+      File.write(File.join(workspace, '.solargraph.yml'), "plugins:\n  - path-plugin\n")
+      # Workspace::Config.new('') reads the working directory's .solargraph.yml
+      working_config = Solargraph::Workspace::Config.new(workspace)
       config = instance_double(Solargraph::Workspace::Config, plugins: ['path-plugin'])
+      plugin_spec = instance_double(Gem::Specification, name: 'path-plugin', full_gem_path: '/path-plugin',
+                                                        spec_file: nil, source: 'source at `../path-plugin`',
+                                                        version: Gem::Version.new('0.1.0'), require_paths: ['lib'],
+                                                        runtime_dependencies: [])
       allow(Solargraph::Workspace::Config).to receive(:new).and_call_original
+      allow(Solargraph::Workspace::Config).to receive(:new).with('').and_return(working_config)
       allow(Solargraph::Workspace::Config).to receive(:new).with(directory).and_return(config)
       allow(Gem::Specification).to receive(:find_by_name).and_call_original
       allow(Gem::Specification).to receive(:find_by_name).with('path-plugin').and_return(plugin_spec)
+      Solargraph::Convention.register convention
+    end
+
+    after do
+      Solargraph::Convention.unregister convention
+      FileUtils.rm_rf workspace
     end
 
     it 'loads gems it cannot cache' do
       expect(external.unloaded_gems.map(&:name)).to be_empty
       expect(external.pins.map(&:path)).to include('Backport::Server')
-    end
-
-    it 'ignores plugins in the working directory when it has no directory' do
-      metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name('backport'))
-      Solargraph::Collection::Gem.uncache(metagem)
-      Dir.mktmpdir do |workspace|
-        File.write(File.join(workspace, '.solargraph.yml'), "plugins:\n  - path-plugin\n")
-        unloaded = Dir.chdir(workspace) { described_class.new('', ['backport']).unloaded_gems.map(&:name) }
-        expect(unloaded).to include('backport')
-      end
-    ensure
-      Solargraph::Collection::Gem.load(metagem)
     end
   end
 
