@@ -114,20 +114,23 @@ module Solargraph
       conventions_environ.merge Convention.for_global(nil)
       requires = bench.external_requires.to_a + conventions_environ.requires
       # Resolve the workspace's gems first so plugins see them on the first catalog
-      external_changed = external.update(requires, external.extra_gem_names.dup)
-      addon = Plugin::Addon.new
-      Plugin.registry.each do |plugin|
-        panel ||= Plugin::Panel.new(source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names | bench.workspace.available_gem_names)
-        added = plugin.new(panel).addon
-        addon.gem_names.concat added.gem_names
-        addon.pins.concat added.pins
-      rescue StandardError => e
-        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+      external.update(requires, external.extra_gem_names.dup)
+      if base_store.update(external.pins.clone, iced_pins, live_pins)
+        addon = Plugin::Addon.new
+        plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
+        Plugin.registry.each do |plugin|
+          panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names | bench.workspace.available_gem_names)
+          added = plugin.new(panel).addon
+          addon.gem_names.concat added.gem_names
+          addon.pins.concat added.pins
+        rescue StandardError => e
+          Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+        end
+        external.update(requires, addon.gem_names)
+        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+        @cache.clear
       end
 
-      external_changed = external.update(requires, addon.gem_names) || external_changed
-      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
-      @cache.clear if external_changed || store_changed
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
     end
@@ -815,14 +818,6 @@ module Solargraph
     # @return [Hash{String => SourceMap}]
     attr_reader :source_map_hash
 
-    # @return [ApiMap::Store]
-    def store
-      @store ||= Store.new
-    end
-
-    # @return [Solargraph::ApiMap::Cache]
-    attr_reader :cache
-
     # @param rooted_tag [String] A fully qualified namespace, with
     #   generic parameter values if applicable
     # @param scope [Symbol] :class or :instance
@@ -1056,7 +1051,23 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
+    def plugin_map
+      @plugin_map ||= ApiMap.new
+    end
+
+    def base_store
+      @base_store ||= ApiMap::Store.new
+    end
+
     protected
+
+    # @return [Solargraph::ApiMap::Cache]
+    attr_reader :cache
+
+    # @return [ApiMap::Store]
+    def store
+      @store ||= Store.new
+    end
 
     # @todo need to model type def statement in chains as a symbol so
     #   that this overload of 'protected' will typecheck @sg-ignore
