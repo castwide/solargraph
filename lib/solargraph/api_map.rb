@@ -110,11 +110,6 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
-      # @todo Determine what needs to be sent to global conventions
-      conventions_environ.merge Convention.for_global(nil)
-      requires = bench.external_requires.to_a + conventions_environ.requires
-      # Load the requires before running plugins so they see current gem pins
-      external.update(requires, external.extra_gem_names.clone)
       if base_store.update(external.pins.clone, iced_pins, live_pins)
         addon = Plugin::Addon.new
         plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
@@ -127,7 +122,9 @@ module Solargraph
         rescue StandardError => e
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
-        external.update(requires, addon.gem_names)
+        # @todo Determine what needs to be sent to global conventions
+        conventions_environ.merge Convention.for_global(nil)
+        external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
         store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
         @cache.clear
       end

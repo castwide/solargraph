@@ -11,7 +11,7 @@ module Solargraph
       attr_reader :external_pins
 
       # @param api_map [ApiMap]
-      # @param source_maps [Set<SourceMap>, Array<SourceMap>]
+      # @param source_maps [Array<SourceMap>]
       # @param live_map [SourceMap, nil]
       # @param gem_names [Array<String>]
       # @param external_pins [Array<Pin::Base>]
@@ -23,7 +23,6 @@ module Solargraph
         @external_pins = external_pins
       end
 
-      # @return [Array<Pin::Base>]
       def pins
         @pins ||= source_maps.flat_map(&:pins) + (live_map&.pins || [])
       end

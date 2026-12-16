@@ -14,7 +14,7 @@ module Solargraph
       private
 
       def classmethod_pins
-        (pins_by_class(Pin::Namespace).to_a + external_pins.grep(Pin::Namespace)).flat_map do |pin|
+        (pins_by_class(Pin::Namespace) + panel.external_pins.grep(Pin::Namespace)).flat_map do |pin|
           fqns = panel.api_map.qualify(pin.path, *pin.gates)
           next unless pin.path && !pin.path.empty?
           includes = ancestry(fqns)
