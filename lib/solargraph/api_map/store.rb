@@ -10,7 +10,6 @@ module Solargraph
 
       # @param pinsets [Array<Enumerable<Pin::Base>>]
       def initialize *pinsets
-        @pinsets = pinsets
         catalog pinsets
       end
 
@@ -300,6 +299,7 @@ module Solargraph
       #
       # @return [true]
       def catalog pinsets, &block
+        @pinsets = pinsets
         # @type [Array<Index>]
         @indexes = []
         pinsets.each do |pins|
