@@ -1051,10 +1051,6 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
-    def plugin_map
-      @plugin_map ||= ApiMap.new
-    end
-
     def base_store
       @base_store ||= ApiMap::Store.new
     end
