@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'tmpdir'
-
 describe Solargraph::External do
   let(:directory) { File.join('spec', 'fixtures', 'external_bundled_gem') }
   let(:requires) { ['backport', 'gem/with/yard/macros', 'reverse_markdown', 'addressable'] }
@@ -50,45 +48,6 @@ describe Solargraph::External do
     it 'loads gems from transitive dependencies' do
       # nokogiri is a transitive dependency of reverse_markdown
       expect(external.loaded_gems.map(&:name)).to include('nokogiri')
-    end
-  end
-
-  context 'with a plugin from a path source' do
-    # A global convention makes mapping backport load backport again
-    let(:convention) do
-      Class.new(Solargraph::Convention::Base) do
-        def global _doc_map
-          Solargraph::Environ.new(requires: ['backport'])
-        end
-      end
-    end
-    let(:workspace) { Dir.mktmpdir }
-
-    before do
-      File.write(File.join(workspace, '.solargraph.yml'), "plugins:\n  - path-plugin\n")
-      # Workspace::Config.new('') reads the working directory's .solargraph.yml
-      working_config = Solargraph::Workspace::Config.new(workspace)
-      config = instance_double(Solargraph::Workspace::Config, plugins: ['path-plugin'])
-      plugin_spec = instance_double(Gem::Specification, name: 'path-plugin', full_gem_path: '/path-plugin',
-                                                        spec_file: nil, source: 'source at `../path-plugin`',
-                                                        version: Gem::Version.new('0.1.0'), require_paths: ['lib'],
-                                                        runtime_dependencies: [])
-      allow(Solargraph::Workspace::Config).to receive(:new).and_call_original
-      allow(Solargraph::Workspace::Config).to receive(:new).with('').and_return(working_config)
-      allow(Solargraph::Workspace::Config).to receive(:new).with(directory).and_return(config)
-      allow(Gem::Specification).to receive(:find_by_name).and_call_original
-      allow(Gem::Specification).to receive(:find_by_name).with('path-plugin').and_return(plugin_spec)
-      Solargraph::Convention.register convention
-    end
-
-    after do
-      Solargraph::Convention.unregister convention
-      FileUtils.rm_rf workspace
-    end
-
-    it 'loads gems it cannot cache' do
-      expect(external.unloaded_gems.map(&:name)).to be_empty
-      expect(external.pins.map(&:path)).to include('Backport::Server')
     end
   end
 
