@@ -11,6 +11,8 @@ module Solargraph
       # @return [Hash{String => Array<Pin::Method>}]
       attr_reader :macro_method_name_pins
 
+      attr_reader :original
+
       # Methods that carry call site templates, by name. Computed on first
       # use: only conventions mapping call sites need it.
       #
@@ -22,6 +24,7 @@ module Solargraph
 
       # @param pins [Array<Pin::Base>]
       def initialize pins = []
+        @original = pins
         catalog pins
       end
 
