@@ -51,6 +51,27 @@ describe Solargraph::External do
     end
   end
 
+  context 'with a plugin from a path source' do
+    let(:plugin_spec) do
+      instance_double(Gem::Specification, name: 'path-plugin', full_gem_path: '/path-plugin', spec_file: nil,
+                                          source: 'source at `../path-plugin`', version: Gem::Version.new('0.1.0'),
+                                          require_paths: ['lib'], runtime_dependencies: [])
+    end
+
+    before do
+      config = instance_double(Solargraph::Workspace::Config, plugins: ['path-plugin'])
+      allow(Solargraph::Workspace::Config).to receive(:new).and_call_original
+      allow(Solargraph::Workspace::Config).to receive(:new).with(directory).and_return(config)
+      allow(Gem::Specification).to receive(:find_by_name).and_call_original
+      allow(Gem::Specification).to receive(:find_by_name).with('path-plugin').and_return(plugin_spec)
+    end
+
+    it 'loads gems it cannot cache' do
+      expect(external.unloaded_gems.map(&:name)).to be_empty
+      expect(external.pins.map(&:path)).to include('Backport::Server')
+    end
+  end
+
   context 'with RBS collection' do
     let(:directory) { File.join('spec', 'fixtures', 'rbs_collection') }
     let(:requires) { ['addressable'] }

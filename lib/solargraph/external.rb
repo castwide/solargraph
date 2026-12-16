@@ -146,7 +146,7 @@ module Solargraph
     def process_gem metagem
       return if loaded_gems.include?(metagem) || unloaded_gems.include?(metagem)
 
-      if metagem.cacheable? && !Collection::Gem.cached?(metagem, @plugins)
+      if Collection::Gem.new(metagem, @plugins).cacheable? && !Collection::Gem.cached?(metagem, @plugins)
         unloaded_gems.add metagem
       else
         loaded_gems.add metagem
