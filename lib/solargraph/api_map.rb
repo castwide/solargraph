@@ -110,9 +110,9 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
-      addon = Plugin::Addon.new
-      if plugin_map.store.update(@@core_pins, external.pins, iced_pins, live_pins)
-        plugin_map.cache.clear
+      if base_store.update(external.pins, iced_pins, live_pins)
+        addon = Plugin::Addon.new
+        plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
         Plugin.registry.each do |plugin|
           panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
           added = plugin.new(panel).addon
@@ -121,13 +121,13 @@ module Solargraph
         rescue StandardError => e
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
+        # @todo Determine what needs to be sent to global conventions
+        conventions_environ.merge Convention.for_global(nil)
+        external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
+        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+        @cache.clear
       end
 
-      # @todo Determine what needs to be sent to global conventions
-      conventions_environ.merge Convention.for_global(nil)
-      external_changed = external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
-      @cache.clear if external_changed || store_changed
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
     end
@@ -1050,6 +1050,10 @@ module Solargraph
 
     def plugin_map
       @plugin_map ||= ApiMap.new
+    end
+
+    def base_store
+      @base_store ||= ApiMap::Store.new
     end
 
     protected
