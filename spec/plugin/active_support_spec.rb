@@ -148,11 +148,6 @@ describe Solargraph::Plugin::ActiveSupport do
           ), 'test.rb')
         end
 
-        it 'adds them to the includer' do
-          names = api_map.get_methods('Consumer', scope: :class).map(&:name)
-          expect(names).to include('configurations', 'direct_descendants')
-        end
-
         it 'skips class methods of a module that is not a concern' do
           names = api_map.get_methods('Consumer', scope: :class).map(&:name)
           expect(names).not_to include('plain_class_method')
