@@ -19,6 +19,10 @@ module Solargraph
 
     @@core_pins = Collection::Core.load
 
+    def self.core_pins
+      @@core_pins
+    end
+
     # @param pins [Array<Solargraph::Pin::Base>]
     # @param loose_unions [Boolean] if true, a potential type can be
     #   inferred if ANY of the UniqueTypes in the base chain's
@@ -106,21 +110,24 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
-      addon = Plugin::Addon.new
-      Plugin.registry.each do |plugin|
-        panel ||= Plugin::Panel.new(source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
-        added = plugin.new(panel).addon
-        addon.gem_names.concat added.gem_names
-        addon.pins.concat added.pins
-      rescue StandardError => e
-        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+      if base_store.update(external.pins.clone, iced_pins, live_pins)
+        addon = Plugin::Addon.new
+        plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
+        Plugin.registry.each do |plugin|
+          panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          added = plugin.new(panel).addon
+          addon.gem_names.concat added.gem_names
+          addon.pins.concat added.pins
+        rescue StandardError => e
+          Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+        end
+        # @todo Determine what needs to be sent to global conventions
+        conventions_environ.merge Convention.for_global(nil)
+        external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
+        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+        @cache.clear
       end
 
-      # @todo Determine what needs to be sent to global conventions
-      conventions_environ.merge Convention.for_global(nil)
-      external_changed = external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      store_changed = store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
-      @cache.clear if external_changed || store_changed
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
     end
@@ -239,7 +246,7 @@ module Solargraph
 
       api_map.external.unloaded_gems.each do |metagem|
         out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
-        Collection::Gem.load metagem
+        Collection::Gem.load metagem, api_map.workspace.config.plugins
       end
       load(directory, loose_unions: loose_unions)
     end
@@ -808,14 +815,6 @@ module Solargraph
     # @return [Hash{String => SourceMap}]
     attr_reader :source_map_hash
 
-    # @return [ApiMap::Store]
-    def store
-      @store ||= Store.new
-    end
-
-    # @return [Solargraph::ApiMap::Cache]
-    attr_reader :cache
-
     # @param rooted_tag [String] A fully qualified namespace, with
     #   generic parameter values if applicable
     # @param scope [Symbol] :class or :instance
@@ -896,10 +895,6 @@ module Solargraph
             result.concat inner_get_methods('Class', :instance, visibility, deep, skip, no_core) if type == :class
             result.concat inner_get_methods('Module', :instance, visibility, deep, skip, no_core)
           end
-        end
-        store.domains(fqns).each do |d|
-          dt = ComplexType.try_parse(d)
-          result.concat inner_get_methods(dt.namespace, dt.scope, visibility, deep, skip)
         end
       end
       result
@@ -1053,7 +1048,23 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
+    def plugin_map
+      @plugin_map ||= ApiMap.new
+    end
+
+    def base_store
+      @base_store ||= ApiMap::Store.new
+    end
+
     protected
+
+    # @return [Solargraph::ApiMap::Cache]
+    attr_reader :cache
+
+    # @return [ApiMap::Store]
+    def store
+      @store ||= Store.new
+    end
 
     # @todo need to model type def statement in chains as a symbol so
     #   that this overload of 'protected' will typecheck @sg-ignore
