@@ -52,6 +52,8 @@ describe Solargraph::Pin::Base do
   end
 
   it 'deals well with known closure combination issue' do
+    metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name('yard'))
+    Solargraph::Collection::Gem.load(metagem) unless Solargraph::Collection::Gem.cached?(metagem)
     bench = Solargraph::Bench.new(external_requires: ['yard'])
     api_map = Solargraph::ApiMap.new.catalog(bench)
     pins = api_map.get_method_stack('YARD::Docstring', 'parser', scope: :class)
