@@ -116,6 +116,11 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
+      # Global conventions go in before the first store update so both
+      # updates see the same convention pins.
+      # @todo Determine what needs to be sent to global conventions
+      @global_environ = Convention.for_global(nil)
+      conventions_environ.merge global_environ
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
       if store.update(self.class.core_pinset, conventions_environ.pins, external, addon.pins, iced_pins, live_pins)
         cache.clear
@@ -128,9 +133,6 @@ module Solargraph
         rescue StandardError => e
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
-        # @todo Determine what needs to be sent to global conventions
-        @global_environ = Convention.for_global(nil)
-        conventions_environ.merge global_environ
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
         # Convention pins precede gem pins so a convention's definition of a
         # gem method comes first among the pins for its path.
