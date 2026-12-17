@@ -42,7 +42,6 @@ module Solargraph
         end
         # @type [Index]
         @index = indexes.last.clone
-        @index = @index.merge(block.call) if block
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -299,7 +298,7 @@ module Solargraph
       # @param pinsets [Array<Array<Pin::Base>>]
       #
       # @return [true]
-      def catalog pinsets, &block
+      def catalog pinsets
         # @type [Array<Index>]
         @indexes = []
         pinsets.each do |pins|
@@ -309,8 +308,7 @@ module Solargraph
             @indexes.push(@indexes.last&.merge(pins) || Solargraph::ApiMap::Index.new(pins))
           end
         end
-        @index = @indexes.last.clone
-        @index = @index.merge(block.call) if block
+        @index = @indexes.last
         constants.clear
         cached_qualify_superclass.clear
         true
