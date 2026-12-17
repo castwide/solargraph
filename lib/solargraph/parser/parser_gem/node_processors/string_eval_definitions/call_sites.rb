@@ -20,8 +20,10 @@ module Solargraph
           #
           class CallSites
             # @param api_map [ApiMap]
-            def initialize api_map
+            # @param source_maps [Array<SourceMap>]
+            def initialize api_map, source_maps
               @api_map = api_map
+              @source_maps = source_maps
             end
 
             # @return [Array<Pin::Base>]
@@ -29,7 +31,7 @@ module Solargraph
               template_pins = api_map.call_site_template_pins.select { |_name, pins| pins.any? { |pin| templates?(pin) } }
               names = template_pins.keys.to_set
               return [] if names.empty?
-              api_map.source_maps.flat_map do |source_map|
+              source_maps.flat_map do |source_map|
                 source_map.method_call_nodes.flat_map do |node|
                   # @sg-ignore https://github.com/castwide/solargraph/pull/1416
                   next [] unless (node in [:send, _, Symbol => method_name, *]) && names.include?(method_name.to_s)
@@ -42,6 +44,9 @@ module Solargraph
 
             # @return [ApiMap]
             attr_reader :api_map
+
+            # @return [Array<SourceMap>]
+            attr_reader :source_maps
 
             # @param pin [Pin::Method]
             def templates? pin
