@@ -124,7 +124,7 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins)
         @cache.clear
       end
 
@@ -144,35 +144,17 @@ module Solargraph
       external.unloaded_gems
     end
 
-    # @return [Array<Pin::Base>]
-    def process_macros
-      macro_pins = []
-      Solargraph.logger.debug { "ApiMap#process_macros: processing macros for #{source_maps.size} source maps" }
-      Solargraph.logger.debug { "ApiMap#process_macros: store has #{store.macro_method_name_pins.size} macro method name pins" }
-      Solargraph.logger.debug { "ApiMap#process_macros: named macros: #{store.named_macros.keys.join(', ')}" }
-      source_maps.each do |source_map|
-        method_candidates = source_map.macro_method_candidates(store.macro_method_names)
-        Solargraph.logger.debug { "ApiMap#process_macros: processing source map for #{source_map.filename} with #{method_candidates.size} macro method candidates" }
-        method_candidates.each do |node|
-          closure = source_map.locate_closure_pin(node.location.line, node.location.column)
-          chain = Solargraph::Parser::ParserGem::NodeChainer.chain(node)
-          next unless node.children[0].nil? && store.macro_method_name_pins.key?(node.children[1].to_s)
-          match = store.macro_method_name_pins[node.children[1].to_s].find do |pin|
-            get_complex_type_methods(closure.return_type).include?(pin)
-          end
-          next unless match
-          match.macros.each do |macro|
-            macro_pins.concat macro.generate_pins_from(chain, match, source_map)
-          end
-          next
-        end
-      end
-      macro_pins
-    end
-
     # @return [Enumerable<Pin::Base>]
     def core_pins
       @@core_pins
+    end
+
+    def macro_method_names
+      store.macro_method_names
+    end
+
+    def macro_method_name_pins
+      store.macro_method_name_pins
     end
 
     # @param name [String, nil]
