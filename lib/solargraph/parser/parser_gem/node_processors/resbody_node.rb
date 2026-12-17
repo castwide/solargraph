@@ -31,7 +31,7 @@ module Solargraph
               )
             end
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             NodeProcessor.process(node.children[2], region, pins, narrowings, ivars)
           end
         end

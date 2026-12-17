@@ -436,7 +436,7 @@ module Solargraph
               end
             elsif node.children[2].type == :def
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               NodeProcessor.process node.children[2], region.update(visibility: :module_function), pins, narrowings, ivars
             end
           end
