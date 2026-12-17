@@ -149,7 +149,7 @@ describe Solargraph::Pin::BaseVariable do
   end
 
   it 'gives each non-splat target its own position from a tuple' do
-    pending 'https://github.com/castwide/solargraph/pull/1223'
+    pending 'https://github.com/castwide/solargraph/pull/1461'
     source = Solargraph::Source.load_string(%(
       class Repro
         # @param pair [Array(Integer, String)]
