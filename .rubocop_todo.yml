@@ -449,20 +449,11 @@ Style/WordArray:
   MinSize: 3
 
 # This cop supports safe autocorrection (--autocorrect).
-# Configuration parameters: EnforcedStyle.
-# SupportedStyles: long, short
-YARD/CollectionStyle:
-  Exclude:
-    - 'lib/solargraph/parser/comment_ripper.rb'
-
-# This cop supports safe autocorrection (--autocorrect).
 # Configuration parameters: EnforcedStylePrototypeName.
 # SupportedStylesPrototypeName: before, after
 YARD/MismatchName:
   Exclude:
-    - 'lib/solargraph/external.rb'
     - 'lib/solargraph/pin/reference.rb'
-    - 'lib/solargraph/shell.rb'
 
 YARD/TagTypeSyntax:
   Exclude:
