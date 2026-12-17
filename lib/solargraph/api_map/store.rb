@@ -21,28 +21,27 @@ module Solargraph
       # @param pinsets [Array<Array<Pin::Base>>]
       # @return [Boolean] True if the index was updated
       def update *pinsets
-        return catalog(pinsets) if pinsets.length != pinset_hashes.length
+        return catalog(pinsets) if pinsets.length != current.length
 
-        changed = pinsets.find_index.with_index { |pinset, idx| pinset_hashes[idx] != pinset.hash }
+        pinsets = pinsets.map { |src| Pinset.normalize(src) }
+        changed = pinsets.find_index.with_index { |pinset, idx| current[idx] != pinset }
         return false unless changed
+        Solargraph.logger.warn "Changing at pinset #{changed}"
         # @sg-ignore https://github.com/castwide/solargraph/pull/1474
         return catalog(pinsets) if changed.zero?
 
-        pinset_hashes.replace pinsets.map(&:hash)
+        @current = pinsets
         # @todo Fix this map
         @fqns_pins_map = nil
 
         # @sg-ignore Unresolved call to each_with_index on Array<Array<Solargraph::Pin::Base>>, nil
-        pinsets[changed..].each_with_index do |pins, idx|
+        pinsets[changed..].each_with_index do |pinset, idx|
           indexes[changed + idx] = if pins.empty?
                                      indexes[changed + idx - 1]
                                    else
-                                     indexes[changed + idx - 1].merge(pins)
+                                     indexes[changed + idx - 1].merge(pinset.pins)
                                    end
         end
-        # @sg-ignore https://github.com/castwide/solargraph/pull/1392
-        # @type [Index]
-        @index = indexes.last.clone
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -296,24 +295,24 @@ module Solargraph
 
       # @return [Index]
       def index
-        @index ||= Index.new
+        indexes.last || Index.new
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
       #
       # @return [true]
       def catalog pinsets
+        pinsets = pinsets.map { |src| Pinset.normalize(src) }
         # @type [Array<Index>]
         @indexes = []
-        pinset_hashes.replace pinsets.map(&:hash)
-        pinsets.each do |pins|
-          if @indexes.last && pins.empty?
+        @current = pinsets
+        pinsets.each do |pinset|
+          if @indexes.last && pinset.pins.empty?
             @indexes.push @indexes.last
           else
-            @indexes.push(@indexes.last&.merge(pins) || Solargraph::ApiMap::Index.new(pins))
+            @indexes.push(@indexes.last&.merge(pinset.pins) || Solargraph::ApiMap::Index.new(pinset.pins))
           end
         end
-        @index = @indexes.last
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -415,11 +414,9 @@ module Solargraph
         res + type.substring
       end
 
-      # Stores track pinset hashes to detect array changes by value instead of
-      # reference.
-      #
-      def pinset_hashes
-        @pinset_hashes ||= []
+      # @return [Array<Pinset>]
+      def current
+        @current ||= []
       end
     end
   end

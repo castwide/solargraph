@@ -92,16 +92,19 @@ module Solargraph
                                 .flatten
                                 # @sg-ignore Array#flatten returns a bare Array
                                 .find { |node| node.children[1] == :require_paths= }
-      return ['lib'] unless node &&
-                            # @sg-ignore Array#flatten returns a bare Array
-                            node.children[2]&.type == :array &&
-                            # @sg-ignore Array#flatten returns a bare Array
-                            node.children[2].children.all? { |elem| elem.type == :str }
+      # @sg-ignore Array#flatten returns a bare Array
+      return ['lib'] unless node && node.children[2]&.type == :array
+
+      # Installed gemspecs write each path as `"lib".freeze`
+      # @sg-ignore Array#flatten returns a bare Array
+      elems = node.children[2].children.map do |elem|
+        elem.type == :send && elem.children[1] == :freeze ? elem.children[0] : elem
+      end
+      # @sg-ignore Array#flatten returns a bare Array
+      return ['lib'] unless elems.all? { |elem| elem&.type == :str }
 
       # @sg-ignore Array#flatten returns a bare Array
-      node.children[2]
-          .children
-          .map { |elem| elem.children[0] }
+      elems.map { |elem| elem.children[0] }
     end
   end
 end
