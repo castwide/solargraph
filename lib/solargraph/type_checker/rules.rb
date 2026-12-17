@@ -142,7 +142,7 @@ module Solargraph
       # flow sensitive typing could handle (181):
       #
       # @todo 30: https://github.com/castwide/solargraph/issues/1249
-      # @todo 28: https://github.com/castwide/solargraph/issues/1241
+      # @todo 29: https://github.com/castwide/solargraph/issues/1241
       # @todo 20: https://github.com/castwide/solargraph/issues/1250
       # @todo 12: https://github.com/castwide/solargraph/issues/1251
       # @todo 11: flow sensitive typing needs better handling of ||= on lvars

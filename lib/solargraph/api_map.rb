@@ -25,6 +25,7 @@ module Solargraph
       @@core_pins
     end
 
+    # @return [Pinset]
     def self.core_pinset
       @@core_pinset ||= Pinset.new(core_pins)
     end
@@ -36,6 +37,7 @@ module Solargraph
     #   the base must be ALL able to independently provide this
     #   type.  The former is useful during completion, but the
     #   latter is best for typechecking at higher levels.
+    # @param store [Store, nil]
     #
     def initialize pins: [], store: nil, loose_unions: true
       @source_map_hash = {}
@@ -160,10 +162,12 @@ module Solargraph
       @@core_pins
     end
 
+    # @return [Set<String>]
     def macro_method_names
       store.macro_method_names
     end
 
+    # @return [Hash{String => Set<Pin::Method>}]
     def macro_method_name_pins
       store.macro_method_name_pins
     end
@@ -1085,10 +1089,12 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
+    # @return [Plugin::Addon]
     def addon
       @addon ||= Plugin::Addon.new
     end
 
+    # @return [Plugin::Addon]
     def addon
       @addon ||= Plugin::Addon.new
     end

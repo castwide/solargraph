@@ -307,9 +307,11 @@ module Solargraph
         @indexes = []
         @current = pinsets
         pinsets.each do |pinset|
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1338
           if @indexes.last && pinset.pins.empty?
             @indexes.push @indexes.last
           else
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1338
             @indexes.push(@indexes.last&.merge(pinset.pins) || Solargraph::ApiMap::Index.new(pinset.pins))
           end
         end
@@ -415,6 +417,7 @@ module Solargraph
       end
 
       # @return [Array<Pinset>]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1338
       def current
         @current ||= []
       end
