@@ -186,7 +186,12 @@ Naming/AccessorMethodName:
 # Configuration parameters: EnforcedStyle, BlockForwardingName.
 # SupportedStyles: anonymous, explicit
 Naming/BlockForwarding:
-  Enabled: false
+  Exclude:
+    - 'lib/solargraph/complex_type.rb'
+    - 'lib/solargraph/complex_type/type_methods.rb'
+    - 'lib/solargraph/pin/base.rb'
+    - 'lib/solargraph/pin/common.rb'
+    - 'spec/language_server/progress_spec.rb'
 
 # Configuration parameters: ForbiddenDelimiters.
 # ForbiddenDelimiters: (?i-mx:(^|\s)(EO[A-Z]{1}|END)(\s|$))
@@ -298,7 +303,6 @@ Style/AccessModifierDeclarations:
 # RedundantBlockArgumentNames: blk, block, proc
 Style/ArgumentsForwarding:
   Exclude:
-    - 'lib/solargraph/api_map/store.rb'
     - 'lib/solargraph/complex_type.rb'
 
 # This cop supports unsafe autocorrection (--autocorrect-all).
