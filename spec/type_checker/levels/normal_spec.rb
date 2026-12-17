@@ -152,6 +152,18 @@ describe Solargraph::TypeChecker do
       expect(checker.problems.first.message).to include('Unresolved type')
     end
 
+    it 'ignores @type tags without brackets' do
+      checker = type_checker(%(
+        # @return [Hash{Symbol => String}]
+        def foo
+          # @type Hash{Symbol => String}
+          h = {}
+          h
+        end
+      ))
+      expect(checker.problems).to be_empty
+    end
+
     it 'ignores variables without type tags' do
       checker = type_checker(%(
         x = foo

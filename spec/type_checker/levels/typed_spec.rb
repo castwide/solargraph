@@ -70,6 +70,30 @@ describe Solargraph::TypeChecker do
       expect(checker.problems.first.message).to include('does not match')
     end
 
+    it 'reports @type tags without brackets' do
+      checker = type_checker(%(
+        # @return [Hash{Symbol => String}]
+        def foo
+          # @type Hash{Symbol => String}
+          h = {}
+          h
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq(['@type tag for variable h has no [Type]'])
+    end
+
+    it 'accepts @type tags with brackets' do
+      checker = type_checker(%(
+        # @return [Hash{Symbol => String}]
+        def foo
+          # @type [Hash{Symbol => String}]
+          h = {}
+          h
+        end
+      ))
+      expect(checker.problems).to be_empty
+    end
+
     it 'reports mismatched inherited return tags' do
       checker = type_checker(%(
         class Sup

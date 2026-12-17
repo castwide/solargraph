@@ -257,6 +257,10 @@ module Solargraph
     def variable_type_tag_problems
       result = []
       all_variables.each do |pin|
+        if rules.validate_tags? && bracketless_type_tag?(pin)
+          result.push Problem.new(pin.location, "@type tag for variable #{pin.name} has no [Type]", pin: pin)
+          next
+        end
         # @sg-ignore Need to add nil check here
         if pin.return_type.defined?
           declared = pin.typify(api_map)
@@ -290,6 +294,15 @@ module Solargraph
         end
       end
       result
+    end
+
+    # YARD reads an unbracketed type such as "@type Hash{K => V}" as the
+    # tag's name, leaving no types or the type's parameters in their place.
+    #
+    # @param pin [Pin::BaseVariable]
+    def bracketless_type_tag? pin
+      tag = pin.docstring.tag(:type)
+      !tag.nil? && (tag.types.nil? || tag.name.to_s.match?(/\A[A-Z:]/))
     end
 
     # @return [Array<Pin::BaseVariable>]
