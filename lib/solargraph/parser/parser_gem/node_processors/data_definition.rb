@@ -22,7 +22,8 @@ module Solargraph
                 name: data_definition_node.class_name,
                 comments: comments_for(node),
                 visibility: :public,
-                gates: region.closure.gates.freeze
+                gates: region.closure.gates.freeze,
+                source: :data_definition
               )
               pins.push nspin
 
@@ -34,7 +35,8 @@ module Solargraph
                 location: get_node_location(node),
                 closure: nspin,
                 visibility: :private,
-                comments: comments_for(node)
+                comments: comments_for(node),
+                source: :data_definition
               )
 
               # @todo Support both arg and kwarg initializers for Data.define
@@ -48,7 +50,8 @@ module Solargraph
                     name: attribute_name,
                     decl: :kwarg,
                     location: get_node_location(attribute_node),
-                    closure: initialize_method_pin
+                    closure: initialize_method_pin,
+                    source: :data_definition
                   )
                 )
               end
@@ -64,7 +67,8 @@ module Solargraph
                   location: get_node_location(attribute_node),
                   closure: nspin,
                   comments: attribute_comments(attribute_node, attribute_name),
-                  visibility: :public
+                  visibility: :public,
+                  source: :data_definition
                 )
 
                 pins.push method_pin
@@ -72,7 +76,8 @@ module Solargraph
                 pins.push Pin::InstanceVariable.new(name: "@#{attribute_name}",
                                                     closure: method_pin,
                                                     location: get_node_location(attribute_node),
-                                                    comments: attribute_comments(attribute_node, attribute_name))
+                                                    comments: attribute_comments(attribute_node, attribute_name),
+                                                    source: :data_definition)
               end
 
               process_children region.update(closure: nspin, visibility: :public)
