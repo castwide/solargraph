@@ -655,15 +655,17 @@ module Solargraph
         pin = subject_pin(node, range.start)
         return unless pin
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::BaseVariable, Pin::ExpressionNarrowing => Array<Hash{Symbol => ComplexType}>}]
         if_true = {}
         if_true[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_true[pin] << { not_type: ComplexType::NIL }
         process_facts(if_true, true_presences)
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::BaseVariable, Pin::ExpressionNarrowing => Array<Hash{Symbol => ComplexType}>}]
         if_false = {}
         if_false[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_false[pin] << { type: ComplexType.parse('nil, false') }
         process_facts(if_false, false_presences)
       end
