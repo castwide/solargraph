@@ -27,7 +27,7 @@ module Solargraph
         when Array
           @key = source.hash
           @pins = source
-        when Environ, External, Plugin::Addon
+        when External
           @key = [source.object_id, source.generation]
           @pins = source.pins
         else
