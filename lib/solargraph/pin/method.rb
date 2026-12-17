@@ -406,6 +406,32 @@ module Solargraph
         m
       end
 
+      # An RBS `def m: (A) -> B | ...` adds overloads to the
+      # declaration of the same method that it reopens rather than
+      # replacing it, so match the call's arguments against both.
+      #
+      # @param stack [::Array<Base>]
+      # @return [Base, nil]
+      def self.with_overloaded_signatures stack
+        pin = stack.first
+        return pin unless pin.is_a?(Method) && pin.source == :rbs
+
+        # @type [::Array<Method>]
+        same_method = stack.select do |other|
+          other.is_a?(Method) && other.source == :rbs && other.path == pin.path
+        end
+        overloading, declared = same_method.partition(&:overloading?)
+        return pin if overloading.empty?
+
+        # The stack does not follow RBS load order, so the reopened
+        # declaration need not come after the ones reopening it
+        signatures = overloading.flat_map(&:signatures)
+        reopened = declared.first
+        signatures.concat reopened.signatures if reopened
+        # a gem's sig and its stdlib copy declare the same overloads
+        pin.with_signatures(signatures.uniq(&:to_rbs))
+      end
+
       # @parm other [self]
       def nearly? other
         super &&

@@ -341,10 +341,10 @@ module Solargraph
       # @return [ComplexType]
       def call_type word, api_map
         # A call dispatches to the highest-precedence definition only
-        pins = reachable_method_stack(api_map, word).first(1)
-        return ComplexType::UNDEFINED if pins.empty?
+        pin = Pin::Method.with_overloaded_signatures(reachable_method_stack(api_map, word))
+        return ComplexType::UNDEFINED if pin.nil?
 
-        yield self, pins
+        yield self, [pin]
       end
 
       # Every method reachable on a value of this type, of any visibility.
