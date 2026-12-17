@@ -10,7 +10,6 @@ module Solargraph
 
       # @param pinsets [Array<Enumerable<Pin::Base>>]
       def initialize *pinsets
-        @pinsets = pinsets
         catalog pinsets
       end
 
@@ -22,12 +21,12 @@ module Solargraph
       # @param pinsets [Array<Array<Pin::Base>>]
       # @return [Boolean] True if the index was updated
       def update *pinsets, &block
-        return catalog(pinsets, &block) if pinsets.length != @pinsets.length
+        return catalog(pinsets, &block) if pinsets.length != pinset_hashes.length
 
-        changed = pinsets.find_index.with_index { |pinset, idx| @pinsets[idx] != pinset }
+        changed = pinsets.find_index.with_index { |pinset, idx| pinset_hashes[idx] != pinset.hash }
         return false unless changed
 
-        @pinsets = pinsets
+        pinset_hashes.replace pinsets.map(&:hash)
         # @todo Fix this map
         @fqns_pins_map = nil
         return catalog(pinsets) if changed.zero?
@@ -301,7 +300,7 @@ module Solargraph
       def catalog pinsets
         # @type [Array<Index>]
         @indexes = []
-        @pinsets = pinsets
+        pinset_hashes.replace pinsets.map(&:hash)
         pinsets.each do |pins|
           if @indexes.last && pins.empty?
             @indexes.push @indexes.last
@@ -406,6 +405,10 @@ module Solargraph
         res = constants.dereference(ref)
         return unless res
         res + type.substring
+      end
+
+      def pinset_hashes
+        @pinset_hashes ||= []
       end
     end
   end
