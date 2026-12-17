@@ -18,15 +18,33 @@ describe Solargraph::Plugin::ActiveSupport do
   describe 'ClassMethods' do
     let(:source) do
       Solargraph::Source.load_string(%(
-        module Example
-          module ClassMethods
-            def foo; end
+        module Support
+          module Callbacks
+            extend ActiveSupport::Concern
+            module ClassMethods
+              def set_callback; end
+            end
           end
         end
 
-        class Consumer
-          include Example
+        module Job
+          module Callbacks
+            extend ActiveSupport::Concern
+            include Support::Callbacks
+            module ClassMethods
+              def before_perform; end
+            end
+          end
+
+          class Base
+            include Callbacks
+          end
         end
+
+        # Workspace: Unresolved call to before_perform
+        Job::Base.before_perform
+        # Unresolved call to set_callback (in workspace source too)
+        Job::Base.set_callback
       ), 'test.rb')
     end
     let(:api_map) { Solargraph::ApiMap.new.map(source) }
@@ -38,15 +56,17 @@ describe Solargraph::Plugin::ActiveSupport do
       end
 
       it 'adds extend references' do
-        pins = api_map.get_methods('Consumer', scope: :class)
-        expect(pins.map(&:path)).to include('Example::ClassMethods#foo')
+        pins = api_map.get_methods('Job::Base', scope: :class)
+        expect(pins.map(&:path)).to include('Support::Callbacks::ClassMethods#set_callback')
+        expect(pins.map(&:path)).to include('Job::Callbacks::ClassMethods#before_perform')
       end
     end
 
     context 'without the activesupport gem' do
       it 'skips without activesupport gem' do
-        pins = api_map.get_methods('Consumer', scope: :class)
-        expect(pins.map(&:path)).not_to include('Example::ClassMethods#foo')
+        pins = api_map.get_methods('Job::Base', scope: :class)
+        expect(pins.map(&:path)).not_to include('Support::Callbacks::ClassMethods#set_callback')
+        expect(pins.map(&:path)).not_to include('Job::Callbacks::ClassMethods#before_perform')
       end
     end
   end
