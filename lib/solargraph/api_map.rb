@@ -11,7 +11,7 @@ module Solargraph
   class ApiMap
     autoload :Cache,          'solargraph/api_map/cache'
     autoload :SourceToYard,   'solargraph/api_map/source_to_yard'
-    autoload :Pinset,          'solargraph/api_map/pinset'
+    autoload :Pinset,         'solargraph/api_map/pinset'
     autoload :Store,          'solargraph/api_map/store'
     autoload :Index,          'solargraph/api_map/index'
     autoload :Constants,      'solargraph/api_map/constants'
