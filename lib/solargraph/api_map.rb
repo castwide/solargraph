@@ -125,7 +125,9 @@ module Solargraph
         @global_environ = Convention.for_global(nil)
         conventions_environ.merge global_environ
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        store.update(@@core_pins, external.pins.clone, conventions_environ.pins, addon.pins, iced_pins, live_pins) { process_macros }
+        # Convention pins precede gem pins so a convention's definition of a
+        # gem method comes first among the pins for its path.
+        store.update(@@core_pins, conventions_environ.pins, external.pins.clone, addon.pins, iced_pins, live_pins) { process_macros }
         @cache.clear
       end
 
