@@ -118,7 +118,7 @@ module Solargraph
       end
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
       if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
-        @cache.clear
+        cache.clear
         addon.clear
         Plugin.registry.each do |plugin|
           panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
@@ -131,7 +131,7 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       end
 
       Solargraph.logger.warn "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
