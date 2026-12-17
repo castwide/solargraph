@@ -25,11 +25,11 @@ module Solargraph
 
         changed = pinsets.find_index.with_index { |pinset, idx| pinset_hashes[idx] != pinset.hash }
         return false unless changed
+        return catalog(pinsets) if changed.zero?
 
         pinset_hashes.replace pinsets.map(&:hash)
         # @todo Fix this map
         @fqns_pins_map = nil
-        return catalog(pinsets) if changed.zero?
 
         # @sg-ignore Need to add nil check here
         pinsets[changed..].each_with_index do |pins, idx|
@@ -407,6 +407,9 @@ module Solargraph
         res + type.substring
       end
 
+      # Stores track pinset hashes to detect array changes by value instead of
+      # reference.
+      #
       def pinset_hashes
         @pinset_hashes ||= []
       end
