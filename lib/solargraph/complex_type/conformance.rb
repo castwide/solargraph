@@ -42,6 +42,7 @@ module Solargraph
         end
 
         return true if ignore_interface?
+        return false if missing_required_parameters?
         return true if conforms_via_reverse_match?
 
         downcast_inferred = inferred.downcast_to_literal_if_possible
@@ -93,6 +94,14 @@ module Solargraph
 
       def can_strip_expected_parameters?
         expected.parameters? && !inferred.parameters? && rules.include?(:allow_empty_params)
+      end
+
+      # A bare inferred type (e.g. from an untyped [] or {}) would otherwise
+      # pass as a parameterized one through the reverse-match and
+      # unresolved-generic acceptances, which ignore its missing parameters.
+      def missing_required_parameters?
+        !rules.include?(:allow_empty_params) && expected.parameters? &&
+          !inferred.parameters? && erased_type_conforms?
       end
 
       def conforms_via_reverse_match?
