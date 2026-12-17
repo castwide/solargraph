@@ -622,6 +622,7 @@ module Solargraph
       # @return [void]
       def rbs_annotation_overrides decl, closure, rbs_annotations
         location = location_decl_to_pin_location(decl.location)
+        # @type [Array<String>]
         paths = []
         paths.push "#{closure.path}##{decl.name}" if decl.instance?
         paths.push "#{closure.path}.#{decl.name}" if decl.singleton?

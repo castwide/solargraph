@@ -112,7 +112,15 @@ module Solargraph
         working_pin = name_pin
         # Lets Chain::Call find narrowings of repeated attr_reader and
         # pure calls; see Pin::ProxyType#receiver_steps
+        # @type [::Array<::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+        #     ::Array(:cvar, ::Symbol), ::Array(:self_call, ::Symbol),
+        #     ::Array(:call, ::Symbol),
+        #     ::Array(:call, :[], ::Array<::Array(:literal, :str, ::String),
+        #       ::Array(:literal, :sym, ::Symbol), ::Array(:literal, :int, ::Integer),
+        #       ::Array(:lvar, ::Symbol), ::Array(:ivar, ::Symbol),
+        #       ::Array(:cvar, ::Symbol)>)>, nil]
         receiver_steps = []
+        # @type [::Array<Pin::LocalVariable>]
         receiver_bindings = []
         # @sg-ignore Need to add nil check here
         links[0..-2].each do |link|
