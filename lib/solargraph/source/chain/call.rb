@@ -245,6 +245,7 @@ module Solargraph
             new_signature_pin = nil
             # An argument of unknown type matches every overload, so the
             # call may return what any matching overload returns
+            # @type [::Array<ComplexType>]
             matched_types = []
             first_signature = nil
             any_undefined = nil
