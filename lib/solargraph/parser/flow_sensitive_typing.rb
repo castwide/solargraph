@@ -321,15 +321,17 @@ module Solargraph
         pin = find_var(variable_name, isa_position)
         return unless pin
 
-        # @type Hash{Pin::BaseVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::BaseVariable => Array<Hash{Symbol => ComplexType}>}]
         if_true = {}
         if_true[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_true[pin] << { type: ComplexType.parse(isa_type_name) }
         process_facts(if_true, true_presences)
 
-        # @type Hash{Pin::BaseVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::BaseVariable => Array<Hash{Symbol => ComplexType}>}]
         if_false = {}
         if_false[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_false[pin] << { not_type: ComplexType.parse(isa_type_name) }
         process_facts(if_false, false_presences)
       end
@@ -358,15 +360,17 @@ module Solargraph
         pin = find_var(variable_name, nilp_position)
         return unless pin
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}]
         if_true = {}
         if_true[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_true[pin] << { type: ComplexType::NIL }
         process_facts(if_true, true_presences)
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}]
         if_false = {}
         if_false[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_false[pin] << { not_type: ComplexType::NIL }
         process_facts(if_false, false_presences)
       end
@@ -420,15 +424,17 @@ module Solargraph
         pin = find_var(variable_name, var_position)
         return unless pin
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}]
         if_true = {}
         if_true[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_true[pin] << { not_type: ComplexType::NIL }
         process_facts(if_true, true_presences)
 
-        # @type Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}
+        # @type [Hash{Pin::LocalVariable => Array<Hash{Symbol => ComplexType}>}]
         if_false = {}
         if_false[pin] ||= []
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1417
         if_false[pin] << { type: ComplexType.parse('nil, false') }
         process_facts(if_false, false_presences)
       end
