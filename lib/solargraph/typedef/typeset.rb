@@ -155,9 +155,6 @@ module Solargraph
         types.push BOOLEAN
       end
 
-      # The type used to reduce literal +true+ and +false+ types.
-      BOOLEAN = Concrete.new('Boolean')
-
       # A nested composite of the same concrete kind flattens into this
       # one - a union nested in a union is still just a union - but a
       # union nested in an intersection must NOT flatten, so the check is
@@ -178,5 +175,8 @@ module Solargraph
         end
       end
     end
+
+    # The type used to reduce literal +true+ and +false+ types.
+    Typeset::BOOLEAN = Concrete.new('Boolean')
   end
 end

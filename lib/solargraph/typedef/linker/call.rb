@@ -28,12 +28,15 @@ module Solargraph
                            .source
                            .tree_at(range.start.line, range.start.column)
                            .select { |node| %i[if while until and or].include?(node.type) }
-                           .select { |node| here = Range.from_node(node); dictionary.closure.location.range.contain?(here.start) }
+                           .select do |node|
+            here = Range.from_node(node)
+            dictionary.closure.location.range.contain?(here.start)
+          end
           return if tree.empty?
 
           first_type = pins.first.typedef_typeset
           flow_type = VariableFlow.new(link.word, range.start, pins.first.typedef_typeset, tree).reduce
-          return [Pin::ProxyType.anonymous(flow_type.to_complex_type)] if flow_type.defined? && flow_type.to_s != first_type.to_s
+          [Pin::ProxyType.anonymous(flow_type.to_complex_type)] if flow_type.defined? && flow_type.to_s != first_type.to_s
         end
 
         def pins
@@ -407,23 +410,22 @@ module Solargraph
                             .compact
         end
 
-        # @param pin [Pin::Base]
         # @param type [Typedef::Concrete]
         def get_methods type
           namespace = if type.class?
-            # @todo Handle multiple
-            type.params.first.to_s
-          # @todo Exception for tuples
-          elsif type.base.to_s == 'Tuple'
-            'Array'
-          else
-            type.base.to_s
-          end
+                        # @todo Handle multiple
+                        type.params.first.to_s
+                      # @todo Exception for tuples
+                      elsif type.base.to_s == 'Tuple'
+                        'Array'
+                      else
+                        type.base.to_s
+                      end
           scope = if type.class?
-            :class
-          else
-            :instance
-          end
+                    :class
+                  else
+                    :instance
+                  end
           visibility = method_visibility(type)
           dictionary.api_map.get_methods(namespace, scope: scope, visibility: visibility)
                     .select { |pin| pin.name == link.word }
@@ -432,9 +434,9 @@ module Solargraph
         # @param type [Typedef::Concrete]
         # @return [Array<Symbol>]
         def method_visibility type
-          return [:public, :private, :protected] if link.head?
+          return %i[public private protected] if link.head?
           # @todo Stop depending on complex types
-          return [:public, :protected] if type.to_complex_type.to_s == dictionary.closure.context.to_s
+          return %i[public protected] if type.to_complex_type.to_s == dictionary.closure.context.to_s
           [:public]
         end
 

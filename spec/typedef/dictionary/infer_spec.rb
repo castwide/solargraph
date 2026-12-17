@@ -813,7 +813,6 @@ describe Solargraph::Typedef::Dictionary do
     end
 
     it 'detects block parameter return self from core methods' do
-      api_map = Solargraph::ApiMap.new
       code = %(
         String.new.tap do |str|
           str

@@ -544,7 +544,6 @@ module Solargraph
         val = Typedef::Union.new(value_types.map(&:to_typedef_typeset))
         Typedef::Union.new([Typedef::Concrete.new(top, key, val)])
       elsif fixed_parameters? && !value_types.empty?
-        top = Typedef.tokenize(name)
         vals = value_types.map(&:to_typedef_typeset)
         Typedef::Union.new([Typedef::Concrete.new(Typedef::Token.new('Tuple'), *vals)])
       else
