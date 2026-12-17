@@ -20,8 +20,8 @@ module Solargraph
 
       # @param pinsets [Array<Array<Pin::Base>>]
       # @return [Boolean] True if the index was updated
-      def update *pinsets, &block
-        return catalog(pinsets, &block) if pinsets.length != pinset_hashes.length
+      def update *pinsets
+        return catalog(pinsets) if pinsets.length != pinset_hashes.length
 
         changed = pinsets.find_index.with_index { |pinset, idx| pinset_hashes[idx] != pinset.hash }
         return false unless changed
