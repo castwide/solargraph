@@ -1,3 +1,12 @@
+## 0.63.0 - December 9, 2026
+- Declare array literal types Solargraph cannot infer (#1500)
+- Infer Integer arithmetic correctly when bigdecimal RBS is loaded (#1467)
+- Parse Gemfile.lock in Repo#build_from_directory (#1470)
+- Merge parse-gemspec (#1504)
+- Remove unreachable @!domain support and dead code (#1477)
+- YARD notes in documentation (#1505)
+- Collection::Gem caches pins from plugins (#1506)
+
 ## 0.62.2 - November 17, 2026
 - Update to prism ~> 2.1 (#1487)
 - Update to rdoc >= 7.2 (#1488)
