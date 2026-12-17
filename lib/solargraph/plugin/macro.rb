@@ -4,7 +4,7 @@ module Solargraph
   module Plugin
     class Macro < Base
       def addon
-        Addon.new(pins: process_macros)
+        Addon.new(pins: panel.api_map.processing_macros { process_macros })
       end
 
       private
