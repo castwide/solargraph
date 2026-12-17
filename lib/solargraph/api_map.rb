@@ -117,12 +117,11 @@ module Solargraph
         conventions_environ.merge map.conventions_environ
       end
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      if base_store.update(external.pins, iced_pins, live_pins)
+      if store.update(self.class.core_pinset, external.pins, conventions_environ.pins, addon.pins, iced_pins, live_pins)
         @cache.clear
         addon.clear
-        plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
         Plugin.registry.each do |plugin|
-          panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
           added = plugin.new(panel).addon
           addon.gem_names.concat added.gem_names
           addon.pins.concat added.pins
@@ -1035,10 +1034,6 @@ module Solargraph
     # @param rooted_type [ComplexType]
     def can_resolve_generics? namespace_pin, rooted_type
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
-    end
-
-    def base_store
-      @base_store ||= ApiMap::Store.new
     end
 
     def addon
