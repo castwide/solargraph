@@ -5,7 +5,7 @@ describe Solargraph::Typedef::Dictionary do
     described_class.at(api_map, 'test.rb', position)
   end
 
-  def declare_at(code, line, char)
+  def declare_at code, line, char
     dictionary_for(code, [line, char]).declare.to_s
   end
 

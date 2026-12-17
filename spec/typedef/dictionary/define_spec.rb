@@ -149,7 +149,7 @@ describe Solargraph::Typedef::Dictionary do
         end
         Example.new.protected_method
       )
-      pins = dictionary_for(code, [5,20]).define
+      pins = dictionary_for(code, [5, 20]).define
       expect(pins).to be_empty
     end
 
