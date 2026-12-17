@@ -11,6 +11,7 @@ module Solargraph
   class ApiMap
     autoload :Cache,          'solargraph/api_map/cache'
     autoload :SourceToYard,   'solargraph/api_map/source_to_yard'
+    autoload :Pinset,         'solargraph/api_map/pinset'
     autoload :Store,          'solargraph/api_map/store'
     autoload :Index,          'solargraph/api_map/index'
     autoload :Constants,      'solargraph/api_map/constants'
@@ -23,6 +24,10 @@ module Solargraph
       @@core_pins
     end
 
+    def self.core_pinset
+      @@core_pinset ||= Pinset.new(core_pins)
+    end
+
     # @param pins [Array<Solargraph::Pin::Base>]
     # @param loose_unions [Boolean] if true, a potential type can be
     #   inferred if ANY of the UniqueTypes in the base chain's
@@ -31,10 +36,11 @@ module Solargraph
     #   type.  The former is useful during completion, but the
     #   latter is best for typechecking at higher levels.
     #
-    def initialize pins: [], loose_unions: true
+    def initialize pins: [], store: nil, loose_unions: true
       @source_map_hash = {}
       @cache = Cache.new
       @loose_unions = loose_unions
+      @store = store
       index pins
     end
 
@@ -111,12 +117,11 @@ module Solargraph
         conventions_environ.merge map.conventions_environ
       end
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      if base_store.update(external.pins, iced_pins, live_pins)
-        @cache.clear
+      if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        cache.clear
         addon.clear
-        plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
         Plugin.registry.each do |plugin|
-          panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
           added = plugin.new(panel).addon
           addon.gem_names.concat added.gem_names
           addon.pins.concat added.pins
@@ -126,7 +131,7 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        store.update(@@core_pins, external.pins, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       end
 
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
@@ -1031,8 +1036,8 @@ module Solargraph
       has_generics?(namespace_pin) && !rooted_type.all_params.empty?
     end
 
-    def base_store
-      @base_store ||= ApiMap::Store.new
+    def addon
+      @addon ||= Plugin::Addon.new
     end
 
     def addon
