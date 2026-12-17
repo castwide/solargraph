@@ -410,6 +410,7 @@ module Solargraph
         res + type.substring
       end
 
+      # @return [Array<Pinset>]
       def current
         @current ||= []
       end
