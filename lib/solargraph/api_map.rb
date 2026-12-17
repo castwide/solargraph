@@ -11,6 +11,7 @@ module Solargraph
   class ApiMap
     autoload :Cache,          'solargraph/api_map/cache'
     autoload :SourceToYard,   'solargraph/api_map/source_to_yard'
+    autoload :Pinset,          'solargraph/api_map/pinset'
     autoload :Store,          'solargraph/api_map/store'
     autoload :Index,          'solargraph/api_map/index'
     autoload :Constants,      'solargraph/api_map/constants'
@@ -23,6 +24,10 @@ module Solargraph
       @@core_pins
     end
 
+    def self.core_pinset
+      @@core_pinset ||= Pinset.new(core_pins)
+    end
+
     # @param pins [Array<Solargraph::Pin::Base>]
     # @param loose_unions [Boolean] if true, a potential type can be
     #   inferred if ANY of the UniqueTypes in the base chain's
@@ -31,10 +36,11 @@ module Solargraph
     #   type.  The former is useful during completion, but the
     #   latter is best for typechecking at higher levels.
     #
-    def initialize pins: [], loose_unions: true
+    def initialize pins: [], store: nil, loose_unions: true
       @source_map_hash = {}
       @cache = Cache.new
       @loose_unions = loose_unions
+      @store = store
       index pins
     end
 
@@ -126,10 +132,10 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        store.update(@@core_pins, external.pins, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        store.update(self.class.core_pinset, external.pins, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       end
 
-      Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
+      Solargraph.logger.warn "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
     end
 
