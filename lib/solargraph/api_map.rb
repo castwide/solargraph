@@ -110,8 +110,9 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
+      external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
       if base_store.update(external.pins.clone, iced_pins, live_pins)
-        addon = Plugin::Addon.new
+        addon.clear
         plugin_map = ApiMap.new(pins: @@core_pins + base_store.pins)
         Plugin.registry.each do |plugin|
           panel ||= Plugin::Panel.new(api_map: plugin_map, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
@@ -1050,6 +1051,10 @@ module Solargraph
 
     def base_store
       @base_store ||= ApiMap::Store.new
+    end
+
+    def addon
+      @addon ||= Plugin::Addon.new
     end
 
     protected
