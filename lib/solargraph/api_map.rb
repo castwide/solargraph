@@ -428,7 +428,7 @@ module Solargraph
     # @param deep [Boolean] True to include superclasses, mixins, etc.
     # @return [Array<Solargraph::Pin::Method>]
     def get_methods rooted_tag, scope: :instance, visibility: [:public], deep: true
-      rooted_type = ComplexType.try_parse(rooted_tag)
+      rooted_type = ComplexType::UniqueType.try_parse_single(rooted_tag)
       fqns = rooted_type.namespace
       namespace_pin = store.get_path_pins(fqns).select { |p| p.is_a?(Pin::Namespace) }.first
       cached = cache.get_methods(rooted_tag, scope, visibility, deep)
@@ -439,7 +439,7 @@ module Solargraph
       if rooted_tag == ''
         # @todo Implement domains
         conventions_environ.domains.each do |domain|
-          type = ComplexType.try_parse(domain)
+          type = ComplexType::UniqueType.try_parse_single(domain)
           next if type.undefined?
           result.concat inner_get_methods(type.name, type.scope, visibility, deep, skip)
         end

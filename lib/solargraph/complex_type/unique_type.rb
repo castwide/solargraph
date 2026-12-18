@@ -18,6 +18,27 @@ module Solargraph
         '<' => 'Array'
       }.freeze
 
+      # Parse a tag that names exactly one type, e.g. `Array<String>`.
+      #
+      # @param tag [String]
+      # @raise [ComplexTypeError] on a syntax error or more than one type
+      # @return [UniqueType]
+      def self.parse_single tag
+        items = ComplexType.parse(tag).items
+        return items.fetch(0) if items.length == 1
+
+        raise ComplexTypeError, "Expected one type, got #{tag.inspect}"
+      end
+
+      # @param tag [String]
+      # @return [UniqueType] UNDEFINED where parse_single raises
+      def self.try_parse_single tag
+        parse_single(tag)
+      rescue ComplexTypeError => e
+        Solargraph.logger.info "Error parsing unique type `#{tag}`: #{e.message}"
+        UNDEFINED
+      end
+
       # Create a UniqueType with the specified name and an optional substring.
       # The substring is the parameter section of a parametrized type, e.g.,
       # for the type `Array<String>`, the name is `Array` and the substring is

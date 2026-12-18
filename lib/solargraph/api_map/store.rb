@@ -378,7 +378,7 @@ module Solargraph
         return OBJECT_SUPERCLASS_PIN if fqns == 'Boolean'
         return OBJECT_SUPERCLASS_PIN if !%w[BasicObject Object].include?(fqns) && namespace_exists?(fqns)
 
-        sub = ComplexType.try_parse(fqns)
+        sub = ComplexType::UniqueType.try_parse_single(fqns)
         return get_superclass(sub.simplify_literals.name) if sub.literal?
 
         get_superclass(sub.namespace) if sub.namespace != fqns

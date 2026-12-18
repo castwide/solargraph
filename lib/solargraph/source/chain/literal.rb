@@ -31,8 +31,8 @@ module Solargraph
           end
           @type = type
           # @literal_type = ComplexType.try_parse(@value.inspect)
-          @literal_type = ComplexType::UNDEFINED
-          @complex_type = ComplexType.try_parse(type)
+          @literal_type = ComplexType::UniqueType::UNDEFINED
+          @complex_type = ComplexType::UniqueType.try_parse_single(type)
         end
 
         # @sg-ignore Fix "Not enough arguments to Module#protected"
