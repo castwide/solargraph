@@ -25,7 +25,8 @@ module Solargraph
         # @sg-ignore
         # @type [Array(Symbol, String, Array([Integer, nil], [Integer, nil]))]
         result = super
-        # @sg-ignore Unresolved call to [] on Symbol, String, Array, nil
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1463
+        #   https://github.com/castwide/solargraph/pull/1461
         if @buffer_lines.fetch(result[2][0])[0..result[2][1]]&.strip =~ /^#/
           chomped = result[1].chomp
           if result[2][0].zero? && chomped.encode('UTF-8', 'binary', invalid: :replace, undef: :replace,
