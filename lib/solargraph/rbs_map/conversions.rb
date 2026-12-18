@@ -183,7 +183,13 @@ module Solargraph
       # @param module_pin [Pin::Namespace]
       # @return [void]
       def convert_self_types_to_pins decl, module_pin
-        decl.self_types.each { |self_type| convert_self_type_to_pins(self_type, module_pin) }
+        decl.self_types.each do |self_type|
+          # A singleton(Bar) self type (RBS 4.3+) gives the module Bar's
+          # class methods, which no reference pin can express
+          next unless self_type.is_a?(RBS::AST::Declarations::Module::Self)
+
+          convert_self_type_to_pins(self_type, module_pin)
+        end
       end
 
       # @type [Hash{String => String}]
