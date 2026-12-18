@@ -133,8 +133,67 @@ module Solargraph
       source_map.pins_by_class(Pin::Method).each do |pin|
         result.concat method_return_type_problems_for(pin)
         result.concat method_param_type_problems_for(pin)
+        result.concat method_tag_syntax_problems_for(pin)
       end
       result
+    end
+
+    # Tags other than @param whose types YARD reads from brackets; an
+    # unparseable @param type is already reported as unresolved.
+    UNPARSEABLE_CHECKED_TAGS = %w[return yieldparam yieldreturn option].freeze
+
+    # A tag's text that is a bare constant, or a constant opening type
+    # parameters, such as "String" or "Hash{Symbol => String}".
+    BRACKETLESS_TYPE = /\A(?:::)?[A-Z]\w*(?:::\w+)*(?:[<{(]|\z)/
+
+    # @param pin [Pin::Method]
+    # @return [Array<Problem>]
+    def method_tag_syntax_problems_for pin
+      tags = pin.docstring.tags.select { |tag| UNPARSEABLE_CHECKED_TAGS.include?(tag.tag_name) }
+      result = tags.filter_map { |tag| unparseable_tag_problem(pin, tag) }
+      return result unless rules.validate_tags?
+
+      result.concat(pin.docstring.tags.filter_map { |tag| bracketless_tag_problem(pin, tag) })
+      result.concat(duplicate_param_problems(pin))
+    end
+
+    # @param pin [Pin::Method]
+    # @param tag [YARD::Tags::Tag]
+    # @return [Problem, nil]
+    def unparseable_tag_problem pin, tag
+      types = tag.is_a?(YARD::Tags::OptionTag) ? tag.pair&.types : tag.types
+      return nil unless unparseable_types?(types)
+
+      Problem.new(pin.location, "Unparseable type #{types&.join(', ')} in @#{tag.tag_name} tag for #{pin.path}",
+                  pin: pin)
+    end
+
+    # @param types [Array<String>, nil]
+    def unparseable_types? types
+      return false if types.nil? || types.empty? || types.include?('undefined')
+
+      ComplexType.try_parse(*types).undefined?
+    end
+
+    # @param pin [Pin::Method]
+    # @param tag [YARD::Tags::Tag]
+    # @return [Problem, nil]
+    def bracketless_tag_problem pin, tag
+      described = tag.is_a?(YARD::Tags::OptionTag) ? tag.pair : tag
+      return nil unless %w[return param yieldparam yieldreturn option].include?(tag.tag_name)
+      return nil unless described&.types.nil? && described&.text.to_s.lines.first.to_s.strip.match?(BRACKETLESS_TYPE)
+
+      subject = tag.name ? "#{tag.name} on #{pin.path}" : pin.path
+      Problem.new(pin.location, "@#{tag.tag_name} tag for #{subject} has no [Type]", pin: pin)
+    end
+
+    # @param pin [Pin::Method]
+    # @return [Array<Problem>]
+    def duplicate_param_problems pin
+      names = pin.docstring.tags(:param).map(&:name).compact
+      names.select { |name| names.count(name) > 1 }.uniq.map do |name|
+        Problem.new(pin.location, "Duplicate @param tag for #{name} on #{pin.path}", pin: pin)
+      end
     end
 
     # @param pin [Pin::Method]
@@ -257,8 +316,15 @@ module Solargraph
     def variable_type_tag_problems
       result = []
       all_variables.each do |pin|
-        if rules.validate_tags? && bracketless_type_tag?(pin)
+        bracketless = bracketless_type_tag?(pin)
+        if rules.validate_tags? && bracketless
           result.push Problem.new(pin.location, "@type tag for variable #{pin.name} has no [Type]", pin: pin)
+          next
+        end
+        types = pin.docstring.tag(:type)&.types
+        if !bracketless && unparseable_types?(types)
+          result.push Problem.new(pin.location, "Unparseable type #{types&.join(', ')} in @type tag for variable #{pin.name}",
+                                  pin: pin)
           next
         end
         # @sg-ignore Need to add nil check here

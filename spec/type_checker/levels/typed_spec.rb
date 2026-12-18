@@ -106,6 +106,83 @@ describe Solargraph::TypeChecker do
       expect(checker.problems).to be_empty
     end
 
+    it 'reports @return tags without brackets' do
+      checker = type_checker(%(
+        # @return String
+        def foo
+          'x'
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq(['@return tag for #foo has no [Type]'])
+    end
+
+    it 'reports @param tags without brackets' do
+      checker = type_checker(%(
+        # @param name String
+        # @return [String]
+        def foo name
+          name
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq(['@param tag for name on #foo has no [Type]'])
+    end
+
+    it 'reports block and option tags without brackets' do
+      checker = type_checker(%(
+        # @param opts [Hash]
+        # @option opts :name String
+        # @yieldparam item Array<String>
+        # @yieldreturn String
+        # @return [void]
+        def foo opts = {}
+          yield ['x']
+        end
+      ))
+      expect(checker.problems.map(&:message)).to contain_exactly(
+        '@option tag for opts on #foo has no [Type]',
+        '@yieldparam tag for item on #foo has no [Type]',
+        '@yieldreturn tag for #foo has no [Type]'
+      )
+    end
+
+    it 'accepts @return tags describing the value in prose' do
+      checker = type_checker(%(
+        # @return True if the name is set
+        def foo
+          true
+        end
+      ))
+      expect(checker.problems).to be_empty
+    end
+
+    it 'reports duplicate @param tags' do
+      checker = type_checker(%(
+        # @param name [String]
+        # @param name [String]
+        # @return [String]
+        def foo name
+          name
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq(['Duplicate @param tag for name on #foo'])
+    end
+
+    it 'accepts the same @param tag in separate @overload tags' do
+      checker = type_checker(%(
+        # @overload foo(name)
+        #   @param name [String]
+        #   @return [String]
+        # @overload foo(name, suffix)
+        #   @param name [String]
+        #   @param suffix [String]
+        #   @return [String]
+        def foo name, suffix = ''
+          name + suffix
+        end
+      ))
+      expect(checker.problems).to be_empty
+    end
+
     it 'reports mismatched inherited return tags' do
       checker = type_checker(%(
         class Sup
