@@ -11,8 +11,8 @@ module Solargraph
       # @return [Hash{String => Array<Pin::Method>}]
       attr_reader :macro_method_name_pins
 
-      # Methods that carry call site templates, by name. Computed on first
-      # use: only conventions mapping call sites need it.
+      # Methods whose body evals a string built from their own parameters,
+      # e.g. def self.flag(name) = class_eval("def #{name}?; end")
       #
       # @return [Hash{String => Array<Pin::Method>}]
       def call_site_template_pins
