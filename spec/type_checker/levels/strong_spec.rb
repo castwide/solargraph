@@ -1684,6 +1684,24 @@ describe Solargraph::TypeChecker do
         expect(checker.problems.map(&:message)).to be_empty
       end
 
+      it 'reports untyped collections built by a bare .new' do
+        checker = inferred_params_checker(%(
+          class Foo; end
+
+          # @return [void]
+          def build
+            s = Set.new
+            h = Hash.new
+            a = Array.new(3)
+            f = Foo.new
+            [s, h, a, f]
+          end
+        ))
+        expect(checker.problems.map { |p| [p.location.range.start.line, p.message] })
+          .to eq [[5, 'Empty collection assigned to s has no @type'],
+                  [6, 'Empty collection assigned to h has no @type']]
+      end
+
       it 'reports nothing with the rule at its default level' do
         expect(inferred_params_checker(code, {}).problems.map(&:message)).to be_empty
       end
