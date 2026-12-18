@@ -88,6 +88,7 @@ module Solargraph
       @problems ||= begin
         all = method_tag_problems
               .concat(variable_type_tag_problems)
+              .concat(empty_collection_problems)
               .concat(const_problems)
               .concat(call_problems)
         unignored = without_ignored(all)
@@ -295,6 +296,34 @@ module Solargraph
     # @return [Array<Pin::BaseVariable>]
     def all_variables
       source_map.pins_by_class(Pin::BaseVariable) + source_map.locals.grep(Pin::LocalVariable)
+    end
+
+    # An untyped empty collection infers no element types, so
+    # require_inferred_type_params asks for a @type tag on it.
+    #
+    # @return [Array<Problem>]
+    def empty_collection_problems
+      return [] unless rules.require_inferred_type_params?
+
+      all_variables.filter_map do |pin|
+        next if pin.is_a?(Pin::Parameter) || pin.return_type&.defined?
+        next unless empty_collection?(pin)
+
+        Problem.new(pin.location, "Empty collection assigned to #{pin.name} has no @type", pin: pin)
+      end
+    end
+
+    # @param pin [Pin::BaseVariable]
+    # @return [Boolean]
+    def empty_collection? pin
+      node = pin.assignment
+      return false unless node
+      return node.children.empty? if %i[array hash].include?(node.type)
+
+      # e.g. Set.new with no arguments or block, inferred as a bare collection
+      return false unless node.type == :send && node.children.length == 2 && node.children[1] == :new
+
+      pin.probe(api_map).all? { |type| !type.parameters? && %w[Array Hash Set].include?(type.name) }
     end
 
     # @return [Array<Problem>]
