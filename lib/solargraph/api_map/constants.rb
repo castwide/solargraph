@@ -77,7 +77,7 @@ module Solargraph
       # @param type [ComplexType, ComplexType::UniqueType, nil] The type to match
       # @param gates [Array<String>]
       #
-      # @return [ComplexType, nil] A new rooted ComplexType
+      # @return [ComplexType, ComplexType::UniqueType, nil] A new rooted type
       def qualify_type type, *gates
         return nil if type.nil?
 
