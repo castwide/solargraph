@@ -74,6 +74,7 @@ module Solargraph
       # @todo 281: Need to add nil check here
       # @todo 21: Translate to something flow sensitive typing understands
       # @todo 3: Need a downcast here
+      # @todo 1: Use File.binread to suppress false alarm
       #
       # flow sensitive typing could handle (99):
       #

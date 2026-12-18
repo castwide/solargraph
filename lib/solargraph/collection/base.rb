@@ -35,6 +35,7 @@ module Solargraph
       private
 
       def file_cache_pins
+        # @sg-ignore Use File.binread to suppress false alarm
         Marshal.load(File.read(cache_file, mode: 'rb')) if File.exist?(cache_file) # rubocop:disable Security/MarshalLoad
       end
 
