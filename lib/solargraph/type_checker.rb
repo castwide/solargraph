@@ -79,9 +79,6 @@ module Solargraph
       rules_arr << :allow_unresolved_generic unless rules.require_generics_resolved?
       rules_arr << :allow_unmatched_interface unless rules.require_interfaces_resolved?
       rules_arr << :allow_reverse_match unless rules.require_downcasts?
-      return false if rules.require_inferred_type_params? &&
-                      missing_type_params?(inferred, expected, scenario, rules_arr)
-
       inferred.conforms_to?(api_map, expected, scenario,
                             rules_arr)
     end
@@ -128,38 +125,6 @@ module Solargraph
     end
 
     private
-
-    # Conformance lets a type with no parameters (e.g. from an untyped []
-    # or {}) pass as a parameterized one through downcast and
-    # unresolved-generic acceptances; this diagnostic reports it instead.
-    #
-    # @param inferred [ComplexType, ComplexType::UniqueType]
-    # @param expected [ComplexType, ComplexType::UniqueType]
-    # @param scenario [Symbol]
-    # @param rules_arr [Array<Symbol>]
-    def missing_type_params? inferred, expected, scenario, rules_arr
-      return false if expected.duck_type?
-
-      bare = inferred.to_a.select { |inf| bare_where_params_expected?(inf, expected, scenario, rules_arr) }
-      return false if bare.empty?
-
-      !rules_arr.include?(:allow_any_match) || bare.length == inferred.to_a.length
-    end
-
-    # @param inf [ComplexType::UniqueType]
-    # @param expected [ComplexType, ComplexType::UniqueType]
-    # @param scenario [Symbol]
-    # @param rules_arr [Array<Symbol>]
-    def bare_where_params_expected? inf, expected, scenario, rules_arr
-      return false if inf.parameters? || inf.duck_type? || inf.undefined?
-
-      plain_or_interface, parameterized = expected.to_a.partition { |exp| !exp.parameters? || exp.any?(&:interface?) }
-      return false if plain_or_interface.any? { |exp| inf.conforms_to?(api_map, exp, scenario, rules_arr) }
-
-      # Erased types alone, so a downcast like Object stays a downcast
-      erased_rules = rules_arr - %i[allow_reverse_match allow_undefined allow_unmatched_interface]
-      parameterized.any? { |exp| inf.conforms_to?(api_map, exp.erase_parameters, scenario, erased_rules) }
-    end
 
     # @return [Array<Problem>]
     def method_tag_problems
