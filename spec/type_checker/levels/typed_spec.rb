@@ -94,6 +94,18 @@ describe Solargraph::TypeChecker do
       expect(checker.problems).to be_empty
     end
 
+    it 'accepts @type tags with a capitalized description after the type' do
+      checker = type_checker(%(
+        # @return [String]
+        def foo
+          # @type [String] The greeting
+          s = 'hi'
+          s
+        end
+      ))
+      expect(checker.problems).to be_empty
+    end
+
     it 'reports mismatched inherited return tags' do
       checker = type_checker(%(
         class Sup

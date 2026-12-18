@@ -299,10 +299,14 @@ module Solargraph
     # YARD reads an unbracketed type such as "@type Hash{K => V}" as the
     # tag's name, leaving no types or the type's parameters in their place.
     #
+    # A capitalized name after the types, as in "@type [String] The name", is prose.
     # @param pin [Pin::BaseVariable]
     def bracketless_type_tag? pin
       tag = pin.docstring.tag(:type)
-      !tag.nil? && (tag.types.nil? || tag.name.to_s.match?(/\A[A-Z:]/))
+      return false if tag.nil?
+      return true if tag.types.nil?
+
+      tag.name.to_s.match?(/\A[A-Z:]/) && !pin.docstring.all.match?(/^\s*@type\s*\[/)
     end
 
     # @return [Array<Pin::BaseVariable>]
