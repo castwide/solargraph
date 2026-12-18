@@ -994,4 +994,53 @@ describe Solargraph::Source::Chain::Call do
       end
     end
   end
+
+  context 'when the first method in the stack has no return type' do
+    def infer_last_line code
+      api_map = Solargraph::ApiMap.new
+      source = Solargraph::Source.load_string(code, 'test.rb')
+      api_map.map source
+      last = code.lines.length - 1
+      chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(last, code.lines.last.length - 2))
+      chain.infer(api_map, Solargraph::Pin::ROOT_PIN, api_map.source_map('test.rb').locals)
+    end
+
+    it 'infers the return type of a later extended module' do
+      type = infer_last_line(<<~RUBY)
+        module Typed
+          # @return [String]
+          def build; end
+        end
+        module Untyped
+          def build
+            unknown_call
+          end
+        end
+        class Widget
+          extend Typed
+          extend Untyped
+
+          # @return [Integer]
+          def self.make; end
+        end
+        Widget.build
+      RUBY
+      expect(type.rooted_tags).to eq('::String')
+    end
+
+    it 'infers Class#new past an untyped new' do
+      type = infer_last_line(<<~RUBY)
+        module Untyped
+          def new
+            unknown_call
+          end
+        end
+        class Widget
+          extend Untyped
+        end
+        Widget.new
+      RUBY
+      expect(type.rooted_tags).to eq('::Widget')
+    end
+  end
 end
