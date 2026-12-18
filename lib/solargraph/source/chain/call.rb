@@ -61,6 +61,7 @@ module Solargraph
           resolved = []
           unresolved_type = false
           binder.each_unique_type do |context|
+            # @type [::Array<Pin::Method>]
             stack = []
             if context.duck_type? && context.name[1..] == word
               # explicit: false skips arity checking; the duck type
