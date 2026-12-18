@@ -11,6 +11,15 @@ module Solargraph
     #  include Solargraph::Parser::ParserGem::NodeMethods
     include Parser::NodeMethods
 
+    # Tags other than @param whose types YARD reads from brackets; an
+    # unparseable @param type is already reported as unresolved.
+    UNPARSEABLE_CHECKED_TAGS = %w[return yieldparam yieldreturn option].freeze
+
+    # A tag's text that is a bare constant, or a constant opening type
+    # parameters, such as "String" or "Hash{Symbol => String}".
+    BRACKETLESS_TYPE = /\A(?:::)?[A-Z]\w*(?:::\w+)*(?:[<{(]|\z)/
+    private_constant :UNPARSEABLE_CHECKED_TAGS, :BRACKETLESS_TYPE
+
     # @return [String]
     attr_reader :filename
 
@@ -137,14 +146,6 @@ module Solargraph
       end
       result
     end
-
-    # Tags other than @param whose types YARD reads from brackets; an
-    # unparseable @param type is already reported as unresolved.
-    UNPARSEABLE_CHECKED_TAGS = %w[return yieldparam yieldreturn option].freeze
-
-    # A tag's text that is a bare constant, or a constant opening type
-    # parameters, such as "String" or "Hash{Symbol => String}".
-    BRACKETLESS_TYPE = /\A(?:::)?[A-Z]\w*(?:::\w+)*(?:[<{(]|\z)/
 
     # @param pin [Pin::Method]
     # @return [Array<Problem>]
