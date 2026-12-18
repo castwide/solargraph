@@ -157,17 +157,11 @@ module Solargraph
       store.macro_method_name_pins
     end
 
-    # Skip alias target checks while the block generates macro pins,
-    # which join the store only after it returns
+    # True while macro pins are generated, which join the store only
+    # afterward, so alias target checks are skipped
     #
-    # @yieldreturn [Array<Pin::Base>]
-    # @return [Array<Pin::Base>]
-    def processing_macros
-      @processing_macros = true
-      yield
-    ensure
-      @processing_macros = false
-    end
+    # @return [Boolean]
+    attr_writer :processing_macros
 
     # @param name [String, nil]
     # @return [Solargraph::YardMap::Macro, nil]
