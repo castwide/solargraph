@@ -74,7 +74,7 @@ module Solargraph
         qualify_type(type, *gates)&.tag
       end
 
-      # @param type [Type, nil] The type to match
+      # @param type [ComplexType, ComplexType::UniqueType, nil] The type to match
       # @param gates [Array<String>]
       #
       # @return [ComplexType, nil] A new rooted ComplexType
