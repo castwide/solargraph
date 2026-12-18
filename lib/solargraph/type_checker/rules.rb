@@ -114,7 +114,7 @@ module Solargraph
       # @todo 1: flow sensitive typing needs to create separate ranges for postfix if
       # @todo 1: flow sensitive typing needs to handle constants
       # @todo 1: flow sensitive typing needs to eliminate literal from union with return if foo == :bar
-      # @todo 1: Array#flatten returns a bare Array
+      # @todo 5: Array#flatten returns a bare Array
       # @todo 1: Union argument rejected when no single signature accepts every member
       def require_all_unique_types_match_expected?
         report?(:require_all_unique_types_match_expected, :strong)
