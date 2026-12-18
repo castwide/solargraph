@@ -85,7 +85,7 @@ module Solargraph
       # @todo 3: Array literals infer bare Array without element types
       # @todo 3: Array#first/#last relies on non-empty invariant
       # @todo 1: ApiMap.load always sets a workspace
-      # @todo 2: probably nil false alarm
+      # @todo 3: probably nil false alarm
       # @todo 2: Unresolved call to children
       # @todo 2: Unresolved call to links on Solargraph::Source::Chain, nil
       # @todo 1: Yielded tuples are not destructured into block params

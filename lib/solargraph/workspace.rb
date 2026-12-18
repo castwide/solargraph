@@ -195,6 +195,7 @@ module Solargraph
       end
     end
 
+    # @return [Array<String>]
     def loaded_plugins
       @loaded_plugins ||= []
     end

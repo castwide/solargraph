@@ -17,8 +17,11 @@ module Solargraph
       # @sg-ignore https://github.com/castwide/solargraph/pull/1476
       def classmethod_pins
         pins_by_class(Pin::Namespace).flat_map do |pin|
+          # @sg-ignore https://github.com/apiology/solargraph/pull/437
           fqns = panel.api_map.qualify(pin.path, *pin.gates)
+          # @sg-ignore https://github.com/apiology/solargraph/pull/437
           next unless pin.path && !pin.path.empty?
+          # @sg-ignore probably nil false alarm
           includes = ancestry(fqns)
           includes.filter_map do |inc|
             next if panel.api_map.get_path_pins("#{inc}::ClassMethods").empty?
@@ -28,6 +31,9 @@ module Solargraph
         .compact
       end
 
+      # @param fqns [String]
+      # @param result [Array<String>]
+      # @return [Array<String>]
       def ancestry fqns, result = []
         includes = panel.api_map
                         .get_includes(fqns)
