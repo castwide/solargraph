@@ -40,7 +40,9 @@ module Solargraph
                         .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
                         .reject { |inc| result.include?(inc) }
         includes.each_with_object(result) do |inc, acc|
+          # @sg-ignore https://github.com/apiology/solargraph/pull/567
           acc.push inc
+          # @sg-ignore https://github.com/apiology/solargraph/pull/567
           acc.concat ancestry(inc, acc)
         end
       end

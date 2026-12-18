@@ -183,6 +183,7 @@ module Solargraph
       # @param module_pin [Pin::Namespace]
       # @return [void]
       def convert_self_types_to_pins decl, module_pin
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1517
         decl.self_types.each { |self_type| convert_self_type_to_pins(self_type, module_pin) }
       end
 
