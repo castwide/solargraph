@@ -20,10 +20,10 @@ module Solargraph
           api_map.var_pins_at_location(visible_pins(ivars, name_pin), word, name_pin, location)
         end
 
-        private
-
         # @return [Location, nil]
         attr_reader :location
+
+        private
 
         # The pins in +ivars+ whose assignment this read can see: for
         # `@x = value`, just that assignment; when an earlier

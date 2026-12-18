@@ -23,6 +23,9 @@ module Solargraph
               location: loc,
               closure: closure,
               compound_statement: region.compound_statement,
+              # self is the binder, which differs from the closure
+              # inside class_eval
+              context: closure.binder,
               name: node.children[1].to_s,
               comments: comments_for(node),
               scope: :class,
