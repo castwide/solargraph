@@ -1689,6 +1689,20 @@ describe Solargraph::TypeChecker do
           .to eq ['Declared return type ::Hash{::String => ::Integer} does not match inferred type ::Hash for #hcollect',
                   'Wrong argument type for #htakes: opts expected Hash{Symbol => String}, received Hash']
       end
+
+      it 'still infers an untyped empty array as Array' do
+        checker = inferred_params_checker(%(
+          # @return [Array<String>]
+          def collect
+            matched = []
+            matched
+          end
+        ))
+        expect(checker.problems.map(&:message))
+          .to eq ['Declared return type ::Array<::String> does not match inferred type ::Array for #collect']
+        clip = checker.api_map.clip_at('test.rb', Solargraph::Position.new(4, 13))
+        expect(clip.infer.to_s).to eq('Array')
+      end
     end
   end
 end
