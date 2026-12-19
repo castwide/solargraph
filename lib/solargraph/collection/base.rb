@@ -35,6 +35,8 @@ module Solargraph
       private
 
       def file_cache_pins
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1292
+        #   https://github.com/castwide/solargraph/pull/1240
         Marshal.load(File.read(cache_file, mode: 'rb')) if File.exist?(cache_file) # rubocop:disable Security/MarshalLoad
       end
 
