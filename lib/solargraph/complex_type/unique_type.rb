@@ -18,27 +18,6 @@ module Solargraph
         '<' => 'Array'
       }.freeze
 
-      # Parse a tag that names exactly one type, e.g. `Array<String>`.
-      #
-      # @param tag [String]
-      # @raise [ComplexTypeError] on a syntax error or more than one type
-      # @return [UniqueType]
-      def self.parse_single tag
-        items = ComplexType.parse(tag).items
-        return items.fetch(0) if items.length == 1
-
-        raise ComplexTypeError, "Expected one type, got #{tag.inspect}"
-      end
-
-      # @param tag [String]
-      # @return [UniqueType] UNDEFINED where parse_single raises
-      def self.try_parse_single tag
-        parse_single(tag)
-      rescue ComplexTypeError => e
-        Solargraph.logger.info "Error parsing unique type `#{tag}`: #{e.message}"
-        UNDEFINED
-      end
-
       # Create a UniqueType with the specified name and an optional substring.
       # The substring is the parameter section of a parametrized type, e.g.,
       # for the type `Array<String>`, the name is `Array` and the substring is
@@ -384,9 +363,7 @@ module Solargraph
         end
         return [] if undefined? || void?
 
-        # The root namespace is Class<>, whose methods ApiMap#get_methods
-        # looks up under the empty tag
-        api_map.get_methods(namespace.empty? ? '' : tag, scope: scope, visibility: %i[public protected private])
+        api_map.get_methods(tag, scope: scope, visibility: %i[public protected private])
       end
 
       def hash
@@ -689,7 +666,7 @@ module Solargraph
       def qualify api_map, *gates
         transform do |t|
           next t if t.name == GENERIC_TAG_NAME
-          next t if t.duck_type? || t.nil_type? || t.void? || t.undefined? || t.literal?
+          next t if t.duck_type? || t.void? || t.undefined? || t.literal?
           open = t.rooted? ? [''] : gates
           fqns = api_map.qualify(t.non_literal_name, *open)
           if fqns.nil?

@@ -37,9 +37,9 @@ module Solargraph
         @generic_values = generic_values
       end
 
-      # @return [ComplexType::UniqueType]
+      # @return [ComplexType]
       def type
-        @type ||= ComplexType::UniqueType.try_parse_single(
+        @type ||= ComplexType.try_parse(
           name +
           if generic_values&.length&.> 0
             "<#{generic_values.join(', ')}>"
