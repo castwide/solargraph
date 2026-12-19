@@ -13,7 +13,11 @@ module Solargraph
     # @return [Array<String>]
     attr_reader :requires
 
+    # @return [Array<String>]
     attr_reader :extra_gem_names
+
+    # @return [Repo]
+    attr_reader :repo
 
     # @param directory [String]
     # @param requires [Array<String>]
@@ -31,6 +35,7 @@ module Solargraph
       update!
     end
 
+    # @return [Array<String>]
     def configured_gem_names
       loaded_gems.map(&:name) + unloaded_gems.map(&:name) + extra_gem_names
     end
@@ -51,6 +56,7 @@ module Solargraph
       @unloaded_gems ||= Set.new
     end
 
+    # @return [Array<String>]
     def unfound_gem_names
       @unfound_gem_names ||= []
     end
@@ -115,6 +121,7 @@ module Solargraph
       @repo.find_by_group(:default).each { |metagem| process_gem metagem }
     end
 
+    # @return [void]
     def load_gem_names
       extra_gem_names.uniq.each do |gem|
         metagem = @repo.find_by_name(gem)
@@ -150,7 +157,7 @@ module Solargraph
         unloaded_gems.add metagem
       else
         loaded_gems.add metagem
-        base_pins = Collection::Gem.load(metagem, @plugins)
+        base_pins = Collection::Gem.load(metagem, @plugins, repo: @repo)
         rbsc_pins = rbs_collection.load(metagem)
         if rbsc_pins.empty?
           pins.concat base_pins

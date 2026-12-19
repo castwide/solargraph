@@ -116,21 +116,23 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
-      external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
+      # @todo Determine what needs to be sent to global conventions
+      conventions_environ.merge Convention.for_global(nil)
+      requires = bench.external_requires.to_a + conventions_environ.requires
+      # Resolve the workspace's gems first so plugins see them on the first catalog
+      external.update(requires, addon.gem_names)
       if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
         cache.clear
         addon.clear
         Plugin.registry.each do |plugin|
-          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names | bench.workspace.available_gem_names)
           added = plugin.new(panel).addon
           addon.gem_names.concat added.gem_names
           addon.pins.concat added.pins
         rescue StandardError => e
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
-        # @todo Determine what needs to be sent to global conventions
-        conventions_environ.merge Convention.for_global(nil)
-        external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
+        external.update(requires, addon.gem_names)
         cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       end
 
@@ -234,7 +236,7 @@ module Solargraph
 
       api_map.external.unloaded_gems.each do |metagem|
         out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
-        Collection::Gem.load metagem, api_map.workspace.config.plugins
+        Collection::Gem.load metagem, api_map.workspace.config.plugins, repo: api_map.external.repo
       end
       load(directory, loose_unions: loose_unions)
     end
