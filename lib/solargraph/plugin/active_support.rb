@@ -21,7 +21,7 @@ module Solargraph
           fqns = panel.api_map.qualify(pin.path, *pin.gates)
           # @sg-ignore https://github.com/apiology/solargraph/pull/437
           next unless pin.path && !pin.path.empty?
-          # @sg-ignore probably nil false alarm
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1494
           includes = ancestry(fqns)
           includes.filter_map do |inc|
             next if panel.api_map.get_path_pins("#{inc}::ClassMethods").empty?
@@ -42,7 +42,7 @@ module Solargraph
                next if result.include?(inc)
 
                result.push inc
-               # @sg-ignore probably nil false alarm
+               # @sg-ignore https://github.com/castwide/solargraph/pull/1494
                ancestry(inc, result)
              end
         result
