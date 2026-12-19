@@ -373,6 +373,36 @@ describe Solargraph::Library do
       expect(obj_new_locs).to eq([Solargraph::Location.new('test.rb', Solargraph::Range.from_to(6, 12, 6, 15))])
     end
 
+    it 'keeps only Class#new references whose receivers infer to the same type' do
+      workspace = Solargraph::Workspace.new('*')
+      library = described_class.new(workspace)
+      source = Solargraph::Source.load_string(%(
+      klass = Class.new
+      klass.new
+      Class.new
+    ), 'test.rb')
+      library.merge source
+      library.catalog
+      locs = library.references_from('test.rb', 3, 13)
+      expect(locs.map { |l| l.range.start.line }).to eq([1, 3])
+    end
+
+    it 'finds no Class#new references for a call without a receiver' do
+      workspace = Solargraph::Workspace.new('*')
+      library = described_class.new(workspace)
+      source = Solargraph::Source.load_string(%(
+      class Class
+        def build
+          new
+        end
+      end
+    ), 'test.rb')
+      library.merge source
+      library.catalog
+      expect(library.definitions_at('test.rb', 3, 10).map(&:path)).to eq(['Class#new'])
+      expect(library.references_from('test.rb', 3, 10)).to be_empty
+    end
+
     it 'searches the core for queries' do
       library = described_class.new
       result = library.search('String')
