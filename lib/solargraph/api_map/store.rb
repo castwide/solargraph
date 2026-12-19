@@ -36,7 +36,7 @@ module Solargraph
 
         # @sg-ignore Unresolved call to each_with_index on Array<Array<Solargraph::Pin::Base>>, nil
         pinsets[changed..].each_with_index do |pinset, idx|
-          indexes[changed + idx] = if pins.empty?
+          indexes[changed + idx] = if pinset.pins.empty?
                                      indexes[changed + idx - 1]
                                    else
                                      indexes[changed + idx - 1].merge(pinset.pins)

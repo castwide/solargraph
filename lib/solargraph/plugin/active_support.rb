@@ -35,16 +35,16 @@ module Solargraph
       # @param result [Array<String>]
       # @return [Array<String>]
       def ancestry fqns, result = []
-        includes = panel.api_map
-                        .get_includes(fqns)
-                        .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
-                        .reject { |inc| result.include?(inc) }
-        includes.each_with_object(result) do |inc, acc|
-          # @sg-ignore https://github.com/castwide/solargraph/pull/1518
-          acc.push inc
-          # @sg-ignore https://github.com/castwide/solargraph/pull/1518
-          acc.concat ancestry(inc, acc)
-        end
+        panel.api_map
+             .get_includes(fqns)
+             .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
+             .each do |inc|
+               next if result.include?(inc)
+
+               result.push inc
+               ancestry(inc, result)
+             end
+        result
       end
 
       # @return [Array<Pin::Method>]
