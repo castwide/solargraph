@@ -18,7 +18,7 @@ module Solargraph
         index.pins
       end
 
-      # @param pinsets [Array<Array<Pin::Base>>]
+      # @param pinsets [Array<Array<Pin::Base>, Pinset, External>]
       # @return [Boolean] True if the index was updated
       def update *pinsets
         return catalog(pinsets) if pinsets.length != current.length
