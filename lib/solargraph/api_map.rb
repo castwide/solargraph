@@ -387,7 +387,15 @@ module Solargraph
     def var_at_location candidates, name, closure, location
       return unless location
 
-      visible_vars(candidates, name, closure, location).inject(&:combine_with)
+      vars_at_location = visible_vars(candidates, name, closure, location)
+
+      # Same-scope code in the value sees only the old value. A block in it may
+      # run before or after the assignment, so it keeps both pins.
+      vars_at_location.reject! do |pin|
+        pin.closure == closure && pin.assigned_within?(location) && !pin.starts_at?(location)
+      end
+
+      vars_at_location.inject(&:combine_with)
     end
 
     # Find every definition of a variable visible where it is used.

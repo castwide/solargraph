@@ -18,7 +18,7 @@ module Solargraph
         index.pins
       end
 
-      # @param pinsets [Array<Array<Pin::Base>>]
+      # @param pinsets [Array<Array<Pin::Base>, Pinset, External>]
       # @return [Boolean] True if the index was updated
       def update *pinsets
         return catalog(pinsets) if pinsets.length != current.length
@@ -304,6 +304,7 @@ module Solargraph
         @current = pinsets
         pinsets.each do |pinset|
           if @indexes.last && pinset.pins.empty?
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1258
             @indexes.push @indexes.last
           else
             @indexes.push(@indexes.last&.merge(pinset.pins) || Solargraph::ApiMap::Index.new(pinset.pins))
