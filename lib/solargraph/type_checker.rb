@@ -133,8 +133,34 @@ module Solargraph
       source_map.pins_by_class(Pin::Method).each do |pin|
         result.concat method_return_type_problems_for(pin)
         result.concat method_param_type_problems_for(pin)
+        result.concat method_tag_syntax_problems_for(pin)
       end
       result
+    end
+
+    # @param pin [Pin::Method]
+    # @return [Array<Problem>]
+    def method_tag_syntax_problems_for pin
+      pin.malformed_type_tags.filter_map do |tag|
+        next if tag.tag_name == 'type'
+        # An unparseable @param type is already reported as unresolved.
+        next if tag.reason == :unparseable && tag.tag_name == 'param'
+        next unless tag.reason == :unparseable || rules.validate_tags?
+
+        Problem.new(pin.location, malformed_tag_message(tag, pin.path), pin: pin)
+      end
+    end
+
+    # @param tag [Pin::Documenting::MalformedTag]
+    # @param subject [String] the method path, or "variable <name>" for @type
+    # @return [String]
+    def malformed_tag_message tag, subject
+      named = tag.name && tag.tag_name != 'type' ? "#{tag.name} on #{subject}" : subject
+      case tag.reason
+      when :unparseable then "Unparseable type #{tag.types&.join(', ')} in @#{tag.tag_name} tag for #{subject}"
+      when :duplicate then "Duplicate @#{tag.tag_name} tag for #{named}"
+      else "@#{tag.tag_name} tag for #{named} has no [Type]"
+      end
     end
 
     # @param pin [Pin::Method]
@@ -257,6 +283,11 @@ module Solargraph
     def variable_type_tag_problems
       result = []
       all_variables.each do |pin|
+        type_tag = pin.malformed_type_tags.find { |tag| tag.tag_name == 'type' }
+        if type_tag && (type_tag.reason == :unparseable || rules.validate_tags?)
+          result.push Problem.new(pin.location, malformed_tag_message(type_tag, "variable #{pin.name}"), pin: pin)
+          next
+        end
         # @sg-ignore Need to add nil check here
         if pin.return_type.defined?
           declared = pin.typify(api_map)

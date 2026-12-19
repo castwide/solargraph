@@ -160,7 +160,6 @@ module Solargraph
     option :rebuild, type: :boolean, desc: 'Rebuild existing documentation', default: false
     # @param gem_names [Array<String>]
     # @return [void]
-    # @param [Array<Object>] gem_names
     def cache *gem_names
       repo = Solargraph::Repo.new(options[:directory])
       plugins = require_directory_plugins

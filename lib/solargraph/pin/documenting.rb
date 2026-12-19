@@ -30,6 +30,10 @@ module Solargraph
     # A module to add the Pin::Base#documentation method.
     #
     module Documenting
+      # @!method docstring
+      #   @abstract
+      #   @return [YARD::Docstring]
+
       # A documentation formatter that either performs Markdown conversion for
       # text, or applies backticks for code blocks.
       #
@@ -118,6 +122,91 @@ module Solargraph
         end.min
         return text if left.nil? || left.zero?
         text.lines.map { |line| line[left..] }.join
+      end
+
+      # A type tag Solargraph reads no type from, and why: :bracketless,
+      # :unparseable or :duplicate.
+      class MalformedTag
+        # @return [String]
+        attr_reader :tag_name
+
+        # @return [String, nil]
+        attr_reader :name
+
+        # @return [Array<String>, nil]
+        attr_reader :types
+
+        # @return [::Symbol]
+        attr_reader :reason
+
+        # @param tag_name [String]
+        # @param name [String, nil]
+        # @param types [Array<String>, nil]
+        # @param reason [::Symbol]
+        def initialize tag_name:, name:, types:, reason:
+          @tag_name = tag_name
+          @name = name
+          @types = types
+          @reason = reason
+        end
+      end
+
+      # Tags whose types YARD reads from brackets.
+      TYPED_TAGS = %w[type return param yieldparam yieldreturn option].freeze
+
+      # Text that is a bare constant or a constant opening type parameters,
+      # such as "String" or "Hash{Symbol => String}".
+      BRACKETLESS_TYPE = /\A(?:::)?[A-Z]\w*(?:::\w+)*(?:[<{(]|\z)/
+      private_constant :TYPED_TAGS, :BRACKETLESS_TYPE
+
+      # @return [Array<MalformedTag>]
+      def malformed_type_tags
+        tags = docstring.tags.select { |tag| TYPED_TAGS.include?(tag.tag_name) }
+        tags.filter_map { |tag| malformed_type_tag(tag) } + duplicate_param_tags
+      end
+
+      private
+
+      # @param tag [YARD::Tags::Tag]
+      # @return [MalformedTag, nil]
+      def malformed_type_tag tag
+        typed = tag.is_a?(YARD::Tags::OptionTag) ? tag.pair : tag
+        types = typed&.types
+        reason = if bracketless_tag?(tag, typed)
+                   :bracketless
+                 elsif unparseable_types?(types)
+                   :unparseable
+                 end
+        MalformedTag.new(tag_name: tag.tag_name, name: tag.name, types: types, reason: reason) if reason
+      end
+
+      # YARD reads "@type Hash{K => V}" as a tag named Hash with types
+      # "K => V", and "@return String" as text with no types.
+      #
+      # @param tag [YARD::Tags::Tag]
+      # @param typed [YARD::Tags::Tag, nil] The tag, or an @option tag's pair
+      def bracketless_tag? tag, typed
+        return typed&.types.nil? && typed&.text.to_s.lines.first.to_s.strip.match?(BRACKETLESS_TYPE) if tag.tag_name != 'type'
+        return true if tag.types.nil?
+
+        # "@type [String] The name" puts its type first, so the capitalized name is prose.
+        tag.name.to_s.match?(/\A[A-Z:]/) && !docstring.all.match?(/^\s*@type\s*\[/)
+      end
+
+      # @param types [Array<String>, nil]
+      def unparseable_types? types
+        return false if types.nil? || types.empty? || types.include?('undefined')
+
+        ComplexType.try_parse(*types).undefined?
+      end
+
+      # @return [Array<MalformedTag>]
+      def duplicate_param_tags
+        names = docstring.tags(:param).map(&:name).compact
+        names.select { |name| names.count(name) > 1 }.uniq.map do |name|
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1451
+          MalformedTag.new(tag_name: 'param', name: name, types: nil, reason: :duplicate)
+        end
       end
     end
   end
