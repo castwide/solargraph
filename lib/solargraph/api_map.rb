@@ -163,6 +163,12 @@ module Solargraph
       store.macro_method_name_pins
     end
 
+    # True while macro pins are generated, which join the store only
+    # afterward, so alias target checks are skipped
+    #
+    # @return [Boolean]
+    attr_writer :processing_macros
+
     # @param name [String, nil]
     # @return [Solargraph::YardMap::Macro, nil]
     def named_macro name
@@ -990,6 +996,10 @@ module Solargraph
         break if original
       end
       if original.nil?
+        # Macro-generated pins join the store only after process_macros
+        # returns, so an alias to one cannot resolve yet
+        return nil if @processing_macros
+
         # :nocov:
         Solargraph.assert_or_log(:alias_target_missing) do
           "Rejecting alias - target is missing while looking for #{alias_pin.full_context.tag} #{alias_pin.original} in #{alias_pin.scope} scope = #{alias_pin.inspect}"
