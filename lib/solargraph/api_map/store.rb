@@ -27,13 +27,14 @@ module Solargraph
         changed = pinsets.find_index.with_index { |pinset, idx| current[idx] != pinset }
         return false unless changed
         Solargraph.logger.warn "Changing at pinset #{changed}"
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1474
         return catalog(pinsets) if changed.zero?
 
         @current = pinsets
         # @todo Fix this map
         @fqns_pins_map = nil
 
-        # @sg-ignore Need to add nil check here
+        # @sg-ignore Unresolved call to each_with_index on Array<Array<Solargraph::Pin::Base>>, nil
         pinsets[changed..].each_with_index do |pinset, idx|
           indexes[changed + idx] = if pinset.pins.empty?
                                      indexes[changed + idx - 1]
@@ -59,7 +60,7 @@ module Solargraph
       # @return [Enumerable<Solargraph::Pin::Namespace, Solargraph::Pin::Constant>]
       def get_constants fqns, visibility = [:public]
         namespace_children(fqns).select do |pin|
-          # @sg-ignore flow sensitive typing not smart enough to handle this case
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1494
           !pin.name.empty? && (pin.is_a?(Pin::Namespace) || pin.is_a?(Pin::Constant)) && visibility.include?(pin.visibility)
         end
       end
@@ -85,6 +86,7 @@ module Solargraph
         return nil if fqns.nil? || fqns.empty?
         return BOOLEAN_SUPERCLASS_PIN if %w[TrueClass FalseClass].include?(fqns)
 
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1422
         superclass_references[fqns].first || try_special_superclasses(fqns)
       end
 
@@ -127,6 +129,7 @@ module Solargraph
 
       # @param path [String]
       # @return [Array<Solargraph::Pin::Base>]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       def get_path_pins path
         index.path_pin_hash[path]
       end
@@ -163,7 +166,7 @@ module Solargraph
         pins_by_class(Solargraph::Pin::Namespace)
       end
 
-      # @return [Enumerable<Solargraph::Pin::Method>]
+      # @return [Set<Solargraph::Pin::Method>]
       def method_pins
         pins_by_class(Solargraph::Pin::Method)
       end
@@ -196,6 +199,7 @@ module Solargraph
 
       # @param fqns [String, nil]
       # @return [Array<Solargraph::Pin::Namespace>]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       def fqns_pins fqns
         return [] if fqns.nil?
         if fqns.include?('::')
@@ -277,12 +281,12 @@ module Solargraph
         index.alias_hash[name]
       end
 
-      # @return [Array<String>]
+      # @return [Set<String>]
       def macro_method_names
         index.macro_method_names
       end
 
-      # @return [Hash{String => Array<Pin::Method>}]
+      # @return [Hash{String => Set<Pin::Method>}]
       def macro_method_name_pins
         index.macro_method_name_pins
       end
@@ -303,9 +307,11 @@ module Solargraph
         @indexes = []
         @current = pinsets
         pinsets.each do |pinset|
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1338
           if @indexes.last && pinset.pins.empty?
             @indexes.push @indexes.last
           else
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1338
             @indexes.push(@indexes.last&.merge(pinset.pins) || Solargraph::ApiMap::Index.new(pinset.pins))
           end
         end
@@ -362,6 +368,7 @@ module Solargraph
 
       # @param name [String]
       # @return [Enumerable<Solargraph::Pin::Base>]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1422
       def namespace_children name
         return [] unless index.namespace_hash.key?(name)
         index.namespace_hash[name]
@@ -386,7 +393,9 @@ module Solargraph
 
       # @param fq_sub_tag [String]
       # @return [String, nil]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1451
       def qualify_and_cache_superclass fq_sub_tag
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1451
         cached_qualify_superclass[fq_sub_tag] = uncached_qualify_superclass(fq_sub_tag)
       end
 
@@ -408,6 +417,7 @@ module Solargraph
       end
 
       # @return [Array<Pinset>]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1338
       def current
         @current ||= []
       end
