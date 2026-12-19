@@ -107,4 +107,24 @@ describe Solargraph::Convention do
 
     described_class.unregister updated_dummy_convention
   end
+
+  it 'puts global convention pins ahead of gem pins for the same path' do
+    convention = Class.new(Solargraph::Convention::Base) do
+      def global _doc_map
+        backport = Solargraph::Pin::Namespace.new(name: 'Backport', type: :module)
+        Solargraph::Environ.new(
+          pins: [Solargraph::Pin::Method.new(name: 'stop', closure: backport, scope: :class, comments: '@return [String]')]
+        )
+      end
+    end
+    described_class.register convention
+
+    api_map = Solargraph::ApiMap.new.catalog(Solargraph::Bench.new(external_requires: ['backport']))
+
+    pins = api_map.get_path_pins('Backport.stop')
+    expect(pins.length).to eq(2)
+    expect(pins.first.return_type.tag).to eq('String')
+  ensure
+    described_class.unregister convention
+  end
 end
