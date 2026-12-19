@@ -10,7 +10,6 @@ module Solargraph
 
       # @param pinsets [Array<Enumerable<Pin::Base>>]
       def initialize *pinsets
-        @pinsets = pinsets
         catalog pinsets
       end
 
@@ -21,28 +20,27 @@ module Solargraph
 
       # @param pinsets [Array<Array<Pin::Base>>]
       # @return [Boolean] True if the index was updated
-      def update *pinsets, &block
-        return catalog(pinsets, &block) if pinsets.length != @pinsets.length
+      def update *pinsets
+        return catalog(pinsets) if pinsets.length != current.length
 
-        changed = pinsets.find_index.with_index { |pinset, idx| @pinsets[idx] != pinset }
+        pinsets = pinsets.map { |src| Pinset.normalize(src) }
+        changed = pinsets.find_index.with_index { |pinset, idx| current[idx] != pinset }
         return false unless changed
-
-        @pinsets = pinsets
-        # @todo Fix this map
-        @fqns_pins_map = nil
+        Solargraph.logger.warn "Changing at pinset #{changed}"
         return catalog(pinsets) if changed.zero?
 
+        @current = pinsets
+        # @todo Fix this map
+        @fqns_pins_map = nil
+
         # @sg-ignore Need to add nil check here
-        pinsets[changed..].each_with_index do |pins, idx|
-          indexes[changed + idx] = if pins.empty?
+        pinsets[changed..].each_with_index do |pinset, idx|
+          indexes[changed + idx] = if pinset.pins.empty?
                                      indexes[changed + idx - 1]
                                    else
-                                     indexes[changed + idx - 1].merge(pins)
+                                     indexes[changed + idx - 1].merge(pinset.pins)
                                    end
         end
-        # @type [Index]
-        @index = indexes.last.clone
-        @index = @index.merge(block.call) if block
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -293,24 +291,24 @@ module Solargraph
 
       # @return [Index]
       def index
-        @index ||= Index.new
+        indexes.last || Index.new
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
       #
       # @return [true]
-      def catalog pinsets, &block
+      def catalog pinsets
+        pinsets = pinsets.map { |src| Pinset.normalize(src) }
         # @type [Array<Index>]
         @indexes = []
-        pinsets.each do |pins|
-          if @indexes.last && pins.empty?
+        @current = pinsets
+        pinsets.each do |pinset|
+          if @indexes.last && pinset.pins.empty?
             @indexes.push @indexes.last
           else
-            @indexes.push(@indexes.last&.merge(pins) || Solargraph::ApiMap::Index.new(pins))
+            @indexes.push(@indexes.last&.merge(pinset.pins) || Solargraph::ApiMap::Index.new(pinset.pins))
           end
         end
-        @index = @indexes.last.clone
-        @index = @index.merge(block.call) if block
         constants.clear
         cached_qualify_superclass.clear
         true
@@ -407,6 +405,11 @@ module Solargraph
         res = constants.dereference(ref)
         return unless res
         res + type.substring
+      end
+
+      # @return [Array<Pinset>]
+      def current
+        @current ||= []
       end
     end
   end
