@@ -121,7 +121,8 @@ module Solargraph
         cache.clear
         addon.clear
         Plugin.registry.each do |plugin|
-          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map,
+                                      gem_names: external.configured_gem_names, external_pins: external.pins)
           added = plugin.new(panel).addon
           addon.gem_names.concat added.gem_names
           addon.pins.concat added.pins
