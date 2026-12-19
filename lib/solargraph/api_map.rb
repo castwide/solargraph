@@ -232,9 +232,13 @@ module Solargraph
       api_map = load(directory, loose_unions: loose_unions)
       return api_map if api_map.external.unloaded_gems.empty?
 
+      workspace = api_map.workspace
+      raise 'ApiMap.load did not catalog a workspace' unless workspace
+
       api_map.external.unloaded_gems.each do |metagem|
         out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
-        Collection::Gem.load metagem, api_map.workspace.config.plugins
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1259
+        Collection::Gem.load metagem, workspace.config.plugins
       end
       load(directory, loose_unions: loose_unions)
     end
