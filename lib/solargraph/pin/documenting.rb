@@ -31,6 +31,7 @@ module Solargraph
     #
     module Documenting
       # @!method docstring
+      #   @abstract
       #   @return [YARD::Docstring]
 
       # A documentation formatter that either performs Markdown conversion for
