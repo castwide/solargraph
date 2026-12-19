@@ -384,7 +384,9 @@ module Solargraph
         end
         return [] if undefined? || void?
 
-        api_map.get_methods(tag, scope: scope, visibility: %i[public protected private])
+        # The root namespace is Class<>, whose methods ApiMap#get_methods
+        # looks up under the empty tag
+        api_map.get_methods(namespace.empty? ? '' : tag, scope: scope, visibility: %i[public protected private])
       end
 
       def hash
