@@ -396,15 +396,15 @@ module Solargraph
           # :nocov:
         end
         # arbitrary way of choosing a pin
-        [val1, val2].compact.max_by do |closure|
+        # @type [Array<Pin::Base>]
+        candidates = [val1, val2].compact
+        candidates.max_by do |closure|
           [
             # maximize number of gates, as types in other combined pins may
             # depend on those gates
 
-            # @sg-ignore Need better handling of #compact
             closure.gates.length,
             # use basename so that results don't vary system to system
-            # @sg-ignore Need better handling of #compact
             File.basename(closure.best_location.to_s)
           ]
         end
@@ -661,6 +661,30 @@ module Solargraph
         nil
       end
 
+      # The source locations this pin stands for in go-to-definition.
+      #
+      # A pin that merges several definitions, such as a variable assigned
+      # in more than one place, can override this to list each of them.
+      #
+      # @return [::Array<Location>]
+      def definition_locations
+        [location].compact
+      end
+
+      # Return a copy of this pin at another location, for go-to-definition
+      # to list each of #definition_locations as its own pin.
+      #
+      # @param location [Location]
+      # @return [self]
+      def at_location location
+        return self if location == self.location
+
+        result = dup
+        result.location = location
+        result.instance_variable_set(:@identity, nil)
+        result
+      end
+
       # @deprecated
       # @return [String]
       def identity
@@ -747,6 +771,9 @@ module Solargraph
       attr_writer :return_type
 
       attr_writer :docstring, :directives
+
+      # @return [Location, nil]
+      attr_writer :location
 
       private
 
