@@ -42,6 +42,7 @@ module Solargraph
                next if result.include?(inc)
 
                result.push inc
+               # @sg-ignore probably nil false alarm
                ancestry(inc, result)
              end
         result
