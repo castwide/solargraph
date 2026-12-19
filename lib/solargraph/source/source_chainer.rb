@@ -114,7 +114,6 @@ module Solargraph
       end
 
       # @return [String]
-      # @sg-ignore Need to add nil check here
       def end_of_phrase
         @end_of_phrase ||= begin
           match = phrase.match(/\s*(\.{1}|::)\s*$/)
@@ -153,6 +152,7 @@ module Solargraph
 
       # @param index [Integer]
       # @return [Integer]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       def get_signature_data_at index
         brackets = 0
         squares = 0

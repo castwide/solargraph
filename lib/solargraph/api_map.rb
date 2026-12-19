@@ -365,7 +365,6 @@ module Solargraph
       result.concat store.get_instance_variables(namespace, scope)
       sc_fqns = namespace
       while (sc = store.get_superclass(sc_fqns))
-        # @sg-ignore flow sensitive typing needs to handle "if foo = bar"
         sc_fqns = store.constants.dereference(sc)
         result.concat store.get_instance_variables(sc_fqns, scope)
       end
@@ -385,9 +384,41 @@ module Solargraph
     #
     # @return [Pin::BaseVariable, nil]
     def var_at_location candidates, name, closure, location
-      return unless location
+      var_pins_at_location(candidates, name, closure, location).first
+    end
 
-      visible_vars(candidates, name, closure, location).inject(&:combine_with)
+    # #var_at_location's pin, followed by one combining the branch
+    # assignments visible at the location only past the end of their
+    # branch (Pin::BaseVariable#rejoined).  Those stay apart so that
+    # they are typed on their own and the types unioned: combined, the
+    # narrowing the other paths carry would override them.
+    #
+    # @param candidates [Array<Pin::BaseVariable>]
+    # @param name [String]
+    # @param closure [Pin::Closure]
+    # @param location [Location, nil]
+    #
+    # @return [Array<Pin::BaseVariable>]
+    def var_pins_at_location candidates, name, closure, location
+      return [] unless location
+
+      # @type [Pin::BaseVariable, nil]
+      combined = nil
+      # @type [Pin::BaseVariable, nil]
+      rejoined = nil
+      visible_vars(candidates, name, closure, location).each do |candidate|
+        pin = candidate.definite_at(location)
+        if pin.rejoined
+          rejoined = rejoined.nil? ? pin : rejoined.combine_with(pin)
+        elsif combined.nil?
+          combined = pin
+        else
+          # a later assignment replaces the branches as well
+          rejoined = nil if combined.overwritten_by?(pin)
+          combined = combined.combine_with(pin)
+        end
+      end
+      [combined, rejoined].compact
     end
 
     # Find every definition of a variable visible where it is used.
@@ -708,16 +739,12 @@ module Solargraph
       # @todo If two literals are different values of the same type, it would
       #   make more sense for super_and_sub? to return true, but there are a
       #   few callers that currently expect this to be false.
-      # @sg-ignore flow-sensitive typing should be able to handle redefinition
       return false if sup.literal? && sub.literal? && sup.to_s != sub.to_s
-      # @sg-ignore flow sensitive typing should be able to handle redefinition
       sup = sup.simplify_literals.to_s
-      # @sg-ignore flow sensitive typing should be able to handle redefinition
       sub = sub.simplify_literals.to_s
       return true if sup == sub
       sc_fqns = sub
       while (sc = store.get_superclass(sc_fqns))
-        # @sg-ignore flow sensitive typing needs to handle "if foo = bar"
         sc_new = store.constants.dereference(sc)
         # Cyclical inheritance is invalid
         return false if sc_new == sc_fqns
@@ -827,8 +854,11 @@ module Solargraph
     def visible_vars candidates, name, closure, location
       candidates.select do |pin|
         # visible_at? excludes the starting position, but we want to
-        # include it for this purpose
-        pin.name == name && (pin.visible_at?(closure, location) || pin.starts_at?(location))
+        # include it for this purpose - unless the position is inside
+        # the pin's own value, like the `x` that `x += 1` reads
+        pin.name == name &&
+          (pin.visible_at?(closure, location) ||
+           (pin.starts_at?(location) && !pin.within_own_assignment?(location)))
       end
     end
 
