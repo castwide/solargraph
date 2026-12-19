@@ -5,10 +5,10 @@ module Solargraph
     class Index
       include Logging
 
-      # @return [Array<String>]
+      # @return [Set<String>]
       attr_reader :macro_method_names
 
-      # @return [Hash{String => Array<Pin::Method>}]
+      # @return [Hash{String => Set<Pin::Method>}]
       attr_reader :macro_method_name_pins
 
       # @param pins [Array<Pin::Base>]
@@ -104,6 +104,18 @@ module Solargraph
         @factory_parameter_hash ||= Hash.new { |h, k| h[k] = [] }
       end
 
+      # The pin that overrides replaced to produce this one, or the pin
+      # itself if no override replaced it. Overrides swap in a new pin
+      # rather than change the one they target, so a pin from the core or
+      # a gem comes back as a new object; this finds the one it came from.
+      #
+      # @param pin [Pin::Base]
+      # @return [Pin::Base]
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1266
+      def original_pin pin
+        replaced_pins.fetch(pin, pin)
+      end
+
       # @param pins [Enumerable<Pin::Base>]
       # @return [self]
       def merge pins
@@ -114,7 +126,14 @@ module Solargraph
 
       attr_writer :pins, :pin_select_cache, :namespace_hash, :pin_class_hash, :path_pin_hash, :include_references,
                   :extend_references, :prepend_references, :superclass_references, :factory_parameter_hash,
-                  :macro_method_names, :macro_method_name_pins, :included_mixin_references
+                  :macro_method_names, :macro_method_name_pins, :included_mixin_references, :replaced_pins
+
+      # Each pin an override swapped in, mapped to the pin it first replaced.
+      #
+      # @return [Hash{Pin::Base => Pin::Base}]
+      def replaced_pins
+        @replaced_pins ||= {}.compare_by_identity
+      end
 
       # @return [self]
       def deep_clone
@@ -122,6 +141,7 @@ module Solargraph
           copy.pin_select_cache = {}
           copy.pins = pins.clone
           copy.macro_method_names = macro_method_names
+          copy.replaced_pins = replaced_pins.clone
           %i[
             namespace_hash pin_class_hash path_pin_hash include_references extend_references prepend_references
             superclass_references macro_method_name_pins included_mixin_references
@@ -181,51 +201,156 @@ module Solargraph
 
       # @return [void]
       def map_overrides
-        # @todo should complain when type for 'ovr' is not provided
-        # @param ovr [Pin::Reference::Override]
+        # Each replaced pin mapped to its replacement. The large arrays get
+        # one pass at the end rather than one per pin.
+        swaps = {}.compare_by_identity
         pins_by_class(Pin::Reference::Override).each do |ovr|
-          logger.debug { "ApiMap::Index#map_overrides: Looking at override #{ovr} for #{ovr.name}" }
-          pins = path_pin_hash[ovr.name]
-          logger.debug { "ApiMap::Index#map_overrides: pins for path=#{ovr.name}: #{pins}" }
-          pins.each do |pin|
-            new_pin = (path_pin_hash[pin.path.sub('#initialize', '.new')].first if pin.path.end_with?('#initialize'))
-            (ovr.tags.map(&:tag_name) + ovr.delete).uniq.each do |tag|
-              # @sg-ignore Wrong argument type for
-              #   YARD::Docstring#delete_tags: name expected String,
-              #   received String, Symbol - delete_tags is ok with a
-              #   _ToS, but we should fix anyway
-              pin.docstring.delete_tags tag
-              new_pin&.docstring&.delete_tags tag
-            end
-            ovr.tags.each do |tag|
-              pin.docstring.add_tag(tag)
-              redefine_return_type pin, tag
-              pin.reset_generated!
-
-              next unless new_pin
-
-              new_pin.docstring.add_tag(tag)
-              redefine_return_type new_pin, tag
-              new_pin.reset_generated!
-            end
+          # Iterate a copy: applying an override rewrites this array.
+          (path_pin_hash[ovr.name] || []).dup.each do |pin|
+            new_pin = ((path_pin_hash[pin.path.sub('#initialize', '.new')] || []).first if pin.path.end_with?('#initialize'))
+            apply_override pin, ovr, swaps
+            apply_override new_pin, ovr, swaps if new_pin
           end
+        end
+        swap_pending_pins swaps
+      end
+
+      # Join the override onto the pin as the higher-authority side and swap
+      # the result in, rather than mutating a pin other structures still hold.
+      #
+      # @param pin [Pin::Base]
+      # @param ovr [Pin::Reference::Override]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def apply_override pin, ovr, swaps
+        combined = pin.combine_with(override_pin_for(pin, ovr))
+        # combined belongs to us alone, so deleting from it touches nothing shared.
+        ovr.delete.each { |name| combined.docstring.delete_tags(name.to_s) }
+        rebind_parameters combined
+        combined.reset_generated!
+        replace_pin pin, combined, swaps
+      end
+
+      # A Parameter reads its type from its closure's docstring, so the
+      # combined pin needs copies pointing at itself; the originals still
+      # point at the pin it replaces, which no longer carries the override.
+      #
+      # @param pin [Pin::Base]
+      # @return [void]
+      def rebind_parameters pin
+        return nil unless pin.is_a?(Pin::Method)
+
+        pin.parameters = rebound_parameters(pin, pin.parameters)
+        pin.signatures.each { |sig| sig.parameters = rebound_parameters(pin, sig.parameters) }
+        nil
+      end
+
+      # @param closure [Pin::Base]
+      # @param parameters [::Array<Pin::Parameter>]
+      # @return [::Array<Pin::Parameter>]
+      def rebound_parameters closure, parameters
+        parameters.map do |param|
+          rebound = param.dup
+          rebound.closure = closure
+          rebound
         end
       end
 
+      # A pin carrying only what the override says, ranked above the pin it
+      # targets so its tags win the combine.
+      #
       # @param pin [Pin::Base]
-      # @param tag [YARD::Tags::Tag]
-      # @return [void]
-      def redefine_return_type pin, tag
-        # @todo can this be made to not mutate existing pins and use
-        #   proxy() / proxy_with_signatures() instead?
-        return unless pin && tag.tag_name == 'return'
-        pin.instance_variable_set(:@return_type, ComplexType.try_parse(tag.type))
-        # Only methods carry signatures; constants and other pins have
-        # just the one return type set above.
-        return unless pin.is_a?(Pin::Method)
-        pin.signatures.each do |sig|
-          sig.instance_variable_set(:@return_type, ComplexType.try_parse(tag.type))
+      # @param ovr [Pin::Reference::Override]
+      # @return [Pin::Base]
+      def override_pin_for pin, ovr
+        docstring = YARD::Docstring.new('')
+        ovr.tags.each { |tag| docstring.add_tag(tag) }
+        attrs = { name: pin.name, closure: pin.closure, docstring: docstring,
+                  combine_priority: 1, source: :override }
+        if pin.is_a?(Pin::Method)
+          attrs[:scope] = pin.scope
+          # Without these, choose picks the empty array as the lesser of the two
+          # and the combined pin loses its parameters.
+          attrs[:parameters] = pin.parameters
         end
+        pin.class.new(**attrs)
+      end
+
+      # macro_method_name_pins is built before overrides are applied, and
+      # process_macros matches against it by pin equality. A replaced pin left
+      # here stops matching, and its @!macro directives stop expanding.
+      #
+      # @param old_pin [Pin::Base]
+      # @param new_pin [Pin::Base]
+      # @return [void]
+      def swap_macro_pin old_pin, new_pin
+        pin_set = macro_method_name_pins[old_pin.name]
+        return nil if pin_set.nil?
+        return nil unless pin_set.include?(old_pin)
+
+        pin_set.delete old_pin
+        pin_set.add new_pin
+        nil
+      end
+
+      # @param collection [::Array<Pin::Base>, nil]
+      # @param old_pin [Pin::Base]
+      # @param new_pin [Pin::Base]
+      # @return [void]
+      def swap_pin collection, old_pin, new_pin
+        return nil if collection.nil?
+
+        collection.map! { |pin| pin.equal?(old_pin) ? new_pin : pin }
+        nil
+      end
+
+      # Swap new_pin in where later overrides look pins up, and record the
+      # swap for the larger collections, which swap_pending_pins updates.
+      #
+      # @param old_pin [Pin::Base]
+      # @param new_pin [Pin::Base]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def replace_pin old_pin, new_pin, swaps
+        replaced_pins[new_pin] = original_pin(old_pin)
+        swap_macro_pin old_pin, new_pin
+        swap_pin path_pin_hash[old_pin.path], old_pin, new_pin
+        swaps[old_pin] = new_pin
+        nil
+      end
+
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def swap_pending_pins swaps
+        return nil if swaps.empty?
+
+        swap_latest_pins pins, swaps
+        swaps.each_key.map(&:class).uniq.each { |klass| swap_latest_pins pin_class_hash[klass], swaps }
+        swaps.each_key.map(&:namespace).uniq.each { |namespace| swap_latest_pins namespace_hash[namespace], swaps }
+        # Rebuilt lazily from pin_class_hash, which just changed.
+        @pin_select_cache.clear
+        nil
+      end
+
+      # @param collection [::Array<Pin::Base>, nil]
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @return [void]
+      def swap_latest_pins collection, swaps
+        return nil if collection.nil?
+
+        collection.map! { |pin| latest_pin(swaps, pin) }
+        nil
+      end
+
+      # A pin overridden twice was replaced by a pin that was replaced in
+      # turn; follow the chain to the last one.
+      #
+      # @param swaps [Hash{Pin::Base => Pin::Base}]
+      # @param pin [Pin::Base]
+      # @return [Pin::Base]
+      def latest_pin swaps, pin
+        pin = swaps[pin] while swaps.key?(pin)
+        pin
       end
 
       # @return [void]
