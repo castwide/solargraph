@@ -24,7 +24,7 @@ module Solargraph
         #
         # Same with @directives, @macros, @maybe_directives, which
         # regenerate docstring
-        reset_own_generated
+        reset_own_generated!
       end
 
       protected
@@ -32,7 +32,7 @@ module Solargraph
       # The state Pin::Base memoizes itself, without what subclasses add
       #
       # @return [void]
-      def reset_own_generated
+      def reset_own_generated!
         @deprecated = nil
         @context = nil
         @binder = nil

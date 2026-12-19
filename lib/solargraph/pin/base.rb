@@ -642,7 +642,7 @@ module Solargraph
         # Not reset_generated!, whose overrides cascade into the parameters
         # and signatures dup still shares with this pin, rereading their tag
         # types over any already resolved
-        result.reset_own_generated
+        result.reset_own_generated!
         # dup shares this pin's docstring, whose tags hold the old return type
         result.docstring = copied_docstring
         result.sync_return_type_tag if result.return_type.defined?
