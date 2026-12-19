@@ -17,6 +17,7 @@ module Solargraph
         pins_by_class(Pin::Namespace).flat_map do |pin|
           fqns = panel.api_map.qualify(pin.path, *pin.gates)
           next unless pin.path && !pin.path.empty?
+          next unless fqns
           includes = ancestry(fqns)
           includes.filter_map do |inc|
             next if panel.api_map.get_path_pins("#{inc}::ClassMethods").empty?
@@ -26,10 +27,13 @@ module Solargraph
         .compact
       end
 
+      # @param fqns [String]
+      # @param result [Array<String>]
+      # @return [Array<String>]
       def ancestry fqns, result = []
         panel.api_map
              .get_includes(fqns)
-             .map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
+             .filter_map { |inc| panel.api_map.qualify(inc.name, *inc.gates) }
              .each do |inc|
                next if result.include?(inc)
 
