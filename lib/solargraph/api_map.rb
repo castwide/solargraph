@@ -150,6 +150,13 @@ module Solargraph
       external.unloaded_gems
     end
 
+    # Methods that carry call site templates, by name.
+    #
+    # @return [Hash{String => Array<Pin::Method>}]
+    def call_site_template_pins
+      store.call_site_template_pins
+    end
+
     # @return [Enumerable<Pin::Base>]
     def core_pins
       @@core_pins
