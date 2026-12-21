@@ -227,6 +227,53 @@ describe Solargraph::Library do
   end
 
   describe '#references_from' do
+    it 'finds super calls to the nearest matching method without including them in renames' do
+      library = described_class.new(Solargraph::Workspace.new('*'))
+      library.merge Solargraph::Source.load_string(<<~RUBY, 'base.rb', 0)
+        class Base
+          def initialize; end
+        end
+      RUBY
+      library.merge Solargraph::Source.load_string(<<~RUBY, 'child.rb', 0)
+        class Child < Base
+          def initialize
+            super()
+            super { :value }
+          end
+        end
+        class Grandchild < Child
+          def initialize
+            super
+          end
+        end
+      RUBY
+      library.catalog
+
+      refs = library.references_from('base.rb', 1, 8, include_super: true)
+      expect(refs.map { |loc| [loc.filename, loc.range.start.line] })
+        .to eq([['base.rb', 1], ['child.rb', 2], ['child.rb', 3]])
+      expect(refs.last.range).to eq(Solargraph::Range.from_to(3, 4, 3, 9))
+      expect(library.references_from('base.rb', 1, 8)).to eq([refs.first])
+
+      child_refs = library.references_from('child.rb', 1, 8, include_super: true)
+      expect(child_refs.map { |loc| loc.range.start.line }).to eq([1, 8])
+    end
+
+    it 'follows super from a class method to an extended module' do
+      library = described_class.new
+      library.attach Solargraph::Source.load_string(<<~RUBY, 'example.rb', 0)
+        module Shared
+          def ping; end
+        end
+        class Child
+          extend Shared
+          def self.ping; super; end
+        end
+      RUBY
+      refs = library.references_from('example.rb', 1, 8, include_super: true)
+      expect(refs.map { |loc| loc.range.start.line }).to eq([1, 5])
+    end
+
     it 'collects references to a new method on a constant from assignment of Class.new' do
       workspace = Solargraph::Workspace.new('*')
       library = described_class.new(workspace)
