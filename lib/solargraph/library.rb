@@ -243,9 +243,10 @@ module Solargraph
     # @param column [Integer]
     # @param strip [Boolean] Strip special characters from variable names
     # @param only [Boolean] Search for references in the current file only
+    # @param include_super [Boolean] Include implicit calls for navigation, not rename edits
     # @return [Array<Solargraph::Location>]
     # @todo Take a Location instead of filename/line/column
-    def references_from filename, line, column, strip: false, only: false
+    def references_from filename, line, column, strip: false, only: false, include_super: false
       sync_catalog
       cursor = Source::Cursor.new(read(filename), [line, column])
       clip = mutex.synchronize { api_map.clip(cursor) }
@@ -283,6 +284,10 @@ module Solargraph
             # @sg-ignore Unresolved call to []
             Solargraph::Location.new(loc.filename, Solargraph::Range.from_to(loc.range.start.line, loc.range.start.column + match[0].length, loc.range.ending.line, loc.range.ending.column))
           end
+        end
+        if include_super && pin.is_a?(Pin::Method) && source.code.include?(pin.name) && source.code.include?('super')
+          map = source_map_hash[source.filename]
+          found.concat(super_references(map, pin)) if map
         end
         result.concat(found.sort do |a, b|
           a.range.start.line <=> b.range.start.line
@@ -512,6 +517,30 @@ module Solargraph
     end
 
     private
+
+    # @param map [SourceMap]
+    # @param pin [Pin::Method]
+    # @return [Array<Location>]
+    def super_references map, pin
+      result = []
+      map.pins.grep(Pin::Method).each do |method|
+        next unless method.name == pin.name
+        next unless method.node && %i[def defs].include?(method.node.type)
+        next unless method.rest_of_stack(api_map).first&.path == pin.path
+
+        # Blocks inherit the enclosing method's super, but nested declarations do not.
+        pending = method.node.children.grep(::Parser::AST::Node).reverse!
+        until pending.empty?
+          node = pending.pop
+          next if %i[def defs class module sclass].include?(node.type)
+          if %i[super zsuper].include?(node.type)
+            result << Location.new(map.filename, Range.from_expr(node.loc.keyword))
+          end
+          pending.concat(node.children.grep(::Parser::AST::Node).reverse!)
+        end
+      end
+      result
+    end
 
     # @return [Hash{String => Array<String>}]
     def source_map_external_require_hash

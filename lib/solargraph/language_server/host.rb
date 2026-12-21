@@ -583,10 +583,11 @@ module Solargraph
       # @param column [Integer]
       # @param strip [Boolean] Strip special characters from variable names
       # @param only [Boolean] If true, search current file only
+      # @param include_super [Boolean] Include implicit calls for navigation, not rename edits
       # @return [Array<Solargraph::Location>]
-      def references_from uri, line, column, strip: true, only: false
+      def references_from uri, line, column, strip: true, only: false, include_super: false
         library = library_for(uri)
-        library.references_from(uri_to_file(uri), line, column, strip: strip, only: only)
+        library.references_from(uri_to_file(uri), line, column, strip: strip, only: only, include_super: include_super)
       rescue FileNotFoundError, InvalidOffsetError => e
         Solargraph.logger.warn "[#{e.class}] #{e.message}"
         Solargraph.logger.debug e.backtrace
