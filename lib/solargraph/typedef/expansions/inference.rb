@@ -38,10 +38,9 @@ module Solargraph
         end
 
         def next_node
-          @next_node ||= if pin.is_a?(Pin::Method)
+          @next_node ||= if pin.is_a?(Pin::Method) && pin.node
                            method_body_node
-                         else
-                           return unless pin.location
+                         elsif pin.location
                            source_map.source.node_at(pin.location.range.start.line, pin.location.range.start.column)
                          end
         end
@@ -60,7 +59,8 @@ module Solargraph
         # @param parent_node [Parser::AST::Node]
         # @return [Typeset]
         def return_typeset_from_node parent_node
-          return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && parent_node.nil?
+          return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && pin.node && parent_node.nil?
+          return ComplexType::UNDEFINED.to_typedef_typeset if parent_node.nil?
 
           types = []
           Parser::ParserGem::NodeMethods.value_position_nodes_only(parent_node).each do |node|

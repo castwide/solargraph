@@ -104,8 +104,9 @@ module Solargraph
     # Catalog a bench.
     #
     # @param bench [Bench]
+    # @param uncache [Array<String>, nil] Files to filter from Typedef memos
     # @return [self]
-    def catalog bench
+    def catalog bench, uncache: nil
       start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @workspace = bench.workspace
       @source_map_hash = bench.source_map_hash
@@ -132,6 +133,7 @@ module Solargraph
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
         cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        uncache ? Typedef.memos.filter(*uncache) : Typedef.memos.clear
       end
 
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
