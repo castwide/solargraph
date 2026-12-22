@@ -96,7 +96,7 @@ module Solargraph
 
         Filter.new(api_map, pins, receiver, infer: infer)
               .typeset
-              .resolve_rooted(api_map, receiver.gates)
+              .resolve_rooted(api_map, receiver&.gates || [''])
       end
 
       # @return [Array<Pin::Base>, Pin::Closure)]

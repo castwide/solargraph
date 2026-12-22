@@ -436,7 +436,7 @@ module Solargraph
         def method_visibility type
           return %i[public private protected] if link.head?
           # @todo Stop depending on complex types
-          return %i[public protected] if type.to_complex_type.to_s == dictionary.closure.context.to_s
+          return %i[public protected] if type.to_complex_type.to_s == dictionary.closure&.context.to_s
           [:public]
         end
 
