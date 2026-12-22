@@ -7,22 +7,24 @@ module Solargraph
       #
       class Inference < Base
         def expand
-          if receiver.is_a?(Pin::Block)
-            from_block = Block.expand(api_map, pin, receiver) if receiver.is_a?(Pin::Block)
-            # @todo Continuing on undefined seems to work in most cases, but we
-            #   should use a more precise condition to determine whether block
-            #   expansion is necessary in the first place.
-            return from_block if from_block.defined?
-          end
+          Typedef.memos.fetch(memo_key, ComplexType::UNDEFINED.to_typedef_typeset) do
+            if receiver.is_a?(Pin::Block)
+              from_block = Block.expand(api_map, pin, receiver) if receiver.is_a?(Pin::Block)
+              # @todo Continuing on undefined seems to work in most cases, but we
+              #   should use a more precise condition to determine whether block
+              #   expansion is necessary in the first place.
+              return from_block if from_block.defined?
+            end
 
-          case pin
-          when Pin::BaseVariable, Pin::Constant
-            return_typeset_from_node(pin.assignment)
-          else
-            return_typeset_from_node(next_node)
+            case pin
+            when Pin::BaseVariable, Pin::Constant
+              return_typeset_from_node(pin.assignment)
+            else
+              return_typeset_from_node(next_node)
+            end
+          rescue FileNotFoundError => _e
+            ComplexType::UNDEFINED.to_typedef_typeset
           end
-        rescue FileNotFoundError => _e
-          ComplexType::UNDEFINED.to_typedef_typeset
         end
 
         private
@@ -76,6 +78,10 @@ module Solargraph
         rescue FileNotFoundError
           # @todo Necessary for pins from source maps that are not part of the workspace
           ComplexType::UNDEFINED.to_typedef_typeset
+        end
+
+        def memo_key
+          Memoizer::Key.new(api_map, pin.filename, { pin: pin, receiver: receiver, action: :infer })
         end
       end
     end
