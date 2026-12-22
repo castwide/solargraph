@@ -20,10 +20,10 @@ module Solargraph
             when Pin::BaseVariable, Pin::Constant
               return_typeset_from_node(pin.assignment)
             else
-              return_typeset_from_node(next_node)
+              return_typeset_from_attribute || return_typeset_from_node(next_node)
             end
           rescue FileNotFoundError => _e
-            ComplexType::UNDEFINED.to_typedef_typeset
+            Typeset::UNDEFINED
           end
         end
 
@@ -56,6 +56,15 @@ module Solargraph
                                 end
         end
 
+        def return_typeset_from_attribute
+          return unless (pin.is_a?(Pin::Method) && pin.attribute?) || (pin.is_a?(Pin::Signature) && pin.closure.attribute?)
+          name = pin.is_a?(Pin::Method) ? pin.name : pin.closure.name
+          scope = pin.is_a?(Pin::Method) ? pin.scope : pin.closure.scope
+          ivs = api_map.get_instance_variable_pins(pin.namespace, scope)
+                       .select { |pin| pin.name == "@#{name}" }
+          Filter.new(api_map, ivs, pin, infer: true).typeset
+        end
+
         # @param parent_node [Parser::AST::Node]
         # @return [Typeset]
         def return_typeset_from_node parent_node
@@ -73,7 +82,7 @@ module Solargraph
               types.push result
             end
           end
-          return ComplexType::UNDEFINED.to_typedef_typeset if types.empty?
+          return Typeset::UNDEFINED if types.empty?
           Typeset.new(types)
         rescue FileNotFoundError
           # @todo Necessary for pins from source maps that are not part of the workspace
