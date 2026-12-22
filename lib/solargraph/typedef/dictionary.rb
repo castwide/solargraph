@@ -29,7 +29,7 @@ module Solargraph
       end
 
       def position
-        @position ||= Range.from_node(chain&.node)&.ending
+        @position ||= chain&.position
       end
 
       # @return [Pin::Closure, nil]
