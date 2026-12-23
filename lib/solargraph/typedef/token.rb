@@ -53,7 +53,7 @@ module Solargraph
       end
 
       def to_s
-        ([name] + params).join(', ')
+        name
       end
 
       def to_s_for_complex_type

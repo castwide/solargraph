@@ -388,7 +388,7 @@ module Solargraph
           when Typedef::Type
             node.all.any? { |part| selfy?(part) }
           when Typedef::Token
-            node.name == 'self' || node.params.any? { |par| selfy?(Typedef.tokenize(par)) }
+            node.name == 'self'
           else
             false
           end
