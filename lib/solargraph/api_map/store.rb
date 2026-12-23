@@ -26,7 +26,6 @@ module Solargraph
         pinsets = pinsets.map { |src| Pinset.normalize(src) }
         changed = pinsets.find_index.with_index { |pinset, idx| current[idx] != pinset }
         return false unless changed
-        Solargraph.logger.warn "Changing at pinset #{changed}"
         return catalog(pinsets) if changed.zero?
 
         @current = pinsets
