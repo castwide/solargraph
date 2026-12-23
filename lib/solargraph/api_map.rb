@@ -120,7 +120,7 @@ module Solargraph
       if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
         unless Convention.conventions.empty? || @convention_warning
           @convention_warning = true
-          Solargraph.logger.warn "Convention is deprecated and will be removed in a future release. Use a Plugin implementation instead."
+          Solargraph.logger.warn 'Convention is deprecated and will be removed in a future release. Use a Plugin implementation instead.'
           Solargraph.logger.warn "Currently registered conventions: #{Convention.conventions.join(',')}"
         end
         cache.clear
