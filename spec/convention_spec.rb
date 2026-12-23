@@ -107,4 +107,8 @@ describe Solargraph::Convention do
 
     described_class.unregister updated_dummy_convention
   end
+
+  it 'does not register native conventions' do
+    expect(described_class.conventions).to be_empty
+  end
 end
