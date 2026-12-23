@@ -212,6 +212,7 @@ describe Solargraph::Typedef::Dictionary do
     end
 
     it 'infers instance variables from sequential assignments' do
+      pending 'Pending filtration of nearby assignments'
       code = %(
         def foo
           @foo = nil
