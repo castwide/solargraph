@@ -5,11 +5,11 @@ module Solargraph
     class Token
       RESERVED_NAMES = %w[nil undefined Tuple].freeze
 
-      attr_reader :name, :params
+      attr_reader :name
 
-      def initialize name, *params
+      # @param name [String]
+      def initialize name
         @name = name
-        @params = params
       end
 
       def expand named_values
