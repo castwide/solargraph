@@ -83,7 +83,6 @@ module Solargraph
           break closure.binder.to_typedef_typeset if chain.links.one?
 
           pins, receiver = define_from_chain
-          Solargraph.logger.warn "Context from #{receiver}"
           Filter.new(api_map, [receiver], receiver, infer: true).typeset
         end
       end

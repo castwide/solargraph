@@ -67,9 +67,7 @@ module Solargraph
       end
 
       def position
-        @position ||= if node
-          Range.from_node(node).ending
-        end
+        @position ||= Range.from_node(node)&.ending
       end
 
       # @return [Chain]
