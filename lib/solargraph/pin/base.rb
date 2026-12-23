@@ -4,6 +4,7 @@ module Solargraph
   module Pin
     # The base class for map pins.
     #
+    # rubocop:disable-next Metrics/ClassLength
     class Base
       include Common
       include Conversions

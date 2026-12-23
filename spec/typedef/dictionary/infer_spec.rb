@@ -744,7 +744,7 @@ describe Solargraph::Typedef::Dictionary do
     end
 
     it 'infers Array#[] with (Range) from overloads' do
-      pending 'Failing in some versions of RBS' unless RBS::VERSION.start_with?('4.0.')
+      pending 'Failing in some versions of RBS' unless RBS::VERSION.start_with?('3.') || RBS::VERSION.start_with?('4.0.')
       code = %(
        # @type [Array<String>]
        arr = []
