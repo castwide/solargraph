@@ -119,7 +119,7 @@ module Solargraph
         api_map ||= Solargraph::ApiMap.new(loose_unions:
                                              !rules.require_all_unique_types_support_call?)
         # @sg-ignore flow sensitive typing needs better handling of ||= on lvars
-        api_map.map(source)
+        api_map.map(source, live: true)
         new(filename, api_map: api_map, level: level, rules: rules)
       end
     end

@@ -7,6 +7,9 @@ module Solargraph
     autoload :Panel,         'solargraph/plugin/panel'
     autoload :ActiveSupport, 'solargraph/plugin/active_support'
     autoload :Macro,         'solargraph/plugin/macro'
+    autoload :Gemfile,       'solargraph/plugin/gemfile'
+    autoload :Gemspec,       'solargraph/plugin/gemspec'
+    autoload :Rakefile,      'solargraph/plugin/rakefile'
 
     EMPTY_ADDON = Addon.new.freeze
 
@@ -24,5 +27,8 @@ module Solargraph
 
     Plugin.register ActiveSupport
     Plugin.register Macro
+    Plugin.register Gemfile
+    Plugin.register Gemspec
+    Plugin.register Rakefile
   end
 end
