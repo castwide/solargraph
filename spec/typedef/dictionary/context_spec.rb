@@ -23,7 +23,7 @@ describe Solargraph::Typedef::Dictionary do
       code = %(
         class Example
           def foo
-            
+
           end
         end
       )

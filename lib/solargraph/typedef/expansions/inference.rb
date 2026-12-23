@@ -9,6 +9,7 @@ module Solargraph
         def expand
           if receiver.is_a?(Pin::Block)
             key = Memoizer::Key.new(api_map, pin.filename, { pin: pin, receiver: receiver, action: :infer })
+            # rubocop:disable-next Lint/UselessDefaultValueArgument
             from_block = Typedef.memos.fetch(key, Typeset::UNDEFINED) do
               Block.expand(api_map, pin, receiver)
             end
@@ -16,6 +17,7 @@ module Solargraph
           end
 
           key = Memoizer::Key.new(api_map, pin.filename, { klass: pin.class, location: pin.location, action: :infer })
+          # rubocop:disable-next Lint/UselessDefaultValueArgument
           Typedef.memos.fetch(key, Typeset::UNDEFINED) do
             case pin
             when Pin::BaseVariable, Pin::Constant

@@ -79,10 +79,11 @@ module Solargraph
 
       # @return [Typeset]
       def context
+        # rubocop:disable-next Lint/UselessDefaultValueArgument
         Typedef.memos.fetch memo_key(:context), Typeset::UNDEFINED do
           break closure.binder.to_typedef_typeset if chain.links.one?
 
-          pins, receiver = define_from_chain
+          _pins, receiver = define_from_chain
           Filter.new(api_map, [receiver], receiver, infer: true).typeset
         end
       end
