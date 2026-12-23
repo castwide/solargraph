@@ -34,7 +34,7 @@ module Solargraph
 
         # @sg-ignore Need to add nil check here
         pinsets[changed..].each_with_index do |pinset, idx|
-          indexes[changed + idx] = if pins.empty?
+          indexes[changed + idx] = if pinset.pins.empty?
                                      indexes[changed + idx - 1]
                                    else
                                      indexes[changed + idx - 1].merge(pinset.pins)
