@@ -161,7 +161,6 @@ module Solargraph
           # @sg-ignore https://github.com/castwide/solargraph/pull/1396
           return convert_hash(node.children[0]) if node.type == :kwsplat
           # @sg-ignore https://github.com/castwide/solargraph/pull/1258
-          #   pure calls need https://github.com/apiology/solargraph/tree/narrow-pure-rbs-calls on top
           if Parser.is_ast_node?(node.children[0]) && node.children[0].type == :kwsplat
             # @sg-ignore https://github.com/castwide/solargraph/pull/1396
             return convert_hash(node.children[0])
@@ -239,7 +238,6 @@ module Solargraph
           if node.type == :block
             result.push node
             # @sg-ignore https://github.com/castwide/solargraph/pull/1258
-            #   pure calls need https://github.com/apiology/solargraph/tree/narrow-pure-rbs-calls on top
             if Parser.is_ast_node?(node.children[0]) && node.children[0].children.length > 2
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
               #   also needs https://github.com/castwide/solargraph/pull/1416

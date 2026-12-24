@@ -69,7 +69,7 @@ module Solargraph
       #
       # @todo 3: Missed nil violation
       #
-      # pending code fixes (385):
+      # pending code fixes (386):
       #
       # @todo 141: Need to add nil check here
       # @todo 33: pin.closure relies on closure always resolved
@@ -82,7 +82,7 @@ module Solargraph
       # @todo 12: Array#[] integer index relies on fixed arity
       # @todo 7: Missing @return tag
       # @todo 3: Array literals infer bare Array without element types
-      # @todo 3: Array#first/#last relies on non-empty invariant
+      # @todo 4: Array#first/#last relies on non-empty invariant
       # @todo 1: ApiMap.load always sets a workspace
       # @todo 2: probably nil false alarm
       # @todo 2: Unresolved call to children
