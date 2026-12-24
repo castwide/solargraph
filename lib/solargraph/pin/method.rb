@@ -686,10 +686,10 @@ module Solargraph
       def method_body_node
         return nil if node.nil?
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         return node.children[1].children.last if node.type == :DEFN
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         return node.children[2].children.last if node.type == :DEFS
         # @sg-ignore https://github.com/castwide/solargraph/pull/1258
         return node.children[2] if %i[def DEFS].include?(node.type)

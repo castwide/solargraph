@@ -11,10 +11,10 @@ module Solargraph
               location: loc,
               closure: region.closure,
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               name: node.children[0].children[0].to_s,
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               original: node.children[1].children[0].to_s,
               scope: region.scope || :instance,
               source: :parser

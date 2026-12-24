@@ -33,7 +33,7 @@ module Solargraph
                 return false unless node&.type == :class
 
                 # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                #   also needs https://github.com/castwide/solargraph/pull/1416
+                #   https://github.com/castwide/solargraph/pull/1416
                 struct_definition_node?(node.children[1])
               end
 
@@ -45,10 +45,10 @@ module Solargraph
                 return false unless struct_node.is_a?(::Parser::AST::Node)
                 return false unless struct_node&.type == :send
                 # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                #   also needs https://github.com/castwide/solargraph/pull/1416
+                #   https://github.com/castwide/solargraph/pull/1416
                 return false unless struct_node.children[0]&.type == :const
                 # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                #   also needs https://github.com/castwide/solargraph/pull/1416
+                #   https://github.com/castwide/solargraph/pull/1416
                 return false unless struct_node.children[0].children[1] == :Struct
                 return false unless struct_node.children[1] == :new
 
@@ -77,10 +77,10 @@ module Solargraph
             def keyword_init?
               keyword_init_param = struct_attribute_nodes.find do |struct_def_param|
                 # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                #   also needs https://github.com/castwide/solargraph/pull/1416
+                #   https://github.com/castwide/solargraph/pull/1416
                 struct_def_param.type == :hash && struct_def_param.children[0].type == :pair &&
                   # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                  #   also needs https://github.com/castwide/solargraph/pull/1416
+                  #   https://github.com/castwide/solargraph/pull/1416
                   struct_def_param.children[0].children[0].children[0] == :keyword_init
               end
 
@@ -88,13 +88,13 @@ module Solargraph
 
               # rubocop:disable-next Lint/BooleanSymbol
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               keyword_init_param.children[0].children[1].type == :true
             end
 
             # @return [Parser::AST::Node]
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             def body_node
               node.children[2]
             end
@@ -106,13 +106,13 @@ module Solargraph
 
             # @return [Parser::AST::Node]
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             def struct_node
               node.children[1]
             end
 
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             # @return [Array<Parser::AST::Node>]
             def struct_attribute_nodes
               struct_node.children[2..]

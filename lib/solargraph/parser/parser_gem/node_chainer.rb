@@ -58,28 +58,28 @@ module Solargraph
         def generate_links n
           return [] unless n.is_a?(::Parser::AST::Node)
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-          #   also needs https://github.com/castwide/solargraph/pull/1416
+          #   https://github.com/castwide/solargraph/pull/1416
           return generate_links(n.children[0]) if n.type == :splat
           # @type [Array<Chain::Link>]
           result = []
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           if n.type == :block
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             result.concat NodeChainer.chain(n.children[0], @filename, n).links
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :send
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             if n.children[0].is_a?(::Parser::AST::Node)
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               result.concat generate_links(n.children[0])
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
               result.push Chain::Call.new(n.children[1].to_s, Location.from_node(n), node_args(n), passed_block(n))
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             elsif n.children[0].nil?
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               n.children[2..].map do |c|
                 NodeChainer.chain(c, @filename, n)
               end
@@ -93,7 +93,7 @@ module Solargraph
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             if n.children[0].is_a?(::Parser::AST::Node)
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               result.concat generate_links(n.children[0])
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
               result.push Chain::QCall.new(n.children[1].to_s, Location.from_node(n), node_args(n))
@@ -113,13 +113,13 @@ module Solargraph
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :super
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             args = n.children.map { |c| NodeChainer.chain(c, @filename, n) }
             result.push Chain::Call.new('super', Location.from_node(n), args)
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :yield
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             args = n.children.map { |c| NodeChainer.chain(c, @filename, n) }
             result.push Chain::Call.new('yield', Location.from_node(n), args)
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
@@ -150,10 +150,10 @@ module Solargraph
             #   s(:ivasgn, :@bar),
             #   s(:int, 123))
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             lhs_chain = NodeChainer.chain n.children[0] # s(:ivasgn, :@bar)
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             rhs_chain = NodeChainer.chain n.children[1] # s(:int, 123)
             or_link = Chain::Or.new([lhs_chain, rhs_chain])
             # this is just for a call chain, so we don't need to record the assignment
@@ -171,17 +171,17 @@ module Solargraph
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :or
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             result.push Chain::Or.new([NodeChainer.chain(n.children[0], @filename),
                                        # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                                       #   also needs https://github.com/castwide/solargraph/pull/1416
+                                       #   https://github.com/castwide/solargraph/pull/1416
                                        NodeChainer.chain(n.children[1], @filename, n)])
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :if
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             then_clause = if n.children[1]
                             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                            #   also needs https://github.com/castwide/solargraph/pull/1416
+                            #   https://github.com/castwide/solargraph/pull/1416
                             NodeChainer.chain(n.children[1], @filename, n)
                           else
                             Source::Chain.new([Source::Chain::Literal.new('nil', nil)], n)
@@ -189,7 +189,7 @@ module Solargraph
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             else_clause = if n.children[2]
                             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-                            #   also needs https://github.com/castwide/solargraph/pull/1416
+                            #   https://github.com/castwide/solargraph/pull/1416
                             NodeChainer.chain(n.children[2], @filename, n)
                           else
                             Source::Chain.new([Source::Chain::Literal.new('nil', nil)], n)
@@ -211,14 +211,14 @@ module Solargraph
               # added in Ruby 3.1 - https://bugs.ruby-lang.org/issues/11256
               result.push Chain::BlockVariable.new(nil)
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             elsif block_variable_name_node.type == :sym
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               result.push Chain::BlockSymbol.new(block_variable_name_node.children[0].to_s)
             else
               # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-              #   also needs https://github.com/castwide/solargraph/pull/1416
+              #   https://github.com/castwide/solargraph/pull/1416
               result.push Chain::BlockVariable.new("&#{block_variable_name_node.children[0]}")
             end
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
@@ -228,7 +228,7 @@ module Solargraph
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           elsif n.type == :array
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-            #   also needs https://github.com/castwide/solargraph/pull/1416
+            #   https://github.com/castwide/solargraph/pull/1416
             chained_children = n.children.map { |c| NodeChainer.chain(c) }
             # @sg-ignore https://github.com/castwide/solargraph/pull/1418
             result.push Source::Chain::Array.new(chained_children, n)
@@ -263,10 +263,10 @@ module Solargraph
         def hash_is_splatted? node
           return false unless Parser.is_ast_node?(node) && node.type == :hash
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-          #   also needs https://github.com/castwide/solargraph/pull/1416
+          #   https://github.com/castwide/solargraph/pull/1416
           return false unless Parser.is_ast_node?(node.children.last) && node.children.last.type == :kwsplat
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-          #   also needs https://github.com/castwide/solargraph/pull/1416
+          #   https://github.com/castwide/solargraph/pull/1416
           if Parser.is_ast_node?(node.children.last.children[0]) && node.children.last.children[0].type == :hash
             return false
           end
@@ -279,7 +279,7 @@ module Solargraph
           return unless node == @node && @parent&.type == :block
 
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-          #   also needs https://github.com/castwide/solargraph/pull/1416
+          #   https://github.com/castwide/solargraph/pull/1416
           NodeChainer.chain(@parent.children[2], @filename)
         end
 
@@ -288,7 +288,7 @@ module Solargraph
         # @return [Array<Source::Chain>]
         def node_args node
           # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-          #   also needs https://github.com/castwide/solargraph/pull/1416
+          #   https://github.com/castwide/solargraph/pull/1416
           node.children[2..].map do |child|
             NodeChainer.chain(child, @filename, node)
           end

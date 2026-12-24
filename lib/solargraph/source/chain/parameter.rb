@@ -76,7 +76,7 @@ module Solargraph
 
         # @return [::String, ::Symbol] The literal value of the parameter
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         def literal_value
           literal.node.children.first
         end

@@ -26,11 +26,11 @@ module Solargraph
 
         # @type [Parser::AST::Node]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         lhs = and_node.children[0]
         # @type [Parser::AST::Node]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         rhs = and_node.children[1]
 
         before_rhs_loc = rhs.location.expression.adjust(begin_pos: -1)
@@ -56,11 +56,11 @@ module Solargraph
 
         # @type [Parser::AST::Node]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         lhs = or_node.children[0]
         # @type [Parser::AST::Node]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         rhs = or_node.children[1]
 
         before_rhs_loc = rhs.location.expression.adjust(begin_pos: -1)
@@ -114,11 +114,11 @@ module Solargraph
         conditional_node = if_node.children[0]
         # @type [Parser::AST::Node, nil]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         then_clause = if_node.children[1]
         # @type [Parser::AST::Node, nil]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         else_clause = if_node.children[2]
 
         unless enclosing_breakable_pin.nil?
@@ -189,7 +189,7 @@ module Solargraph
         conditional_node = while_node.children[0]
         # @type [Parser::AST::Node, nil]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         do_clause = while_node.children[1]
 
         unless do_clause.nil?
@@ -463,11 +463,11 @@ module Solargraph
         return unless node&.type == :const
         # @type [Parser::AST::Node, nil]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         module_node = node.children[0]
         # @type [Parser::AST::Node, nil]
         # @sg-ignore https://github.com/castwide/solargraph/pull/1418
-        #   also needs https://github.com/castwide/solargraph/pull/1416
+        #   https://github.com/castwide/solargraph/pull/1416
         class_node = node.children[1]
 
         return class_node.to_s if module_node.nil?
