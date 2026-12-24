@@ -387,6 +387,23 @@ describe Solargraph::Library do
       expect(locs.map { |loc| loc.range.start.line }).to eq([1, 3])
     end
 
+    it 'returns no references from a Class#new call with an implicit receiver' do
+      workspace = Solargraph::Workspace.new('*')
+      library = described_class.new(workspace)
+      source = Solargraph::Source.load_string(%(
+        class Class
+          def build
+            new
+          end
+        end
+        Class.new
+      ), 'test.rb')
+      library.merge source
+      library.catalog
+      locs = library.references_from('test.rb', 3, 13)
+      expect(locs).to be_empty
+    end
+
     it 'searches the core for queries' do
       library = described_class.new
       result = library.search('String')
