@@ -179,8 +179,7 @@ module Solargraph
 
           # @return [void]
           def process_attribute
-            # @sg-ignore Need to add nil check here
-            node.children[2..].each do |a|
+            node.children.drop(2).each do |a|
               loc = get_node_location(node)
               clos = region.closure
               cmnt = comments_for(node)
@@ -210,9 +209,11 @@ module Solargraph
               pins.push method_pin
               method_pin.parameters.push Pin::Parameter.new(name: 'value', decl: :arg, closure: pins.last,
                                                             source: :parser)
+              # @sg-ignore https://github.com/castwide/solargraph/pull/1494
               if method_pin.return_type.defined?
-                pins.last.docstring.add_tag YARD::Tags::Tag.new(:param, '',
-                                                                pins.last.return_type.items.map(&:rooted_tags), 'value')
+                method_pin.docstring.add_tag YARD::Tags::Tag.new(:param, '',
+                                                                 # @sg-ignore https://github.com/castwide/solargraph/pull/1494
+                                                                 method_pin.return_type.items.map(&:rooted_tags), 'value')
               end
             end
           end
