@@ -1,11 +1,49 @@
 # frozen_string_literal: true
 
+require 'yaml'
+
 module Solargraph
   module Diagnostics
     # Utility methods for the RuboCop diagnostics reporter.
     #
     module RubocopHelpers
+      # The environment variable that can opt the current workspace into
+      # trusting RuboCop configuration files. Set to `true` or `1` to trust.
+      TRUSTED_WORKSPACE_ENV = 'SOLARGRAPH_TRUSTED_WORKSPACE'
+
+      class << self
+        # Whether the language server has explicitly been configured to trust
+        # the current workspace, e.g. from its `trustedWorkspace` option.
+        #
+        # @return [Boolean, nil]
+        attr_accessor :trusted_workspace
+      end
+
       module_function
+
+      # Is the current workspace trusted to load RuboCop configuration files?
+      #
+      # @return [Boolean]
+      def trusted_workspace?
+        return true if RubocopHelpers.trusted_workspace
+        return true if ENV.fetch(TRUSTED_WORKSPACE_ENV, nil) =~ /\A(true|1)\z/i
+        trusted_by_global_config?
+      end
+
+      # Has the global Solargraph config marked RuboCop configs as trusted?
+      #
+      # @example
+      #   # In the global config (e.g. ~/.config/solargraph/config.yml),
+      #   # set `trusted: true` under a top-level `rubocop` key.
+      #
+      # @return [Boolean]
+      def trusted_by_global_config?
+        config_path = ENV['SOLARGRAPH_GLOBAL_CONFIG'] ||
+                      File.join(Dir.home, '.config', 'solargraph', 'config.yml')
+        return false unless File.file?(config_path)
+        config = YAML.safe_load_file(config_path)
+        config.is_a?(Hash) && config.dig('rubocop', 'trusted') == true
+      end
 
       # Requires a specific version of rubocop, or the latest installed version
       # if _version_ is `nil`.

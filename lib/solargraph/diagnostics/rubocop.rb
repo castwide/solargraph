@@ -20,14 +20,15 @@ module Solargraph
       }.freeze
 
       # @param source [Solargraph::Source]
-      # @param _api_map [Solargraph::ApiMap]
+      # @param api_map [Solargraph::ApiMap]
       # @return [Array<Hash>]
-      def diagnose source, _api_map
+      def diagnose source, api_map
         @source = source
         require_rubocop(rubocop_version)
         # @sg-ignore Need to add nil check here
         options, paths = generate_options(source.filename, source.code)
         store = RuboCop::ConfigStore.new
+        store.force_default_config! unless trusted_workspace?
         runner = RuboCop::Runner.new(options, store)
         # Ensure only one instance of RuboCop::Runner is running at
         # a time - it uses 'chdir' to read config files with ERB,
