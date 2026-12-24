@@ -5,7 +5,7 @@ describe Solargraph::Typedef::Dictionary do
     described_class.at(api_map, 'test.rb', position)
   end
 
-  def declare_at(code, line, char)
+  def declare_at code, line, char
     dictionary_for(code, [line, char]).declare.to_s
   end
 
@@ -375,6 +375,15 @@ describe Solargraph::Typedef::Dictionary do
 
         typeset = dictionary_for(code, [5, 16]).declare
         expect(typeset.to_s).to eq('undefined')
+      end
+
+      it 'resolves tuples' do
+        code = %(
+          # @type [Array(String, Integer)]
+          x = tuple
+        )
+        typeset = dictionary_for(code, [2, 10]).declare
+        expect(typeset.to_s).to eq('Tuple[String, Integer]')
       end
     end
   end

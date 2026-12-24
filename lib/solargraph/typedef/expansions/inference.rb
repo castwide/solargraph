@@ -8,21 +8,26 @@ module Solargraph
       class Inference < Base
         def expand
           if receiver.is_a?(Pin::Block)
-            from_block = Block.expand(api_map, pin, receiver) if receiver.is_a?(Pin::Block)
-            # @todo Continuing on undefined seems to work in most cases, but we
-            #   should use a more precise condition to determine whether block
-            #   expansion is necessary in the first place.
+            key = Memoizer::Key.new(api_map, pin.filename, { pin: pin, receiver: receiver, action: :infer })
+            # rubocop:disable-next Lint/UselessDefaultValueArgument
+            from_block = Typedef.memos.fetch(key, Typeset::UNDEFINED) do
+              Block.expand(api_map, pin, receiver)
+            end
             return from_block if from_block.defined?
           end
 
-          case pin
-          when Pin::BaseVariable, Pin::Constant
-            return_typeset_from_node(pin.assignment)
-          else
-            return_typeset_from_node(next_node)
+          key = Memoizer::Key.new(api_map, pin.filename, { klass: pin.class, location: pin.location, action: :infer })
+          # rubocop:disable-next Lint/UselessDefaultValueArgument
+          Typedef.memos.fetch(key, Typeset::UNDEFINED) do
+            case pin
+            when Pin::BaseVariable, Pin::Constant
+              return_typeset_from_node(pin.assignment)
+            else
+              return_typeset_from_attribute || return_typeset_from_node(next_node)
+            end
           end
         rescue FileNotFoundError => _e
-          ComplexType::UNDEFINED.to_typedef_typeset
+          Typeset::UNDEFINED
         end
 
         private
@@ -36,10 +41,9 @@ module Solargraph
         end
 
         def next_node
-          @next_node ||= if pin.is_a?(Pin::Method)
+          @next_node ||= if pin.is_a?(Pin::Method) && pin.node
                            method_body_node
-                         else
-                           return unless pin.location
+                         elsif pin.location
                            source_map.source.node_at(pin.location.range.start.line, pin.location.range.start.column)
                          end
         end
@@ -55,10 +59,20 @@ module Solargraph
                                 end
         end
 
+        def return_typeset_from_attribute
+          return unless (pin.is_a?(Pin::Method) && pin.attribute?) || (pin.is_a?(Pin::Signature) && pin.closure.attribute?)
+          name = pin.is_a?(Pin::Method) ? pin.name : pin.closure.name
+          scope = pin.is_a?(Pin::Method) ? pin.scope : pin.closure.scope
+          ivs = api_map.get_instance_variable_pins(pin.namespace, scope)
+                       .select { |pin| pin.name == "@#{name}" }
+          Filter.new(api_map, ivs, pin, infer: true).typeset
+        end
+
         # @param parent_node [Parser::AST::Node]
         # @return [Typeset]
         def return_typeset_from_node parent_node
-          return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && parent_node.nil?
+          return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && pin.node && parent_node.nil?
+          return ComplexType::UNDEFINED.to_typedef_typeset if parent_node.nil?
 
           types = []
           Parser::ParserGem::NodeMethods.value_position_nodes_only(parent_node).each do |node|
@@ -71,7 +85,7 @@ module Solargraph
               types.push result
             end
           end
-          return ComplexType::UNDEFINED.to_typedef_typeset if types.empty?
+          return Typeset::UNDEFINED if types.empty?
           Typeset.new(types)
         rescue FileNotFoundError
           # @todo Necessary for pins from source maps that are not part of the workspace

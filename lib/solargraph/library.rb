@@ -35,6 +35,10 @@ module Solargraph
       @sync_count = 0
     end
 
+    def changed_files
+      @changed_files ||= Set.new
+    end
+
     def inspect
       # Let's not deal with insane data dumps in spec failures
       to_s
@@ -86,6 +90,7 @@ module Solargraph
     def detach filename
       return false if @current.nil? || @current.filename != filename
       attach nil
+      changed_files.add filename
       true
     end
 
@@ -136,7 +141,9 @@ module Solargraph
       filenames.each do |filename|
         detach filename
         source_map_hash.delete(filename)
-        result ||= workspace.remove(filename)
+        removed = workspace.remove(filename)
+        changed_files.add(filename) if removed
+        result ||= removed
       end
       result
     end
@@ -253,6 +260,7 @@ module Solargraph
       return [] unless pin
 
       result = []
+      # @type [Array<Source, SourceMap>]
       files = if only
                 [api_map.source_map(filename)]
               else
@@ -464,6 +472,7 @@ module Solargraph
     # @return [Boolean] True if the source was merged into the workspace.
     def merge source
       result = workspace.merge(source)
+      changed_files.add source.filename
       maybe_map source
       result
     end
@@ -666,13 +675,13 @@ module Solargraph
 
     # @return [void]
     def sync_catalog
-      return if @sync_count.zero?
-
       mutex.synchronize do
+        return if @sync_count.zero?
         logger.info "Cataloging #{workspace.directory.empty? ? 'generic workspace' : workspace.directory}"
         source_map_hash.each_value { |map| find_external_requires(map) }
-        api_map.catalog bench
+        api_map.catalog bench, uncache: changed_files.to_a
         logger.info "Catalog complete (#{api_map.source_maps.length} files, #{api_map.pins.length} pins)"
+        changed_files.clear
         # @todo This needs work
         # logger.info "#{api_map.uncached_yard_gemspecs.length} uncached YARD gemspecs"
         # logger.info "#{api_map.uncached_rbs_collection_gemspecs.length} uncached RBS collection gemspecs"
