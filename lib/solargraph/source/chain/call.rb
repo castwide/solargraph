@@ -42,10 +42,7 @@ module Solargraph
 
         # @return [Chain]
         def block!
-          chain = block
-          return chain if chain
-
-          raise "Call to #{word} has no block"
+          Solargraph.must(block) { "Call to #{word} has no block" }
         end
 
         # @param api_map [ApiMap]

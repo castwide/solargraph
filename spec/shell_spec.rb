@@ -81,6 +81,28 @@ describe Solargraph::Shell do
 
         expect(output).to include('Scanned ').and include(' seconds.')
       end
+
+      it 'typifies and probes each pin' do
+        pin = instance_double(Solargraph::Pin::Base, typify: nil, probe: nil)
+        allow(api_map).to receive(:pins).and_return([pin])
+        output = capture_stdout do
+          shell.options = { directory: 'spec/fixtures/workspace' }
+          shell.scan
+        end
+
+        expect(output).to include('(1 pins)')
+      end
+
+      it 'exits when a pin fails to probe' do
+        location = Solargraph::Location.new('foo.rb', Solargraph::Range.from_to(0, 0, 0, 1))
+        pin = Solargraph::Pin::Method.new(name: 'bar', closure: Solargraph::Pin::Namespace.new(name: 'Foo'),
+                                          location: location)
+        allow(pin).to receive(:typify).and_raise(StandardError, 'boom')
+        allow(api_map).to receive(:pins).and_return([pin])
+        shell.options = { directory: 'spec/fixtures/workspace' }
+
+        expect { capture_both { shell.scan } }.to raise_error(SystemExit)
+      end
     end
   end
 

@@ -108,10 +108,7 @@ module Solargraph
 
             # @return [StructDefinition::StructDefintionNode, StructDefinition::StructAssignmentNode]
             def struct_definition_node!
-              definition = struct_definition_node
-              return definition if definition
-
-              raise "#{node.type} node is not a Struct definition"
+              Solargraph.must(struct_definition_node) { "#{node.type} node is not a Struct definition" }
             end
 
             # @return [StructDefinition::StructDefintionNode, StructDefinition::StructAssignmentNode, nil]

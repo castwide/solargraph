@@ -137,7 +137,10 @@ module Solargraph
       # @return [Position]
       def node_position
         @node_position ||= if start_of_word.empty?
-                             match = code_before_offset.match(/\s*(\.|:+)\s*$/)
+                             before = Solargraph.must(source.code[0, offset]) do
+                               "Offset #{offset} is past the end of the source"
+                             end
+                             match = before.match(/\s*(\.|:+)\s*$/)
                              if match
                                # @sg-ignore Need to add nil check here
                                Position.from_offset(source.code, offset - match[0].length)
@@ -160,14 +163,6 @@ module Solargraph
       end
 
       private
-
-      # @return [String]
-      def code_before_offset
-        before = source.code[0, offset]
-        return before if before
-
-        raise "Offset #{offset} is past the end of the source"
-      end
 
       # A regular expression to find the start of a word from an offset.
       #

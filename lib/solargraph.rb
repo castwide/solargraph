@@ -105,6 +105,18 @@ module Solargraph
     logger.info msg, &block
   end
 
+  # Return a value the caller knows is set, raising if it is nil.
+  #
+  # @generic T
+  # @param value [generic<T>, nil]
+  # @yieldreturn [String] The error message, built only when value is nil
+  # @return [generic<T>]
+  def self.must value
+    return value unless value.nil?
+
+    raise yield
+  end
+
   # A convenience method for Solargraph::Logging.logger.
   #
   # @return [Logger]

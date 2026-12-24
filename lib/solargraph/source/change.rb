@@ -61,11 +61,9 @@ module Solargraph
         result = commit text, fixed
         # @sg-ignore flow sensitive typing needs to handle attrs
         off = Position.to_offset(text, range.start)
-        before = result[0, off]
-        after = result[off..]
-        return blank_trailing_operator(before, after) if before && after
-
-        raise "Offset #{off} is past the end of the repaired text"
+        before = Solargraph.must(result[0, off]) { "Offset #{off} is past the end of the repaired text" }
+        after = Solargraph.must(result[off..]) { "Offset #{off} is past the end of the repaired text" }
+        blank_trailing_operator(before, after)
       end
 
       private
