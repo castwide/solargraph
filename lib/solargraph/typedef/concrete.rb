@@ -24,7 +24,7 @@ module Solargraph
       def extract_generics type
         return {} unless any_generic? && type.is_a?(Concrete)
 
-        extracted = base.extract_generics(type.base)
+        extracted = base.extract_generics(type.base) || {}
         params.map.with_index { |par, idx| extracted.merge!(par.extract_generics(type.params[idx])) }
         extracted
       end

@@ -20,7 +20,8 @@ module Solargraph
         end
 
         def equality_fields
-          [api_map, filename, detail]
+          # @todo Overridden ApiMap equality is not suitable here
+          [api_map.object_id, filename, detail]
         end
       end
     end

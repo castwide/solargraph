@@ -26,7 +26,6 @@ module Solargraph
         pinsets = pinsets.map { |src| Pinset.normalize(src) }
         changed = pinsets.find_index.with_index { |pinset, idx| current[idx] != pinset }
         return false unless changed
-        Solargraph.logger.warn "Changing at pinset #{changed}"
         return catalog(pinsets) if changed.zero?
 
         @current = pinsets
@@ -35,7 +34,7 @@ module Solargraph
 
         # @sg-ignore Need to add nil check here
         pinsets[changed..].each_with_index do |pinset, idx|
-          indexes[changed + idx] = if pins.empty?
+          indexes[changed + idx] = if pinset.pins.empty?
                                      indexes[changed + idx - 1]
                                    else
                                      indexes[changed + idx - 1].merge(pinset.pins)

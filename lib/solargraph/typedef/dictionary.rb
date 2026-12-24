@@ -29,7 +29,7 @@ module Solargraph
       end
 
       def position
-        @position ||= Range.from_node(chain&.node)&.ending
+        @position ||= chain&.position
       end
 
       # @return [Pin::Closure, nil]
@@ -77,6 +77,17 @@ module Solargraph
         end
       end
 
+      # @return [Typeset]
+      def context
+        # rubocop:disable-next Lint/UselessDefaultValueArgument
+        Typedef.memos.fetch memo_key(:context), Typeset::UNDEFINED do
+          break closure.binder.to_typedef_typeset if chain.links.one?
+
+          _pins, receiver = define_from_chain
+          Filter.new(api_map, [receiver], receiver, infer: true).typeset
+        end
+      end
+
       # @param api_map [ApiMap]
       # @param source_map [SourceMap, String] A SourceMap object or filename
       # @param position [Position, Array(Integer, Integer), nil]
@@ -92,17 +103,17 @@ module Solargraph
 
       def typify infer: true
         pins, receiver = define_from_chain
-        return ComplexType::UNDEFINED.to_typedef_typeset if pins.empty?
+        return Typeset::UNDEFINED if pins.empty?
 
         Filter.new(api_map, pins, receiver, infer: infer)
               .typeset
-              .resolve_rooted(api_map, receiver.gates)
+              .resolve_rooted(api_map, receiver&.gates || [''])
       end
 
       # @return [Array<Pin::Base>, Pin::Closure)]
       def define_from_chain
         return [[], nil] if closure.nil? && chain.undefined?
-        return [[closure], closure.closure] if chain.undefined?
+        return [[closure], closure.closure] if chain.links.first.undefined?
 
         pins = []
         receiver = closure

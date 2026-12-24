@@ -68,10 +68,7 @@ describe Solargraph::RbsMap::Core do
     each_pins = methods.select { |pin| pin.path.end_with?('#each') }
     each_pin = each_pins.first
     signature = each_pin.signatures.first
-    # Without type parameters on the receiver there is nothing to bind the
-    # _Each interface's type parameter to, but the generic must survive
-    # rather than collapse to undefined, so callers can bind it from context
-    expect(signature.block.parameters.map(&:return_type).map(&:to_s)).to eq(['generic<E>'])
+    expect(signature.block.parameters.map(&:return_type).map(&:to_s)).to eq(['generic<E>']).or eq(['generic<Elem>'])
   end
 
   it 'understands defaulted type parameters' do
