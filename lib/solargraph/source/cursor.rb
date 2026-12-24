@@ -35,12 +35,11 @@ module Solargraph
       # The part of the word before the current position. Given the text
       # `foo.bar`, the start_of_word at position(0, 6) is `ba`.
       #
-      # @sg-ignore Need to add nil check here
       # @return [String]
       def start_of_word
         @start_of_word ||= begin
           match = source.code[0..(offset - 1)].to_s.match(start_word_pattern)
-          result = (match ? match[0] : '')
+          result = match ? match.to_s : ''
           # Including the preceding colon if the word appears to be a symbol
           # @sg-ignore Need to add nil check here
           if source.code[0..(offset - result.length - 1)].end_with?(':') && !source.code[0..(offset - result.length - 1)].end_with?('::')
@@ -138,8 +137,8 @@ module Solargraph
       # @return [Position]
       def node_position
         @node_position ||= if start_of_word.empty?
-                             # @sg-ignore Need to add nil check here
-                             match = source.code[0, offset].match(/\s*(\.|:+)\s*$/)
+                             before = Solargraph.must(source.code[0, offset]) { 'Offset is past the end of the source' }
+                             match = before.match(/\s*(\.|:+)\s*$/)
                              if match
                                # @sg-ignore Need to add nil check here
                                Position.from_offset(source.code, offset - match[0].length)
