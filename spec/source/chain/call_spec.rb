@@ -621,6 +621,27 @@ describe Solargraph::Source::Chain::Call do
     end
   end
 
+  it 'infers the block result of a call passed a local proc' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @return [Array<String>]
+        def items; end
+
+        def bar
+          blk = proc { |s| s.length }
+          items.map(&blk)
+        end
+      end
+    ), 'test.rb')
+    api_map = Solargraph::ApiMap.new
+    api_map.map source
+
+    chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(7, 16))
+    method_pin = api_map.get_path_pins('Foo#bar').first
+    type = chain.infer(api_map, method_pin, api_map.source_map('test.rb').locals)
+    expect(type.tag).to eq('Array<Proc>')
+  end
+
   it 'denies calls off of nilable objects when loose union mode is off' do
     source = Solargraph::Source.load_string(%(
       # @type [String, nil]

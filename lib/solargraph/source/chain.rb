@@ -76,7 +76,7 @@ module Solargraph
       #
       # @param api_map [ApiMap]
       #
-      # @param name_pin [Pin::Base] A pin representing the closure in
+      # @param name_pin [Pin::Base, nil] A pin representing the closure in
       #   which expression is evaluated (e.g., a Method pin, or a
       #   Module or Class pin if not run within a method - both in
       #   terms of the closure around the chain, as well as the self
@@ -136,7 +136,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param name_pin [Pin::Base] The pin for the closure in which this code runs
+      # @param name_pin [Pin::Base, nil] The pin for the closure in which this code runs
       # @param locals [::Array<Pin::LocalVariable>]
       # @return [ComplexType]
       def infer api_map, name_pin, locals
@@ -158,7 +158,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param name_pin [Pin::Base]
+      # @param name_pin [Pin::Base, nil]
       # @param locals [::Array<Pin::LocalVariable>]
       # @return [ComplexType]
       def infer_uncached api_map, name_pin, locals

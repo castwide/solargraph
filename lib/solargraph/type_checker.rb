@@ -339,7 +339,6 @@ module Solargraph
         # @sg-ignore Need to add nil check here
         location = Location.new(filename, rng)
         locals = source_map.locals_at(location)
-        # @sg-ignore Need to add nil check here
         type = chain.infer(api_map, closure_pin, locals)
         if type.undefined? && !rules.ignore_all_undefined?
           base = chain
@@ -349,7 +348,6 @@ module Solargraph
           # @type [Array<Solargraph::Pin::Base>]
           all_found = []
           until base.links.first.undefined?
-            # @sg-ignore Need to add nil check here
             all_found = base.define(api_map, closure_pin, locals)
             found = all_found.first
             break if found
