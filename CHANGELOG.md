@@ -1,6 +1,3 @@
-## Unreleased
-- Load RuboCop workspace configs only when the workspace is explicitly trusted (#124)
-
 ## 0.63.0 - December 9, 2026
 - Declare array literal types Solargraph cannot infer (#1500)
 - Infer Integer arithmetic correctly when bigdecimal RBS is loaded (#1467)

@@ -51,9 +51,6 @@ module Solargraph
         return if update.nil?
         options.merge! update
         logger.level = LOG_LEVELS[options['logLevel']] || DEFAULT_LOG_LEVEL
-        # RuboCop evaluates .rubocop.yml files as ERB and requires their
-        # `require:` entries, so workspace configs should only be loaded when
-        # the workspace has been explicitly trusted (GHSL-2026-215).
         Solargraph::Diagnostics::RubocopHelpers.trusted_workspace =
           options['trustedWorkspace'] == true
       end

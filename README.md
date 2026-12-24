@@ -120,15 +120,8 @@ formatter:
 
 ### RuboCop Workspace Trust
 
-RuboCop renders `.rubocop.yml` files as ERB templates before parsing them,
-and it `require`s the entries under a config's `require:` key. Because
-Solargraph runs RuboCop in-process for diagnostics, a malicious
-`.rubocop.yml` in an untrusted project could execute arbitrary Ruby code
-when diagnostics run.
-
-For that reason, RuboCop diagnostics only use RuboCop's default
-configuration unless the workspace is explicitly trusted. Trust can be
-granted in three ways, all outside the workspace's own files:
+For security reasons, RuboCop diagnostics use RuboCop's default configuration
+unless the workspace is explicitly trusted. Trust can be granted in three ways:
 
 1. The `trustedWorkspace` option in the client's initialization or
    configuration settings (for example, `"solargraph.trustedWorkspace": true`

@@ -23,17 +23,6 @@ module Solargraph
 
       # Is the current workspace trusted to load RuboCop configuration files?
       #
-      # RuboCop renders `.rubocop.yml` as an ERB template before parsing it as
-      # YAML, and it `require`s every entry under the config's `require:` key.
-      # A malicious config in an untrusted workspace can therefore execute
-      # arbitrary Ruby code inside the Solargraph process (GHSL-2026-215).
-      #
-      # Trust can only be granted by sources the workspace itself cannot
-      # control: the language server's `trustedWorkspace` option (client
-      # settings), the global Solargraph config, or the environment. The
-      # workspace's own `.solargraph.yml` is not a trust source because it is
-      # attacker-controlled along with the rest of the workspace.
-      #
       # @return [Boolean]
       def trusted_workspace?
         return true if RubocopHelpers.trusted_workspace
@@ -54,8 +43,6 @@ module Solargraph
         return false unless File.file?(config_path)
         config = YAML.safe_load_file(config_path)
         config.is_a?(Hash) && config.dig('rubocop', 'trusted') == true
-      rescue StandardError
-        false
       end
 
       # Requires a specific version of rubocop, or the latest installed version
