@@ -138,7 +138,7 @@ module Solargraph
       # @todo 1: Unresolved call to + on String, nil
       # @todo 1: Wrong argument type for Solargraph::Position.from_offset: offset expected Integer, received BigDecimal; Unresolved call to []
       #
-      # flow sensitive typing could handle (181):
+      # flow sensitive typing could handle (176):
       #
       # @todo 30: https://github.com/castwide/solargraph/issues/1249
       # @todo 29: https://github.com/castwide/solargraph/issues/1241
@@ -153,7 +153,7 @@ module Solargraph
       # @todo 4: flow sensitive typing needs to handle 'raise if'
       # @todo 2: flow sensitive typing should handle is_a? and next
       # @todo 2: flow sensitive typing needs to handle "if foo = bar"
-      # @todo 8: Need intersection type support
+      # @todo 3: Need intersection type support
       # @todo 5: Need record type support
       # @todo 2: flow sensitive typing needs to create separate ranges for postfix if
       # @todo 2: Need better handling of #compact
