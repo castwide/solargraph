@@ -102,7 +102,6 @@ module Solargraph
       # @todo 1: Declared return type ::String, nil does not match inferred type ::String, nil, ::Symbol, ::NilClass for Solargraph::ApiMap::Constants#resolve
       # @todo 1: Declared return type ::Solargraph::Pin::Signature, nil does not match inferred type ::Symbol, ::Solargraph::Pin::Signature, nil for Solargraph::Pin::Method#block
       # @todo 1: Solargraph::Source::Chain::Parameter#current_index return type could not be inferred
-      # @todo 1: Wrong argument type for Solargraph::LanguageServer::Host#receive: request expected Hash{String => undefined}, received Hash, nil
       # @todo 1: Wrong argument type for Solargraph::Location.new: range expected Solargraph::Range, received Solargraph::Range, nil
       # @todo 1: Wrong argument type for Solargraph::ComplexType#resolve_generics: context_type expected Solargraph::ComplexType, received Solargraph::ComplexType, Solargraph::ComplexType::UniqueType
       # @todo 1: Wrong argument type for Solargraph::ApiMap#resolve: name expected String, received String, nil
