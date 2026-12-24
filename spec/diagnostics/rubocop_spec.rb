@@ -67,7 +67,7 @@ describe Solargraph::Diagnostics::Rubocop do
     end
 
     it 'does not evaluate the workspace config in an untrusted workspace' do
-      file = File.realpath(File.join(fixture_path, 'app.rb'))
+      file = File.realpath(File.join(fixture_path, 'app.rb.example'))
       source = Solargraph::Source.load(file)
       rubocop = described_class.new
       results = rubocop.diagnose(source, nil)
@@ -79,7 +79,7 @@ describe Solargraph::Diagnostics::Rubocop do
 
     it 'loads the workspace config in a trusted workspace' do
       Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = true
-      file = File.realpath(File.join(fixture_path, 'app.rb'))
+      file = File.realpath(File.join(fixture_path, 'app.rb.example'))
       source = Solargraph::Source.load(file)
       rubocop = described_class.new
       results = rubocop.diagnose(source, nil)
@@ -89,7 +89,7 @@ describe Solargraph::Diagnostics::Rubocop do
   end
 
   it 'calculates ranges' do
-    file = File.realpath(File.join('spec', 'fixtures', 'rubocop-unused-variable-error', 'app.rb'))
+    file = File.realpath(File.join('spec', 'fixtures', 'rubocop-unused-variable-error', 'app.rb.example'))
     source = Solargraph::Source.load(file)
     rubocop = described_class.new
     results = rubocop.diagnose(source, nil)
