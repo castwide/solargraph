@@ -67,11 +67,12 @@ module Solargraph
       # @param fqns [String]
       # @param scope [Symbol]
       # @param visibility [Array<Symbol>]
-      # @return [Enumerable<Solargraph::Pin::Method>]
+      # @return [Array<Solargraph::Pin::Method>]
       def get_methods fqns, scope: :instance, visibility: [:public]
-        namespace_children(fqns).select do |pin|
+        pins = namespace_children(fqns).select do |pin|
           pin.is_a?(Pin::Method) && pin.scope == scope && visibility.include?(pin.visibility)
         end
+        combine_duplicate_method_pins(pins)
       end
 
       BOOLEAN_SUPERCLASS_PIN = Pin::Reference::Superclass.new(name: 'Boolean', closure: Pin::ROOT_PIN,
@@ -292,6 +293,37 @@ module Solargraph
       # @return [Index]
       def index
         indexes.last || Index.new
+      end
+
+      # Combines same-path pins into one. They arise when a method is
+      # documented in more than one file - a `@!parse` stub re-documenting
+      # a method the gem already defines, or a reopened class. Aliases and
+      # DelegatedMethod are skipped; neither survives a merge. Groups with
+      # an overloading pin (`def m: ... | ...`) are skipped too:
+      # Chain::Call adds its overloads to the declaration it reopens.
+      #
+      # @param pins [Array<Pin::Method>]
+      # @return [Array<Pin::Method>]
+      def combine_duplicate_method_pins pins
+        result = []
+        pins.group_by(&:path).each_value do |group|
+          # A pin indexed in more than one pinset recurs as the same object; combining it with itself reorders its signatures
+          distinct = group.uniq(&:object_id)
+          if distinct.length == 1 || group.any? { |pin| uncombinable?(pin) }
+            result.concat(group)
+          else
+            # @sg-ignore group is never empty here (group_by never yields an empty group)
+            combined = distinct[1..].reduce(distinct.first) { |memo, pin| memo.combine_with(pin) }
+            result.push(combined)
+          end
+        end
+        result
+      end
+
+      # @param pin [Pin::Method]
+      # @return [Boolean]
+      def uncombinable? pin
+        pin.is_a?(Pin::MethodAlias) || pin.is_a?(Pin::DelegatedMethod) || pin.overloading?
       end
 
       # @param pinsets [Array<Array<Pin::Base>>]
