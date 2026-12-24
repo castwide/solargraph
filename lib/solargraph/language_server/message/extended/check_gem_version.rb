@@ -99,7 +99,7 @@ module Solargraph
             @fetched ||= false
           end
 
-          # @return [String, Hash, nil]
+          # @return [String, Hash{Symbol => Integer, String}, nil]
           attr_reader :error
         end
       end
