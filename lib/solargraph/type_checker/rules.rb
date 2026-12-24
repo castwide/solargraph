@@ -69,7 +69,7 @@ module Solargraph
       #
       # @todo 3: Missed nil violation
       #
-      # pending code fixes (396):
+      # pending code fixes (385):
       #
       # @todo 141: Need to add nil check here
       # @todo 33: pin.closure relies on closure always resolved
@@ -80,7 +80,6 @@ module Solargraph
       # @todo 19: Need a downcast here
       # @todo 12: MatchData relies on regex always matching
       # @todo 12: Array#[] integer index relies on fixed arity
-      # @todo 11: node.children[] relies on grammar-guaranteed arity
       # @todo 7: Missing @return tag
       # @todo 3: Array literals infer bare Array without element types
       # @todo 3: Array#first/#last relies on non-empty invariant

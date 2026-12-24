@@ -30,15 +30,15 @@ module Solargraph
                 return false unless node&.type == :casgn
                 return false if node.children[2].nil?
 
-                # @sg-ignore node.children[] relies on grammar-guaranteed arity
+                # @sg-ignore https://github.com/apiology/solargraph/pull/170
                 struct_node = if node.children[2].type == :block
-                                # @sg-ignore node.children[] relies on grammar-guaranteed arity
+                                # @sg-ignore https://github.com/apiology/solargraph/pull/170
                                 node.children[2].children[0]
                               else
                                 node.children[2]
                               end
 
-                # @sg-ignore node.children[] relies on grammar-guaranteed arity
+                # @sg-ignore https://github.com/apiology/solargraph/pull/170
                 struct_definition_node?(struct_node)
               end
             end
