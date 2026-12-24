@@ -25,7 +25,11 @@ module Solargraph
 
       def load
         return super if metagem.cacheable? && plugins_cacheable?
-        @@path_source_cache[metagem.full_path] ||= pins
+        @@path_source_cache[metagem.full_path] ||= begin
+          # Initialize before pins method called
+          @@path_source_cache[metagem.full_path] = []
+          pins
+        end
       end
 
       def pins
