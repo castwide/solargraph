@@ -23,7 +23,7 @@ module Solargraph
       # The Environ that ApiMap#catalog merges in regardless of the bench.
       # Subclasses can override this method.
       #
-      # @param doc_map [Object] Always nil; ApiMap#catalog passes nil
+      # @param doc_map [nil] ApiMap#catalog passes nil
       # @return [Environ]
       def global doc_map
         EMPTY_ENVIRON
