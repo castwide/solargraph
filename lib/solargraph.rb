@@ -117,6 +117,7 @@ module Solargraph
   #
   # @generic T
   # @yieldreturn [generic<T>]
+  # @sg-ignore dynamic call, but both functions behave the same
   # @return [generic<T>]
   def self.with_clean_env(&)
     if Bundler.respond_to?(:with_original_env)
