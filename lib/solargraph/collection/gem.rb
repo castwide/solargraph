@@ -26,7 +26,7 @@ module Solargraph
       def load
         return super if metagem.cacheable? && plugins_cacheable?
         @@path_source_cache[metagem.full_path] ||= begin
-          # Mapping the gem's source can load the gem again; that load gets no pins
+          # Initialize before pins method called
           @@path_source_cache[metagem.full_path] = []
           pins
         end
