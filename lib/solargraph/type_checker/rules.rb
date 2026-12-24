@@ -69,7 +69,7 @@ module Solargraph
       #
       # @todo 3: Missed nil violation
       #
-      # pending code fixes (386):
+      # pending code fixes (384):
       #
       # @todo 141: Need to add nil check here
       # @todo 33: pin.closure relies on closure always resolved
@@ -126,7 +126,6 @@ module Solargraph
       # @todo 1: Solargraph::Parser::ParserGem::FlawedBuilder#string_value return type could not be inferred
       # @todo 1: Solargraph.with_clean_env return type could not be inferred
       # @todo 1: Declared return type ::String does not match inferred type ::String, nil for Solargraph::Source::Cursor#start_of_word
-      # @todo 1: Declared return type ::Class<::Solargraph::LanguageServer::Message::Base> does not match
       # @todo 1: Declared return type ::Array<::Solargraph::ComplexType::UniqueType> does not match inferred type ::Array<::Proc> for Solargraph::ComplexType#map
       # @todo 1: Unresolved call to length on Array<Diff::LCS::Change>, nil
       # @todo 1: Solargraph::Pin::Common#binder return type could not be inferred
@@ -136,7 +135,7 @@ module Solargraph
       # @todo 1: Unresolved call to + on String, nil
       # @todo 1: Wrong argument type for Solargraph::Position.from_offset: offset expected Integer, received BigDecimal; Unresolved call to []
       #
-      # flow sensitive typing could handle (176):
+      # flow sensitive typing could handle (178):
       #
       # @todo 30: https://github.com/castwide/solargraph/issues/1249
       # @todo 29: https://github.com/castwide/solargraph/issues/1241
@@ -167,6 +166,7 @@ module Solargraph
       # @todo 1: flow sensitive typing needs to handle self.class == other.class
       # @todo 1: flow sensitive typing needs to eliminate literal from union with [:bar].include?(foo)
       # @todo 1: flow sensitive typing needs to handle constants
+      # @todo 1: flow sensitive typing needs to handle Hash#key? guards
       # @todo 1: Need to handle duck-typed method calls on union types
       # @todo 1: flow sensitive typing needs to remove literal with
       # @todo 5: Array#flatten returns a bare Array
