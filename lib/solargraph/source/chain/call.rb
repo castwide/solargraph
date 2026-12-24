@@ -40,6 +40,14 @@ module Solargraph
           !!@block
         end
 
+        # @return [Chain]
+        def block!
+          chain = block
+          return chain if chain
+
+          raise "Call to #{word} has no block"
+        end
+
         # @param api_map [ApiMap]
         # @param name_pin [Pin::Closure] name_pin.binder should give us the type of the object on which 'word' will be invoked
         # @param locals [::Array<Pin::LocalVariable>]
@@ -157,8 +165,7 @@ module Solargraph
 
           if overload.block && with_block?
             block_atypes = overload.block.parameters.map(&:return_type)
-            # @todo Need to add nil check here
-            blocktype = if block&.links&.map(&:class) == [BlockSymbol]
+            blocktype = if block!.links.map(&:class) == [BlockSymbol]
                           # like the bar in foo(&:bar)
                           block_symbol_call_type(api_map, name_pin.context, block_atypes, locals)
                         else
@@ -424,7 +431,7 @@ module Solargraph
         # @param api_map [ApiMap]
         # @return [Pin::Block, nil]
         def find_block_pin api_map
-          node_location = Solargraph::Location.from_node(block&.node)
+          node_location = Solargraph::Location.from_node(block!.node)
           return if node_location.nil?
           block_pins = api_map.get_block_pins
           # @sg-ignore Need to add nil check here
@@ -442,7 +449,7 @@ module Solargraph
           # We use the block pin as the closure, as the parameters
           # here will only be defined inside the block itself and we
           # need to be able to see them
-          block&.infer(api_map, block_pin, locals)
+          block!.infer(api_map, block_pin, locals)
         end
 
         protected

@@ -311,7 +311,9 @@ module Solargraph
           exit 1
         end
       end
-      puts "Scanned #{directory} (#{api_map&.pins&.length} pins) in #{time.real} seconds."
+      return puts "Scanned #{directory} (#{api_map.pins.length} pins) in #{time.real} seconds." if api_map
+
+      raise "No ApiMap loaded for #{directory}"
     end
 
     desc 'list', 'List the files in the workspace and the total count'

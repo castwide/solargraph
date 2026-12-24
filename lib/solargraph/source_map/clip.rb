@@ -189,7 +189,9 @@ module Solargraph
         match = source_map.code[0..(cursor.offset - 1)].match(/[\[<, ]([a-z0-9_:]*)\z/i)
         if match
           # @sg-ignore Need to add nil check here
-          full = match[1].to_s
+          full = match[1]
+          raise 'Tag completion matched no type name' unless full
+
           # @sg-ignore https://github.com/castwide/solargraph/pull/1395
           if full.include?('::')
             # @sg-ignore https://github.com/castwide/solargraph/pull/1395

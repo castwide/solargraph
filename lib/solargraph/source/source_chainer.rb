@@ -98,7 +98,12 @@ module Solargraph
 
       # @return [String]
       def phrase
-        @phrase ||= source.code[signature_data..(offset - 1)] || ''
+        return @phrase if @phrase
+
+        code = source.code[signature_data..(offset - 1)]
+        return @phrase = code if code
+
+        raise "Signature offset #{signature_data} is past the end of the source"
       end
 
       # @sg-ignore Need to add nil check here

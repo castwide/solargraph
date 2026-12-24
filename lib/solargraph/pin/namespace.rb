@@ -56,7 +56,10 @@ module Solargraph
       end
 
       def to_rbs
-        "#{@type} #{return_type.all_params.first&.to_rbs}#{rbs_generics}".strip
+        param = return_type.all_params.first
+        return "#{@type} #{param.to_rbs}#{rbs_generics}".strip if param
+
+        raise "#{path} has no namespace type parameter"
       end
 
       def inner_desc
