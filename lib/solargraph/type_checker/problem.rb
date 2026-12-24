@@ -28,6 +28,11 @@ module Solargraph
         @pin = pin
         @suggestion = suggestion
       end
+
+      # @return [Solargraph::Location]
+      def location!
+        Solargraph.must(location) { "Problem has no location: #{message}" }
+      end
     end
   end
 end

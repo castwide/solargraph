@@ -12,14 +12,11 @@ module Solargraph
         severity = Diagnostics::Severities::ERROR
         level = args.reverse.find { |a| %w[normal typed strict strong].include?(a) } || 'normal'
         checker = Solargraph::TypeChecker.new(source.filename, api_map: api_map, level: level.to_sym)
-        sorted = checker.problems.sort_by do |problem|
-          location = problem.location
-          location.nil? ? 0 : location.range.start.line
-        end
-        sorted.map do |problem|
-          location = problem.location
+        checker.problems
+               .sort { |a, b| a.location!.range.start.line <=> b.location!.range.start.line }
+               .map do |problem|
           {
-            range: location.nil? ? Solargraph::Range.from_to(0, 0, 0, 0).to_hash : extract_first_line(location, source),
+            range: extract_first_line(problem.location!, source),
             severity: severity,
             source: 'Typecheck',
             message: problem.message

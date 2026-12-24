@@ -126,11 +126,12 @@ describe Solargraph::Shell do
         expect(output).to include('Typecheck finished in')
       end
 
-      it 'prints problems with and without a location' do
-        location = Solargraph::Location.new('Gemfile', Solargraph::Range.from_to(2, 0, 2, 1))
+      it 'prints problems in line order' do
+        later = Solargraph::Location.new('Gemfile', Solargraph::Range.from_to(4, 0, 4, 1))
+        earlier = Solargraph::Location.new('Gemfile', Solargraph::Range.from_to(2, 0, 2, 1))
         allow(type_checker).to receive(:problems).and_return(
-          [Solargraph::TypeChecker::Problem.new(location, 'located'),
-           Solargraph::TypeChecker::Problem.new(nil, 'unlocated')]
+          [Solargraph::TypeChecker::Problem.new(later, 'later'),
+           Solargraph::TypeChecker::Problem.new(earlier, 'earlier')]
         )
         output = capture_stdout do
           shell.options = { level: 'normal', directory: '.' }
@@ -139,7 +140,7 @@ describe Solargraph::Shell do
           nil
         end
 
-        expect(output).to include('Gemfile:3: located').and include('Gemfile: unlocated')
+        expect(output).to include("Gemfile:3: earlier\nGemfile:5: later")
       end
     end
   end
