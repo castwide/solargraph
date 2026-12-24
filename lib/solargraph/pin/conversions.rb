@@ -40,11 +40,11 @@ module Solargraph
           label: name,
           kind: completion_item_kind,
           detail: detail,
+          deprecated: deprecated?,
           data: {
             path: path,
             return_type: return_type.tag,
-            location: location&.to_hash,
-            deprecated: deprecated?
+            location: location&.to_hash
           }
         }
       end
