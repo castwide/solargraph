@@ -137,9 +137,7 @@ module Solargraph
       # @return [Position]
       def node_position
         @node_position ||= if start_of_word.empty?
-                             before = Solargraph.must(source.code[0, offset]) do
-                               "Offset #{offset} is past the end of the source"
-                             end
+                             before = Solargraph.must(source.code[0, offset]) { 'Offset is past the end of the source' }
                              match = before.match(/\s*(\.|:+)\s*$/)
                              if match
                                # @sg-ignore Need to add nil check here

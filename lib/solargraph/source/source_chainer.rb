@@ -98,9 +98,7 @@ module Solargraph
 
       # @return [String]
       def phrase
-        @phrase ||= Solargraph.must(source.code[signature_data..(offset - 1)]) do
-          "Signature offset #{signature_data} is past the end of the source"
-        end
+        @phrase ||= Solargraph.must(source.code[signature_data..(offset - 1)]) { 'Signature is past the end of the source' }
       end
 
       # @sg-ignore Need to add nil check here
@@ -169,10 +167,13 @@ module Solargraph
           if brackets.zero? && parens.zero? && squares.zero? && [' ', "\r", "\n", "\t"].include?(char)
             in_whitespace = true
           else
-            if brackets.zero? && parens.zero? && squares.zero? && in_whitespace && !((char == '.') || (@source.code[(index + 1)..] || raise(IndexError, "offset #{index} past end of source")).strip.start_with?('.'))
-              rest = @source.code[(index + 1)..] || raise(IndexError, "offset #{index} past end of source")
-              index += (rest.length - rest.lstrip.length)
-              break
+            at_top_level = brackets.zero? && parens.zero? && squares.zero?
+            if at_top_level && in_whitespace && char != '.'
+              rest = Solargraph.must(@source.code[(index + 1)..]) { "Offset #{index} is past the end of the source" }
+              unless rest.strip.start_with?('.')
+                index += (rest.length - rest.lstrip.length)
+                break
+              end
             end
             case char
             when ')'
