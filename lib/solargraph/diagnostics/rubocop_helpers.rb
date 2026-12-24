@@ -26,7 +26,7 @@ module Solargraph
           raise InvalidRubocopVersionError,
                 "could not find '#{e.name}' (#{e.requirement}) - " \
                 "did find: [#{
-                  # @sg-ignore Unresolved call to version on String
+                  # @sg-ignore https://github.com/castwide/solargraph/pull/1494
                   specs.map { |s| s.version.version }.join(', ')
                 }]"
         end

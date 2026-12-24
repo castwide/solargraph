@@ -69,7 +69,7 @@ module Solargraph
       #
       # @todo 3: Missed nil violation
       #
-      # pending code fixes (397):
+      # pending code fixes (396):
       #
       # @todo 141: Need to add nil check here
       # @todo 33: pin.closure relies on closure always resolved
@@ -100,7 +100,6 @@ module Solargraph
       # @todo 1: Solargraph::Plugin::ActiveSupport#classmethod_pins return type could not be inferred
       # @todo 1: Solargraph::Plugin::ActiveSupport#attribute_pins return type could not be inferred
       # @todo 1: Unresolved call to type; Unresolved call to children
-      # @todo 1: Unresolved call to version on String
       # @todo 1: Declared return type ::String, nil does not match inferred type ::String, nil, ::Symbol, ::NilClass for Solargraph::ApiMap::Constants#resolve
       # @todo 1: Declared return type ::Solargraph::Pin::Signature, nil does not match inferred type ::Symbol, ::Solargraph::Pin::Signature, nil for Solargraph::Pin::Method#block
       # @todo 1: Solargraph::Source::Chain::Parameter#current_index return type could not be inferred
