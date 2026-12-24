@@ -18,7 +18,7 @@ module Solargraph
             chain = Solargraph::Parser::ParserGem::NodeChainer.chain(node)
             next unless node.children[0].nil? && panel.api_map.macro_method_name_pins.key?(node.children[1].to_s)
             match = panel.api_map.macro_method_name_pins[node.children[1].to_s].find do |pin|
-              closure.return_type.reachable_methods(panel.api_map).include?(pin)
+              panel.api_map.get_complex_type_methods(closure.return_type).include?(pin)
             end
             next unless match
             match.macros.each do |macro|
