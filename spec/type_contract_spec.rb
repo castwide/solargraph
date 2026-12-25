@@ -19,7 +19,7 @@ describe Solargraph::Type do
 
   # Contract methods ComplexType answers through method_missing, which
   # forwards them to its first member.
-  delegated_to_first_member = %i[erased_variance].freeze
+  delegated_to_first_member = %i[defined? erased_variance undefined? void?].freeze
 
   # The contract is written as @!method directives, so read it the way
   # Solargraph reads any source file.

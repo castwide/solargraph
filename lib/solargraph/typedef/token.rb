@@ -52,19 +52,8 @@ module Solargraph
       # so this is just #generic? under the name Concrete's recursion expects.
       alias any_generic? generic?
 
-      # @todo Token has no way to tell whether a generic placeholder like
-      #   generic<T> has actually been rooted to a real namespace. Treating
-      #   every Token as rooted keeps Concrete#rooted? from raising on params
-      #   that are Tokens (e.g. a bare generic placeholder), matching how
-      #   the older ComplexType::UniqueType system treats its own generic
-      #   tag as always rooted.
-      def rooted?
-        true
-      end
-
-      # @return [Hash]
       def extract_generics token
-        return {} unless generic?
+        return unless generic?
         { name => token }
       end
 
