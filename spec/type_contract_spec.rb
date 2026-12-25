@@ -8,18 +8,9 @@ describe Solargraph::Type do
     to_complex_type to_s_for_complex_type
   ].freeze
 
-  # Methods lib/ calls on a type that the Typedef classes do not define
-  # yet. Each one ported shrinks this list.
-  not_yet_on_typedef = %i[
-    == all_rooted? conforms_to? downcast_to_literal_if_possible eql? erased_variance
-    erased_version_of? hash nil_type? qualify reduce_class_type resolve_generics
-    resolve_generics_from_context rooted_tags self_to_type selfy? tags to_rbs transform
-    void? without_nil
-  ].freeze
-
   # Contract methods ComplexType answers through method_missing, which
   # forwards them to its first member.
-  delegated_to_first_member = %i[defined? erased_variance undefined? void?].freeze
+  delegated_to_first_member = %i[defined? undefined?].freeze
 
   # The contract is written as @!method directives, so read it the way
   # Solargraph reads any source file.
@@ -45,8 +36,8 @@ describe Solargraph::Type do
     {
       Solargraph::ComplexType => typedef_protocol + delegated_to_first_member,
       Solargraph::ComplexType::UniqueType => typedef_protocol,
-      Solargraph::Typedef::Concrete => not_yet_on_typedef,
-      Solargraph::Typedef::Union => not_yet_on_typedef
+      Solargraph::Typedef::Concrete => [],
+      Solargraph::Typedef::Union => []
     }
   end
 
@@ -54,7 +45,7 @@ describe Solargraph::Type do
   let(:fallback_owners) { [described_class, Object, Kernel, BasicObject] }
 
   it 'declares methods' do
-    expect(contract).to include(:generic?, :nil_type?)
+    expect(contract).to include(:generic?, :nullable?)
   end
 
   it 'is implemented by every type class' do
@@ -76,7 +67,7 @@ describe Solargraph::Type do
   end
 
   it 'lists only declared methods as gaps' do
-    expect((typedef_protocol + not_yet_on_typedef) - contract).to be_empty
+    expect((typedef_protocol + delegated_to_first_member) - contract).to be_empty
   end
 
   it 'declares every public method the implementations share' do
