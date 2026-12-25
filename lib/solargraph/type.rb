@@ -12,10 +12,8 @@ module Solargraph
   # to accept or return "a type value, whichever kind" writes [Type],
   # unqualified, from anywhere in the app.
   #
-  # ComplexType (a union) and ComplexType::UniqueType (one member of it)
-  # are the implementation lib/ runs on today, so they subclass Type too
-  # while callers move to it. spec/type_contract_spec.rb lists, per
-  # class, the methods below each implementation does not define yet.
+  # spec/type_contract_spec.rb checks that each implementation defines
+  # every method below.
   #
   # Typedef::Path and Typedef::Token sit outside this hierarchy - they're
   # the leaf tokens a Typedef::Concrete's base/params are built from, with

@@ -1,17 +1,6 @@
 # frozen_string_literal: true
 
 describe Solargraph::Type do
-  # The Typedef protocol, which ComplexType and UniqueType are not
-  # expected to take on since the Typedef classes replace them.
-  typedef_protocol = %i[
-    expanded? extract_generics flat_types resolve_rooted resolved?
-    to_complex_type to_s_for_complex_type
-  ].freeze
-
-  # Contract methods ComplexType answers through method_missing, which
-  # forwards them to its first member.
-  delegated_to_first_member = %i[defined? undefined?].freeze
-
   # The contract is written as @!method directives, so read it the way
   # Solargraph reads any source file.
   let(:contract) do
@@ -25,20 +14,7 @@ describe Solargraph::Type do
   # test doubles depending on load order. Type and Typedef::Typeset are
   # abstract.
   let(:implementations) do
-    [
-      Solargraph::ComplexType, Solargraph::ComplexType::UniqueType,
-      Solargraph::Typedef::Concrete, Solargraph::Typedef::Union
-    ]
-  end
-
-  # What each implementation does not define yet
-  let(:expected_gaps) do
-    {
-      Solargraph::ComplexType => typedef_protocol + delegated_to_first_member,
-      Solargraph::ComplexType::UniqueType => typedef_protocol,
-      Solargraph::Typedef::Concrete => [],
-      Solargraph::Typedef::Union => []
-    }
+    [Solargraph::Typedef::Concrete, Solargraph::Typedef::Union]
   end
 
   # Where a method comes from when no implementation defines it
@@ -52,22 +28,13 @@ describe Solargraph::Type do
     expect(implementations).to all(be < described_class)
   end
 
-  it 'is defined by each implementation apart from its listed gaps' do
+  it 'is defined by each implementation' do
     gaps = implementations.to_h do |klass|
       [klass, contract.reject do |name|
         klass.public_method_defined?(name) && !fallback_owners.include?(klass.instance_method(name).owner)
-      end.sort]
+      end]
     end
-    expect(gaps).to eq(expected_gaps.transform_values(&:sort))
-  end
-
-  it 'answers the methods ComplexType delegates to its first member' do
-    type = Solargraph::ComplexType.parse('String, Integer')
-    expect(delegated_to_first_member).to all(satisfy { |name| type.respond_to?(name) })
-  end
-
-  it 'lists only declared methods as gaps' do
-    expect((typedef_protocol + delegated_to_first_member) - contract).to be_empty
+    expect(gaps).to eq(implementations.to_h { |klass| [klass, []] })
   end
 
   it 'declares every public method the implementations share' do
