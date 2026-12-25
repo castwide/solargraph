@@ -285,7 +285,7 @@ module Solargraph
           when Typedef::Concrete
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
-            node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
+            node.any_generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
           else
             []
           end
