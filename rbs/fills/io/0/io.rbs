@@ -1,0 +1,9 @@
+# rbs 4.3 marks every IO.read call as possibly returning nil; only a call
+# with a length can. The trailing `...` puts these overloads ahead of
+# core's when Solargraph matches a call.
+# https://github.com/ruby/rbs/pull/3431
+class IO
+  def self.read: (path name, ?nil length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+               | %a{implicitly-returns-nil} (path name, int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+               | ...
+end

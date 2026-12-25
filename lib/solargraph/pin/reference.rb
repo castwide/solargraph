@@ -29,9 +29,9 @@ module Solargraph
       # complex types like Hash{String => Integer} and has both key
       # types and subtypes.
       #
-      # @param name [String] rooted name of the referenced type
       # @param generic_values [Array<String>]
       # @param [Hash{Symbol => Object}] splat
+      # @option splat [String] :name rooted name of the referenced type
       def initialize generic_values: [], **splat
         super(**splat)
         @generic_values = generic_values
@@ -49,10 +49,10 @@ module Solargraph
         )
       end
 
-      # @sg-ignore Need to add nil check here
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1393
       # @return [Array<String>]
       def reference_gates
-        # @sg-ignore Need to add nil check here
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1393
         closure.gates
       end
     end

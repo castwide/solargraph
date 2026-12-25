@@ -28,8 +28,10 @@ module Solargraph
             docs = pins
                    .reject { |pin| pin.documentation.empty? && pin.return_type.undefined? }
             result = original
+                     # @sg-ignore Array#first/#last relies on non-empty invariant
                      .merge(pins.first.resolve_completion_item)
                      .merge(documentation: markup_content(join_docs(docs)))
+            # @sg-ignore Array#first/#last relies on non-empty invariant
             result[:detail] = pins.first.detail
             IMMUTABLE_FIELDS.each { |field| result[field] = original[field] }
             result

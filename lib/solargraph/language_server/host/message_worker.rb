@@ -66,7 +66,7 @@ module Solargraph
             @resource.wait(@mutex) if messages.empty?
             next_message
           end
-          # @sg-ignore Need to add nil check here
+          # @sg-ignore https://github.com/apiology/solargraph/pull/44
           handler = @host.receive(message)
           handler&.send_response
         end

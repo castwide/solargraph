@@ -9,7 +9,7 @@ module Solargraph
       class FlawedBuilder < ::Parser::Builders::Default
         # @param token [::Parser::AST::Node]
         # @return [String]
-        # @sg-ignore
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1494
         def string_value token
           value(token)
         end

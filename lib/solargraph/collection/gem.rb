@@ -23,6 +23,7 @@ module Solargraph
         File.join CacheDir.gem_dir, *plugin_directories, "#{metagem.cache_name}.ser"
       end
 
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1364
       def load
         return super if metagem.cacheable? && plugins_cacheable?
         @@path_source_cache[metagem.full_path] ||= pins
@@ -36,6 +37,8 @@ module Solargraph
         plugins_cacheable? && metagem.cacheable?
       end
 
+      # @param metagem [Metagem]
+      # @param plugins [Array<String>]
       def self.cached? metagem, plugins = []
         coll = new(metagem, plugins)
         coll.cacheable? && File.exist?(coll.cache_file)
@@ -43,6 +46,7 @@ module Solargraph
 
       private
 
+      # @return [Array<Metagem>]
       def plugin_metagems
         @plugin_metagems ||= plugins.map do |plugin|
           gem = ::Gem::Specification.find_by_name(plugin)
@@ -53,6 +57,7 @@ module Solargraph
         end.compact
       end
 
+      # @return [Array<String>]
       def plugin_directories
         plugin_metagems.select(&:cacheable?).map(&:cache_name)
       end
@@ -61,6 +66,7 @@ module Solargraph
         plugin_metagems.all?(&:cacheable?)
       end
 
+      # @return [Array<Pin::Base>]
       def with_yard
         code_objects = Yardoc.load!(metagem)
         yard_pins = YardMap::Mapper.new(code_objects, metagem).map
@@ -68,6 +74,7 @@ module Solargraph
         RbsMap::Helpers.combine(yard_pins, rbs_pins)
       end
 
+      # @return [Array<Pin::Base>]
       def without_yard
         files = metagem.require_paths.flat_map { |path| Dir.glob(File.join(metagem.full_path, path, '**', '*.rb')) }
         source_maps = files.map { |file| Solargraph::SourceMap.load(file) }
