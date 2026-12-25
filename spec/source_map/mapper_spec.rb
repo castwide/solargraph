@@ -1569,6 +1569,19 @@ describe Solargraph::SourceMap::Mapper do
     expect(paths).to include('Bar#barbaz')
   end
 
+  it 'encloses singleton methods in class_eval receivers' do
+    map = Solargraph::SourceMap.load_string(%(
+      class Foo
+      end
+
+      Foo.class_eval do
+        def self.foobaz; end
+      end
+    ))
+    expect(map.first_pin('Foo.foobaz')).to be_a(Solargraph::Pin::Method)
+    expect(map.first_pin('.foobaz')).to be_nil
+  end
+
   it 'sends local variables to remote class_eval receivers' do
     map = Solargraph::SourceMap.load_string(%(
       class Bar; end
