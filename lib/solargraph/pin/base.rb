@@ -179,12 +179,15 @@ module Solargraph
       # @param scope [Pin::Closure, nil]
       # @param namespace [Pin::Closure, nil]
       # @return [Pin::Namespace, nil] namespace, if scope is a singleton class
-      #   or block directly inside it
+      #   or block directly inside it, or a block that binds it
       def namespace_enclosing scope, namespace
         return unless namespace.is_a?(Pin::Namespace)
         return unless scope.is_a?(Pin::Singleton) || scope.is_a?(Pin::Block)
 
-        namespace if scope&.closure&.path == namespace.path
+        return namespace if scope&.closure&.path == namespace.path
+
+        # A block such as `Foo.class_eval do` can sit outside the namespace it binds
+        namespace if scope.is_a?(Pin::Block) && scope.binder.namespace == namespace.path
       end
 
       # @param other [self]

@@ -108,5 +108,19 @@ describe Solargraph::Pin::Base, '#combine_with' do
         expect(code_pin.combine_with(rbs_pin).closure).to be(rbs_pin.closure)
       end
     end
+
+    it 'keeps the namespace closure for a method in a top-level class_eval block' do
+      code_pin = Solargraph::SourceMap.load_string(%(
+        class Foo; end
+        Foo.class_eval do
+          def quux; end
+        end
+      ), 'foo.rb').pins.find { |pin| pin.path == 'Foo#quux' }
+      rbs_pin = rbs_method_pin('Foo', 'quux', :instance)
+      with_env_var('SOLARGRAPH_ASSERTS', 'on') do
+        expect(rbs_pin.combine_with(code_pin).closure).to be(rbs_pin.closure)
+        expect(code_pin.combine_with(rbs_pin).closure).to be(rbs_pin.closure)
+      end
+    end
   end
 end
