@@ -69,7 +69,7 @@ module Solargraph
       #
       # @todo 3: Missed nil violation
       #
-      # pending code fixes (384):
+      # pending code fixes (383):
       #
       # @todo 141: Need to add nil check here
       # @todo 33: pin.closure relies on closure always resolved
@@ -123,7 +123,6 @@ module Solargraph
       # @todo 1: Unresolved call to find on Set<Solargraph::Pin::Method>, nil
       # @todo 1: Unresolved call to docstring= on YARD::CodeObjects::Base, nil
       # @todo 1: Unresolved call to << on Array<Solargraph::Pin::Signature>, nil
-      # @todo 1: Solargraph::Parser::ParserGem::FlawedBuilder#string_value return type could not be inferred
       # @todo 1: Solargraph.with_clean_env return type could not be inferred
       # @todo 1: Declared return type ::String does not match inferred type ::String, nil for Solargraph::Source::Cursor#start_of_word
       # @todo 1: Declared return type ::Array<::Solargraph::ComplexType::UniqueType> does not match inferred type ::Array<::Proc> for Solargraph::ComplexType#map
