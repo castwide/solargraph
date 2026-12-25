@@ -61,17 +61,13 @@ class TypeSpecConjunction < Solargraph::Type
     conjuncts.any?(&:nullable?)
   end
 
-  def any_generic?
-    conjuncts.any?(&:any_generic?)
-  end
-
-  def all_generic?
-    conjuncts.all?(&:any_generic?)
+  def generic?
+    conjuncts.any?(&:generic?)
   end
 end
 
 # Every method Type stubs, minus the ones RSpec already exercises via
-# a predicate matcher (any_generic?/all_generic?/rooted?/resolved?/
+# a predicate matcher (generic?/rooted?/resolved?/
 # expanded?/nullable? are covered per-kind by their own describe blocks
 # elsewhere in this directory) - this just proves each kind answers the
 # full protocol at all, which is what lets a caller hold "some Type"
@@ -106,8 +102,7 @@ shared_examples 'a Type' do
     expect(subject.resolved?).to be(true).or be(false)
     expect(subject.expanded?).to be(true).or be(false)
     expect(subject.nullable?).to be(true).or be(false)
-    expect(subject.any_generic?).to be(true).or be(false)
-    expect(subject.all_generic?).to be(true).or be(false)
+    expect(subject.generic?).to be(true).or be(false)
   end
 end
 

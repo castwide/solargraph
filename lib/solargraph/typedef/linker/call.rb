@@ -203,7 +203,7 @@ module Solargraph
 
         def compatible_arg? parameter, argument
           return true if parameter.typedef_typeset.to_complex_type.undefined? ||
-                         parameter.typedef_typeset.any_generic?
+                         parameter.typedef_typeset.generic?
           # @todo Conformance needs to work for typesets
           atype = argument&.to_complex_type || ComplexType::UNDEFINED
           atype.conforms_to?(api_map, parameter.typedef_typeset.to_complex_type, :method_call, %i[allow_empty_params allow_undefined])
@@ -214,8 +214,8 @@ module Solargraph
         #
         def expand_generic_parameters_from_arguments pin
           return pin unless pin.is_a?(Pin::Callable)
-          # return pin unless pin.typedef_typeset.any_generic?
-          return pin unless pin.parameters.map(&:typedef_typeset).any?(&:any_generic?)
+          # return pin unless pin.typedef_typeset.generic?
+          return pin unless pin.parameters.map(&:typedef_typeset).any?(&:generic?)
 
           named_values = {}
           pin.parameters.map.with_index do |param, idx|
@@ -247,7 +247,7 @@ module Solargraph
           return pin if pin.block.nil?
 
           typeset = pin.typedef_typeset
-          return pin unless typeset.any_generic?
+          return pin unless typeset.generic?
 
           names = (generic_names(pin.block.typedef_typeset) & generic_names(typeset)).uniq
           return pin if names.empty?
@@ -285,7 +285,7 @@ module Solargraph
           when Typedef::Concrete
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
-            node.any_generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
+            node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
           else
             []
           end

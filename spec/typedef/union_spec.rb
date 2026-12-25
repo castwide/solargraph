@@ -50,30 +50,6 @@ describe Solargraph::Typedef::Union do
     end
   end
 
-  describe '#any_generic?' do
-    it 'is true if any branch is generic' do
-      typeset = Solargraph::ComplexType.parse('Array<generic<T>>, String').to_typedef_typeset
-      expect(typeset).to be_any_generic
-    end
-
-    it 'is false if no branch is generic' do
-      typeset = Solargraph::ComplexType.parse('Array<String>, String').to_typedef_typeset
-      expect(typeset).not_to be_any_generic
-    end
-  end
-
-  describe '#all_generic?' do
-    it 'is true only if every branch is generic' do
-      all_generic = Solargraph::ComplexType.parse('generic<T>, generic<U>').to_typedef_typeset
-      expect(all_generic).to be_all_generic
-    end
-
-    it 'is false if only some branches are generic' do
-      mixed = Solargraph::ComplexType.parse('Array<generic<T>>, String').to_typedef_typeset
-      expect(mixed).not_to be_all_generic
-    end
-  end
-
   describe '#rooted?' do
     it 'is true only if every branch is rooted' do
       type1 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef::Path.new('String', rooted: true))

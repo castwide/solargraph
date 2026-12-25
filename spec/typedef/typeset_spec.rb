@@ -21,11 +21,6 @@ describe Solargraph::Typedef::Typeset do
       expect(conjunction).to be_expanded
     end
 
-    it 'inherits the generics-completeness predicates' do
-      expect(conjunction).not_to be_any_generic
-      expect(conjunction).not_to be_all_generic
-    end
-
     it 'inherits flat_types' do
       expect(conjunction.flat_types).to eq([string_type, array_type])
     end

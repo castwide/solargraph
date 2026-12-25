@@ -47,11 +47,6 @@ module Solargraph
         name.start_with?('generic<')
       end
 
-      # Concrete#any_generic? recurses into base/params, which may be a Token.
-      # Token is a leaf with no sub-elements to distinguish any from all,
-      # so this is just #generic? under the name Concrete's recursion expects.
-      alias any_generic? generic?
-
       def extract_generics token
         return unless generic?
         { name => token }

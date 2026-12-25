@@ -22,7 +22,7 @@ module Solargraph
       # @param type [Type, nil]
       # @return [Hash]
       def extract_generics type
-        return {} unless any_generic? && type.is_a?(Concrete)
+        return {} unless generic? && type.is_a?(Concrete)
 
         extracted = base.extract_generics(type.base) || {}
         params.map.with_index { |par, idx| extracted.merge!(par.extract_generics(type.params[idx])) }
@@ -59,17 +59,8 @@ module Solargraph
         base.expanded? && params.all?(&:expanded?)
       end
 
-      # @return [Boolean] true if base or any param contains a generic
-      #   placeholder anywhere in its own structure
-      def any_generic?
-        all.any?(&:any_generic?)
-      end
-
-      # A Concrete is a single member from the any/all-of-immediate-members
-      # question (see Type), so the two coincide for it.
-      # @return [Boolean]
-      def all_generic?
-        any_generic?
+      def generic?
+        all.any?(&:generic?)
       end
 
       def nullable?

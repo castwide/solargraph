@@ -4,7 +4,7 @@ describe Solargraph::Type do
   # The Typedef protocol, which ComplexType and UniqueType are not
   # expected to take on since the Typedef classes replace them.
   typedef_protocol = %i[
-    all_generic? expanded? extract_generics flat_types resolve_rooted resolved?
+    expanded? extract_generics flat_types resolve_rooted resolved?
     to_complex_type to_s_for_complex_type
   ].freeze
 
@@ -54,7 +54,7 @@ describe Solargraph::Type do
   let(:fallback_owners) { [described_class, Object, Kernel, BasicObject] }
 
   it 'declares methods' do
-    expect(contract).to include(:any_generic?, :all_generic?, :nil_type?)
+    expect(contract).to include(:generic?, :nil_type?)
   end
 
   it 'is implemented by every type class' do

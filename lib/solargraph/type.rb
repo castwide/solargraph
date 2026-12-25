@@ -19,8 +19,7 @@ module Solargraph
   #
   # Typedef::Path and Typedef::Token sit outside this hierarchy - they're
   # the leaf tokens a Typedef::Concrete's base/params are built from, with
-  # their own narrower protocol - but they implement #any_generic? for the
-  # same reason: Type's own methods recurse into whatever base/params hold.
+  # their own narrower protocol.
   #
   # @abstract Every method below is a stub with no implementation; calling
   #   one directly on Type raises NoMethodError. Subclasses (and only
@@ -34,19 +33,6 @@ module Solargraph
   #   - `nullable?` is true if any element could be the nil type - a
   #     union that merely allows nil is exactly what callers need to
   #     know, and "all elements are nil" isn't a useful question.
-  #   - `any_generic?`/`all_generic?` ask whether any/all of the
-  #     receiver's own immediate members contain a generic placeholder
-  #     anywhere in their own structure. For a Typeset the members are
-  #     its own `types` branches (union members for a Union, and,
-  #     eventually, conjuncts for an Intersection); for a Concrete they're
-  #     `base` and `params`, but that's an internal detail already folded
-  #     into a single fact, so a Concrete is one member from this
-  #     question's point of view and its `any_generic?`/`all_generic?`
-  #     coincide.
-  #     This is a breadth check over immediate members, not a depth
-  #     check over nested structure - don't read it the way
-  #     ComplexType::UniqueType#all_rooted? reads "all_", which is a
-  #     depth check on a different system.
   # rubocop:disable Lint/EmptyClass
   # Documentation-only on purpose: every method below is an abstract
   # stub, not a shared implementation - see the class comment above.
@@ -93,10 +79,7 @@ module Solargraph
     # @!method nullable?
     #   @return [Boolean]
 
-    # @!method any_generic?
-    #   @return [Boolean]
-
-    # @!method all_generic?
+    # @!method generic?
     #   @return [Boolean]
 
     # @!method undefined?

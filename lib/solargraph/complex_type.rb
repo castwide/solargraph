@@ -298,13 +298,6 @@ module Solargraph
       any?(&:generic?)
     end
 
-    # Whether any member mentions a generic type parameter anywhere.
-    #
-    # @return [Boolean]
-    def any_generic?
-      @items.any?(&:any_generic?)
-    end
-
     # @return [self]
     def simplify_literals
       ComplexType.new(map(&:simplify_literals))

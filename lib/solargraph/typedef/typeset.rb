@@ -8,7 +8,7 @@ module Solargraph
     # these describe the value simultaneously" - not yet implemented).
     #
     # Well-formedness of each element (rootedness, resolution, expansion),
-    # completeness-of-information (any_generic?/all_generic?), and the
+    # completeness-of-information (generic?), and the
     # structural recursions that walk `types` to build a same-kind result
     # (expand, resolve_rooted, extract_generics, flat_types) all work the
     # same way regardless of how the branches combine, so they live here.
@@ -55,7 +55,7 @@ module Solargraph
       # @param typeset [Typeset, nil]
       # @return [Hash]
       def extract_generics typeset
-        return {} unless any_generic? && typeset.instance_of?(self.class)
+        return {} unless generic? && typeset.instance_of?(self.class)
         extracted = {}
         types.each.with_index { |type, idx| extracted.merge! type.extract_generics(typeset.types[idx]) }
         extracted
@@ -67,16 +67,8 @@ module Solargraph
         self.class.new(types.map { |type| type.resolve_rooted(api_map, gates) })
       end
 
-      # @return [Boolean] true if any member contains a generic
-      #   placeholder anywhere in its own structure
-      def any_generic?
-        types.any?(&:any_generic?)
-      end
-
-      # @return [Boolean] true if every member contains a generic
-      #   placeholder anywhere in its own structure
-      def all_generic?
-        types.all?(&:any_generic?)
+      def generic?
+        types.any?(&:generic?)
       end
 
       def rooted?
