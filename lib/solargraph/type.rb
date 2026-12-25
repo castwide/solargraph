@@ -105,51 +105,6 @@ module Solargraph
     # @!method defined?
     #   @return [Boolean]
 
-    # @!method reachable_methods(api_map)
-    #   Every method a value of this type responds to, of any visibility.
-    #   @param api_map [ApiMap]
-    #   @return [Array<Pin::Method>]
-
-    # @!method reachable_method_stack(api_map, method_name)
-    #   Every definition of +method_name+ reachable on a value of this
-    #   type, of any visibility, highest precedence first.
-    #   @param api_map [ApiMap]
-    #   @param method_name [String]
-    #   @return [Array<Pin::Method>]
-
-    # @!method call_type(word, api_map, &result)
-    #   The type a call to +word+ on a value of this type evaluates to.
-    #   Yields each receiver the call can dispatch to with its
-    #   definitions of +word+; the block gives what the call returns on
-    #   that receiver, and this type combines the results.
-    #   @param word [String]
-    #   @param api_map [ApiMap]
-    #   @yieldparam receiver [Type] what +self+ binds to in +pins+
-    #   @yieldparam pins [Array<Pin::Method>]
-    #   @yieldreturn [Type]
-    #   @return [Type]
-
-    # @!method qualify_parts(&block)
-    #   Rebuilds this type with each named part replaced by what the block
-    #   returns for it; nil from the block for any part makes the whole
-    #   type unresolvable.
-    #   @yieldparam named_type [Type]
-    #   @yieldreturn [Type, nil]
-    #   @return [Type, nil]
-
-    # @!method combine_via(other, &block)
-    #   Pairs this type up with +other+ member by member, yields each pair,
-    #   and reassembles the results.
-    #   @param other [Type]
-    #   @yieldparam mine [Type]
-    #   @yieldparam theirs [Type]
-    #   @yieldreturn [Type]
-    #   @return [Type]
-
-    # @!method order_nil_last
-    #   This type with any nil members moved to the end, by convention.
-    #   @return [Type]
-
     # @!method ==(other)
     #   @param other [Object]
     #   @return [Boolean]

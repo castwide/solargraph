@@ -50,26 +50,26 @@ module Solargraph
       source_map.source
     end
 
-    # @param inferred [Type]
-    # @param expected [Type]
+    # @param inferred [ComplexType, ComplexType::UniqueType]
+    # @param expected [ComplexType, ComplexType::UniqueType]
     def return_type_conforms_to? inferred, expected
       conforms_to?(inferred, expected, :return_type)
     end
 
-    # @param inferred [Type]
-    # @param expected [Type]
+    # @param inferred [ComplexType, ComplexType::UniqueType]
+    # @param expected [ComplexType, ComplexType::UniqueType]
     def arg_conforms_to? inferred, expected
       conforms_to?(inferred, expected, :method_call)
     end
 
-    # @param inferred [Type]
-    # @param expected [Type]
+    # @param inferred [ComplexType, ComplexType::UniqueType]
+    # @param expected [ComplexType, ComplexType::UniqueType]
     def assignment_conforms_to? inferred, expected
       conforms_to?(inferred, expected, :assignment)
     end
 
-    # @param inferred [Type]
-    # @param expected [Type]
+    # @param inferred [ComplexType, ComplexType::UniqueType]
+    # @param expected [ComplexType, ComplexType::UniqueType]
     # @param scenario [Symbol]
     def conforms_to? inferred, expected, scenario
       rules_arr = []
@@ -260,6 +260,7 @@ module Solargraph
         # @sg-ignore Need to add nil check here
         if pin.return_type.defined?
           declared = pin.typify(api_map)
+          next if declared.duck_type?
           if declared.defined? && pin.assignment
             if rules.validate_tags?
               inferred = pin.probe(api_map)
@@ -359,9 +360,9 @@ module Solargraph
             base = base.base
           end
           all_closest = all_found.map { |pin| pin.typify(api_map) }
-          closest = ComplexType.new(all_closest)
+          closest = ComplexType.new(all_closest.flat_map(&:items).uniq)
           # @todo remove the internal_or_core? check at a higher-than-strict level
-          if (!found || found.is_a?(Pin::BaseVariable) || (closest.defined? && internal_or_core?(found))) && !(closest.any_generic? || ignored_pins.include?(found))
+          if (!found || found.is_a?(Pin::BaseVariable) || (closest.defined? && internal_or_core?(found))) && !(closest.generic? || ignored_pins.include?(found))
             # An empty union is defined but names no receiver to report.
             if closest.defined? && all_closest.any?
               result.push Problem.new(location, "Unresolved call to #{missing.links.last.word} on #{closest}")
@@ -536,7 +537,7 @@ module Solargraph
         if data.nil?
           # @todo Some level (strong, I guess) should require the param here
         else
-          # @type [Type]
+          # @type [ComplexType, ComplexType::UniqueType]
           ptype = data[:qualified]
           ptype = ptype.self_to_type(pin.context)
           unless ptype.undefined?
@@ -717,7 +718,7 @@ module Solargraph
           base = base.base
         end
         all_closest = all_found.map { |pin| pin.typify(api_map) }
-        closest = ComplexType.new(all_closest)
+        closest = ComplexType.new(all_closest.flat_map(&:items).uniq)
         return false if !found || closest.defined? || internal?(found)
       end
       true

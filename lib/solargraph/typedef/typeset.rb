@@ -95,18 +95,6 @@ module Solargraph
         types.flat_map(&:flat_types)
       end
 
-      # Rebuilds this typeset with each named type replaced by what the
-      # block returns for it. A block returning nil makes the whole type
-      # unresolvable, since a typeset with a missing member is not one.
-      #
-      # @yieldparam named_type [Concrete]
-      # @yieldreturn [Concrete, nil]
-      # @return [Typeset, nil]
-      def qualify_parts &block
-        parts = types.map { |type| type.qualify_parts(&block) }
-        self.class.new(parts) unless parts.any?(&:nil?)
-      end
-
       # True if this typeset contains both of the literal types, +true+ and
       # +false+. RBS defines +bool+ as +true | false+, which Solargraph
       # represents as +Boolean+.
@@ -125,16 +113,6 @@ module Solargraph
         return false unless type.respond_to?(:params)
 
         type.params.empty? && %w[true false].include?(type.to_s)
-      end
-
-      # The methods that might be reachable on a value of this typeset,
-      # pooled from its members: a union's value is one of them, and an
-      # intersection's value is all of them at once.
-      #
-      # @param api_map [ApiMap]
-      # @return [Array<Pin::Method>]
-      def reachable_methods api_map
-        types.flat_map { |type| type.reachable_methods(api_map) }.uniq
       end
 
       def undefined?

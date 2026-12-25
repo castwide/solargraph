@@ -72,7 +72,7 @@ module Solargraph
         Typedef::Path.new(path.to_s, rooted: return_type.rooted?)
       end
 
-      # @return [Type]
+      # @return [Typedef::Typeset]
       def typedef_typeset
         return_type.to_typedef_typeset
       end
@@ -222,7 +222,7 @@ module Solargraph
       end
 
       # @param other [self]
-      # @return [Type]
+      # @return [ComplexType]
       def combine_return_type other
         if return_type.undefined?
           other.return_type
@@ -437,7 +437,7 @@ module Solargraph
       end
 
       # @param generics_to_resolve [Enumerable<String>]
-      # @param return_type_context [Type, nil]
+      # @param return_type_context [ComplexType, ComplexType::UniqueType, nil]
       # @param resolved_generic_values [Hash{String => ComplexType}]
       # @return [self]
       def resolve_generics_from_context generics_to_resolve, return_type_context = nil, resolved_generic_values: {}
@@ -600,7 +600,7 @@ module Solargraph
       # provided ApiMap.
       #
       # @param api_map [ApiMap]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def typify api_map
         return_type.qualify(api_map, *(closure&.gates || ['']))
       end
@@ -617,14 +617,14 @@ module Solargraph
       # Infer the pin's return type via static code analysis.
       #
       # @param api_map [ApiMap]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def probe api_map
         typify api_map
       end
 
       # @deprecated Use #typify and/or #probe instead
       # @param api_map [ApiMap]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def infer api_map
         Solargraph.assert_or_log(:pin_infer,
                                  'WARNING: Pin #infer methods are deprecated. Use #typify or #probe instead.')
@@ -658,7 +658,7 @@ module Solargraph
       # the return type and the #proxied? setting, the proxy should be a clone
       # of the original.
       #
-      # @param return_type [Type, nil]
+      # @param return_type [ComplexType, ComplexType::UniqueType, nil]
       # @return [self]
       def proxy return_type
         result = dup
@@ -787,7 +787,7 @@ module Solargraph
       # @return [Boolean]
       attr_writer :proxied
 
-      # @return [Type, nil]
+      # @return [ComplexType, ComplexType::UniqueType, nil]
       attr_writer :return_type
 
       attr_writer :docstring, :directives

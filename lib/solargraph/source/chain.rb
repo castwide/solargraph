@@ -164,7 +164,7 @@ module Solargraph
       # @param api_map [ApiMap]
       # @param name_pin [Pin::Base]
       # @param locals [::Array<Pin::LocalVariable>]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def infer_uncached api_map, name_pin, locals
         pins = define(api_map, name_pin, locals)
         if pins.empty?
@@ -265,9 +265,9 @@ module Solargraph
       # @param name_pin [Pin::Base]
       # @param api_map [ApiMap]
       # @param locals [::Enumerable<Pin::LocalVariable>]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def infer_from_definitions pins, name_pin, api_map, locals
-        # @type [::Array<Type>]
+        # @type [::Array<ComplexType, ComplexType::UniqueType>]
         types = []
         unresolved_pins = []
         # @todo this param tag shouldn't be needed to probe the type
@@ -281,7 +281,7 @@ module Solargraph
           type = pin.typify(api_map)
           @@inference_stack.pop
           if type.defined?
-            if type.any_generic?
+            if type.generic?
               # @todo even at strong, no typechecking complaint
               #   happens when a [Pin::Base,nil] is passed into a method
               #   that accepts only [Pin::Namespace] as an argument
@@ -314,7 +314,10 @@ module Solargraph
                  ComplexType::UNDEFINED
                elsif types.length > 1
                  # Move nil to the end by convention
-                 ComplexType.new(types).order_nil_last
+
+                 # @param a [ComplexType::UniqueType]
+                 sorted = types.flat_map(&:items).sort { |a, _| a.tag == 'nil' ? 1 : 0 }
+                 ComplexType.new(sorted.uniq)
                else
                  ComplexType.new(types)
                end
@@ -325,13 +328,13 @@ module Solargraph
         type.self_to_type(name_pin.context)
       end
 
-      # @param type [Type]
+      # @param type [ComplexType, ComplexType::UniqueType]
       # @param api_map [ApiMap]
-      # @return [Type]
+      # @return [ComplexType, ComplexType::UniqueType]
       def maybe_nil type, api_map
         return type if type.undefined? || type.void? || type.nullable?
         return type unless nullable?(api_map)
-        ComplexType.new([type, ComplexType::NIL])
+        ComplexType.new(type.items + [ComplexType::NIL])
       end
 
       protected

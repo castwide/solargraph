@@ -92,79 +92,6 @@ module Solargraph
         [self]
       end
 
-      # A lone type has one member, so there is one pair to make.
-      #
-      # @param other [Type]
-      # @yieldparam mine [self]
-      # @yieldparam theirs [Type]
-      # @yieldreturn [Type]
-      # @return [Type]
-      def combine_via other
-        yield self, other
-      end
-
-      # A lone type has no members to reorder.
-      #
-      # @return [self]
-      def order_nil_last
-        self
-      end
-
-      # A concrete type is its own only part, so the block decides it
-      # directly.
-      #
-      # @yieldparam named_type [Concrete]
-      # @yieldreturn [Concrete, nil]
-      # @return [Concrete, nil]
-      def qualify_parts
-        yield self
-      end
-
-      # Every definition of +method_name+ on this type, of any visibility,
-      # highest precedence first; empty when the method does not resolve.
-      #
-      # @param api_map [ApiMap]
-      # @param method_name [String]
-      # @return [Array<Pin::Method>]
-      def reachable_method_stack api_map, method_name
-        receiver = class_object_of || self
-        api_map.get_method_stack(receiver.base.to_s, method_name,
-                                 scope: receiver.equal?(self) ? :instance : :class)
-      end
-
-      # Yields this type and its definitions of +word+, and returns what
-      # the block gives; undefined, without yielding, when this type does
-      # not resolve +word+.
-      #
-      # @param word [String]
-      # @param api_map [ApiMap]
-      # @yieldparam receiver [Concrete]
-      # @yieldparam pins [Array<Pin::Base>]
-      # @yieldreturn [Type]
-      # @return [Type]
-      def call_type word, api_map
-        # A call dispatches to the highest-precedence definition only
-        pin = Pin::Method.with_overloaded_signatures(reachable_method_stack(api_map, word))
-        return Union::UNDEFINED if pin.nil?
-
-        yield self, [pin]
-      end
-
-      # Every method reachable on a value of this type, of any visibility:
-      # the class methods of Foo for Class[Foo], otherwise the instance
-      # methods of this type.
-      #
-      # @param api_map [ApiMap]
-      # @return [Array<Pin::Method>]
-      def reachable_methods api_map
-        return [] if undefined? || to_s == 'void'
-
-        receiver = class_object_of || self
-        api_map.get_methods(receiver.base.to_s,
-                            scope: receiver.equal?(self) ? :instance : :class,
-                            visibility: %i[public protected private])
-      end
-
       def to_s
         "#{base}#{params_to_s}"
       end
@@ -197,22 +124,6 @@ module Solargraph
       UNDEFINED = Concrete.new(Typedef.tokenize('undefined'))
 
       private
-
-      # The type this one is the class object of: Foo for Class[Foo] or
-      # Module[Foo]. A bare Class, or one over several types, names no one
-      # type.
-      #
-      # @return [Concrete, nil]
-      def class_object_of
-        return nil unless class? && params.length == 1
-
-        param = params.first
-        return Concrete.new(param) if param.is_a?(Path)
-        return nil unless param.is_a?(Type)
-
-        members = param.flat_types
-        members.first if members.length == 1
-      end
 
       # @return [String]
       def params_to_s

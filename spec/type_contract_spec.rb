@@ -54,8 +54,7 @@ describe Solargraph::Type do
   let(:fallback_owners) { [described_class, Object, Kernel, BasicObject] }
 
   it 'declares methods' do
-    expect(contract).to include(:reachable_methods, :reachable_method_stack, :call_type, :qualify_parts,
-                                :order_nil_last, :any_generic?)
+    expect(contract).to include(:any_generic?, :all_generic?, :nil_type?)
   end
 
   it 'is implemented by every type class' do
