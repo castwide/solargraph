@@ -2,16 +2,17 @@
 
 module Solargraph
   module Typedef
-    class Typeset
+    class Typeset < Type
       attr_reader :types
 
-      # @param types [Array<Typeset, Type>]
+      # @param types [Array<Typeset, Concrete>]
       def initialize types
+        super()
         # @todo Slightly naive reduction of nested typesets to types
         @types = types.flat_map do |type_or_set|
           if type_or_set.is_a?(Typeset)
             type_or_set.types
-          elsif type_or_set.is_a?(Type) && type_or_set.base.is_a?(Typeset) && type_or_set.params.empty?
+          elsif type_or_set.is_a?(Concrete) && type_or_set.base.is_a?(Typeset) && type_or_set.params.empty?
             type_or_set.base.types
           else
             type_or_set
@@ -45,6 +46,14 @@ module Solargraph
         types.all?(&:rooted?)
       end
 
+      def resolved?
+        types.all?(&:resolved?)
+      end
+
+      def expanded?
+        types.all?(&:expanded?)
+      end
+
       # @return [ComplexType]
       def to_complex_type
         ComplexType.new(types.map(&:to_complex_type))
@@ -70,7 +79,7 @@ module Solargraph
 
       # True if the type is one of the literal types, +true+ or +false+.
       #
-      # @param type [Type, Path, Token]
+      # @param type [Concrete, Path, Token]
       # @return [Boolean]
       def boolean_literal? type
         return false unless type.respond_to?(:params)
@@ -106,7 +115,7 @@ module Solargraph
     end
 
     # The type used to reduce literal +true+ and +false+ types.
-    Typeset::BOOLEAN = Type.new('Boolean')
-    Typeset::UNDEFINED = Typeset.new([Type::UNDEFINED])
+    Typeset::BOOLEAN = Concrete.new('Boolean')
+    Typeset::UNDEFINED = Typeset.new([Concrete::UNDEFINED])
   end
 end

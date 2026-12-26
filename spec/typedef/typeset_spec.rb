@@ -3,16 +3,16 @@
 describe Solargraph::Typedef::Typeset do
   describe '.new' do
     it 'accepts multiple types' do
-      type1 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('Array'))
-      type2 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('String'))
+      type1 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Array'))
+      type2 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('String'))
       typeset = described_class.new([type1, type2])
       expect(typeset.to_s).to eq('Array | String')
     end
 
     it 'reduces to unique types' do
-      type1 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('Array'))
-      type2 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('String'))
-      type3 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('Array'))
+      type1 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Array'))
+      type2 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('String'))
+      type3 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Array'))
       typeset = described_class.new([type1, type2, type3])
       expect(typeset.to_s).to eq('Array | String')
     end
@@ -20,8 +20,8 @@ describe Solargraph::Typedef::Typeset do
 
   describe '#to_complex_type' do
     it 'converts to complex types' do
-      type1 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('Array'))
-      type2 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('String'))
+      type1 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Array'))
+      type2 = Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('String'))
       typeset = described_class.new([type1, type2])
       complex_type = typeset.to_complex_type
       expect(complex_type).to be_a(Solargraph::ComplexType)

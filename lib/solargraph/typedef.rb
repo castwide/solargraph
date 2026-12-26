@@ -4,7 +4,7 @@ module Solargraph
   module Typedef
     autoload :Path,         'solargraph/typedef/path'
     autoload :Token,        'solargraph/typedef/token'
-    autoload :Type,         'solargraph/typedef/type'
+    autoload :Concrete,     'solargraph/typedef/concrete'
     autoload :Linker,       'solargraph/typedef/linker'
     autoload :Memoizer,     'solargraph/typedef/memoizer'
     autoload :Dictionary,   'solargraph/typedef/dictionary'
@@ -14,16 +14,16 @@ module Solargraph
     autoload :VariableFlow, 'solargraph/typedef/variable_flow'
 
     # Convert a value to a Path or Token
-    # @param value [String, Path, Token, Type, Array<String, Path, Token, Type>]
-    # @return [Path, Token, Type]
+    # @param value [String, Path, Token, Concrete, Array<String, Path, Token, Concrete>]
+    # @return [Path, Token, Concrete]
     def self.tokenize value
       case value
       when String
         convert value
-      when Path, Token, Type, Typeset
+      when Path, Token, Concrete, Typeset
         value
       when Array
-        Typedef::Type.new(*value)
+        Typedef::Concrete.new(*value)
       else
         raise "Invalid value #{value.inspect}"
       end

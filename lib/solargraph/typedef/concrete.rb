@@ -2,24 +2,28 @@
 
 module Solargraph
   module Typedef
-    class Type
+    class Concrete < Type
       attr_reader :base, :params
 
       # @param base [Path, Token]
       # @param params [Array<Path, Token, Typeset>]
       def initialize base, *params
+        super()
         @base = Typedef.tokenize(base)
         @params = params.map { |par| Typedef.tokenize(par) }
       end
 
+      # @return [Concrete]
       def expand named_values
         new_base = base.expand(named_values)
         new_params = params.map { |par| par.expand(named_values) }
-        Type.new(new_base, *new_params)
+        Concrete.new(new_base, *new_params)
       end
 
+      # @param type [Type, nil]
+      # @return [Hash]
       def extract_generics type
-        return {} unless generic? && type.is_a?(Type)
+        return {} unless generic? && type.is_a?(Concrete)
 
         extracted = base.extract_generics(type.base) || {}
         params.map.with_index { |par, idx| extracted.merge!(par.extract_generics(type.params[idx])) }
@@ -27,18 +31,19 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<Path>]
-      # @return [Type]
+      # @param gates [Array<String>]
+      # @return [Concrete]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)
         new_params = params.map { |par| par.resolve_rooted(api_map, gates) }
-        Type.new(new_base, *new_params)
+        Concrete.new(new_base, *new_params)
       end
 
       def resolved?
         base.resolved? && params.all?(&:resolved?)
       end
 
+      # @return [Symbol]
       def scope
         %w[Class Module].include?(base.to_s) ? :class : :instance
       end
@@ -97,6 +102,7 @@ module Solargraph
         "#{base.to_s_for_complex_type}#{params_to_s_for_complex_type}"
       end
 
+      # @return [Array<Path, Token, Type>]
       def all
         [base] + params
       end
@@ -106,16 +112,18 @@ module Solargraph
         ['[', ']']
       end
 
-      ROOT = Type.new(Path::ROOT)
-      UNDEFINED = Type.new(Typedef.tokenize('undefined'))
+      ROOT = Concrete.new(Path::ROOT)
+      UNDEFINED = Concrete.new(Typedef.tokenize('undefined'))
 
       private
 
+      # @return [String]
       def params_to_s
         return '' if params.empty?
         "#{brackets.first}#{params.join(', ')}#{brackets.last}"
       end
 
+      # @return [String]
       def params_to_s_for_complex_type
         return '' if @params.empty?
         "<#{params.map(&:to_s_for_complex_type).join(', ')}>"
