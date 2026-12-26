@@ -69,7 +69,7 @@ module Solargraph
         end
 
         # @param parent_node [Parser::AST::Node]
-        # @return [Typeset]
+        # @return [Union]
         def return_typeset_from_node parent_node
           return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && pin.node && parent_node.nil?
           return ComplexType::UNDEFINED.to_typedef_typeset if parent_node.nil?

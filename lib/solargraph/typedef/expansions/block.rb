@@ -90,7 +90,7 @@ module Solargraph
         # The type of the expression receiving the block, e.g. the type of
         # +pins+ in +pins.map { ... }+.
         #
-        # @return [Typeset]
+        # @return [Union]
         def receiver_typeset
           @receiver_typeset ||= begin
             receiver_node = receiver_receiver_node

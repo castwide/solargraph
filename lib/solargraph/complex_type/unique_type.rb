@@ -627,6 +627,7 @@ module Solargraph
         self.class.can_root_name?(name_to_check)
       end
 
+      # @return [Typedef::Type, Typedef::Union]
       def to_typedef_typeset
         # @todo Quick and dirty hack
         return Typedef::Type.new(Typedef.tokenize(to_s)) if to_s.start_with?('generic<')
