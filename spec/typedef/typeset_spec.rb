@@ -14,6 +14,16 @@ describe Solargraph::Typedef::Typeset do
   let(:array_type) { Solargraph::Typedef::Concrete.new(Solargraph::Typedef::Path.new('Array', rooted: true)) }
   let(:conjunction) { TypesetSpecConjunction.new([string_type, array_type]) }
 
+  describe '.new' do
+    it 'raises on the abstract base itself' do
+      expect { described_class.new([string_type]) }.to raise_error(NotImplementedError)
+    end
+
+    it 'builds a subclass' do
+      expect(conjunction).to be_a(TypesetSpecConjunction)
+    end
+  end
+
   describe 'a subclass that overrides nothing' do
     it 'inherits the well-formedness predicates' do
       expect(conjunction).to be_rooted

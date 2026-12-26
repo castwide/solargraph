@@ -36,6 +36,8 @@ module Solargraph
 
       # @param types [Array<Type>]
       def initialize types
+        raise NotImplementedError, 'Typedef::Typeset is abstract; build a subclass such as Typedef::Union' if instance_of?(Typeset)
+
         super()
         # @todo Slightly naive reduction of nested same-kind typesets to types
         @members = types.flat_map { |type_or_set| flatten_member(type_or_set) }
