@@ -135,5 +135,22 @@ describe Solargraph::Typedef::Union do
       complex_type = Solargraph::ComplexType.parse('Array<undefined>, Hash<String, undefined>, String, Integer')
       expect(complex_type.to_typedef_typeset.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
     end
+
+    it 'keeps one parameter per type argument of a non-collection generic' do
+      type = Solargraph::ComplexType.parse('Enumerator<Integer, String, nil>').to_typedef_typeset.union_types.first
+      expect(type.params.map(&:to_s)).to eq(%w[Integer String nil])
+    end
+
+    it 'unions the type arguments of a collection into one parameter' do
+      type = Solargraph::ComplexType.parse('Array<String, Integer>').to_typedef_typeset.union_types.first
+      expect(type.params.map(&:to_s)).to eq(['String | Integer'])
+    end
+
+    it 'binds each generic parameter of a non-collection generic' do
+      generic = Solargraph::ComplexType.parse('Enumerator<generic<A>, generic<B>>').to_typedef_typeset
+      actual = Solargraph::ComplexType.parse('Enumerator<true, false>').to_typedef_typeset
+      bindings = generic.extract_generics(actual).transform_values(&:to_s)
+      expect(bindings).to eq({ 'generic<A>' => 'true', 'generic<B>' => 'false' })
+    end
   end
 end

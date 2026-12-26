@@ -199,7 +199,7 @@ describe Solargraph::Typedef::Dictionary do
 
     dictionary = described_class.at(api_map, 'test.rb', [4, 11])
     typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Enumerator[Integer | Array[Integer]]')
+    expect(typeset.to_s).to eq('Enumerator[Integer, Array[Integer]]')
   end
 
   it 'allows calls off of nilable objects by default' do

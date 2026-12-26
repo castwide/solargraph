@@ -637,10 +637,10 @@ module Solargraph
         if all_params.empty?
           Typedef::Type.new(base)
         else
-          params = if name == 'Hash'
-                     all_params.map(&:to_typedef_typeset)
-                   else
+          params = if implicit_union? && name != 'Hash'
                      [Typedef::Union.new([all_params.map(&:to_typedef_typeset)])]
+                   else
+                     all_params.map(&:to_typedef_typeset)
                    end
           Typedef::Union.new([Typedef::Type.new(base, *params)])
         end
