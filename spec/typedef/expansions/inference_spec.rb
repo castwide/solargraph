@@ -16,14 +16,14 @@ describe Solargraph::Typedef::Expansions::Inference do
       end
     )
 
-    type = dictionary_for(code, [4, 11]).infer
-    expect(type.to_s).to eq('Array')
+    typeset = dictionary_for(code, [4, 11]).infer
+    expect(typeset.to_s).to eq('Array')
   end
 
   it 'ignores method pins without nodes' do
     api_map = Solargraph::ApiMap.new
     pin = api_map.get_path_pins('String#upcase').first
-    type = described_class.expand(api_map, pin, pin.closure)
-    expect(type).to be_undefined
+    typeset = described_class.expand(api_map, pin, pin.closure)
+    expect(typeset).to be_undefined
   end
 end

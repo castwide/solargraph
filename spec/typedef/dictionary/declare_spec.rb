@@ -13,20 +13,20 @@ describe Solargraph::Typedef::Dictionary do
     context 'without type declarations' do
       it 'does not infer from variable assignments' do
         code = 'x = Object.new'
-        type = dictionary_for(code, [0, 0]).declare
-        expect(type).to be_undefined
+        typeset = dictionary_for(code, [0, 0]).declare
+        expect(typeset).to be_undefined
       end
 
       it 'does not infer from literals' do
         code = 'x = 1'
-        type = dictionary_for(code, [0, 0]).declare
-        expect(type).to be_undefined
+        typeset = dictionary_for(code, [0, 0]).declare
+        expect(typeset).to be_undefined
       end
 
       it 'expands self from Array#new' do
         code = 'Array.new'
-        type = dictionary_for(code, [0, 6]).declare
-        expect(type.to_s).to eq('Array')
+        typeset = dictionary_for(code, [0, 6]).declare
+        expect(typeset.to_s).to eq('Array')
       end
 
       it 'expands self from new subclass calls without a subclass initialize method' do
@@ -42,8 +42,8 @@ describe Solargraph::Typedef::Dictionary do
           Sub.new
         )
 
-        type = dictionary_for(code, [9, 14]).declare
-        expect(type.to_s).to eq('Sub')
+        typeset = dictionary_for(code, [9, 14]).declare
+        expect(typeset.to_s).to eq('Sub')
       end
 
       it 'expands self from inherited Object#freeze' do
@@ -51,8 +51,8 @@ describe Solargraph::Typedef::Dictionary do
           Array.new.freeze
         )
 
-        type = dictionary_for(code, [1, 20]).declare
-        expect(type.to_s).to eq('Array')
+        typeset = dictionary_for(code, [1, 20]).declare
+        expect(typeset.to_s).to eq('Array')
       end
     end
 
@@ -236,8 +236,8 @@ describe Solargraph::Typedef::Dictionary do
           # @type [Array<String>]
           x = foo
         )
-        type = dictionary_for(code, [2, 10]).declare
-        expect(type.to_s).to eq('Array[String]')
+        typeset = dictionary_for(code, [2, 10]).declare
+        expect(typeset.to_s).to eq('Array[String]')
       end
 
       it 'gets modified types from inherited methods' do
@@ -252,8 +252,8 @@ describe Solargraph::Typedef::Dictionary do
           end
           Subclass.new.foo
         )
-        type = dictionary_for(code, [9, 23]).declare
-        expect(type.to_s).to eq('Integer')
+        typeset = dictionary_for(code, [9, 23]).declare
+        expect(typeset.to_s).to eq('Integer')
       end
 
       it 'gets types from generics' do
@@ -264,8 +264,8 @@ describe Solargraph::Typedef::Dictionary do
           foo.first
         )
 
-        type = dictionary_for(code, [4, 14]).declare
-        expect(type.to_s).to eq('String | nil')
+        typeset = dictionary_for(code, [4, 14]).declare
+        expect(typeset.to_s).to eq('String | nil')
       end
 
       it 'resolves an RBS self return type to the union member that supplied the method' do
@@ -275,8 +275,8 @@ describe Solargraph::Typedef::Dictionary do
           name.to_sym
         )
 
-        type = dictionary_for(code, [3, 15]).declare
-        expect(type.to_s).to eq('Symbol')
+        typeset = dictionary_for(code, [3, 15]).declare
+        expect(typeset.to_s).to eq('Symbol')
       end
 
       it 'resolves a shared self-returning method separately for each union member' do
@@ -286,8 +286,8 @@ describe Solargraph::Typedef::Dictionary do
           name.itself
         )
 
-        type = dictionary_for(code, [3, 15]).declare
-        expect(type.to_s).to eq('String | Symbol')
+        typeset = dictionary_for(code, [3, 15]).declare
+        expect(typeset.to_s).to eq('String | Symbol')
       end
 
       it 'resolves self in a union return type separately for each union member' do
@@ -305,8 +305,8 @@ describe Solargraph::Typedef::Dictionary do
           thing.pick
         )
 
-        type = dictionary_for(code, [11, 17]).declare
-        expect(type.to_s).to eq('String | Alpha | Beta')
+        typeset = dictionary_for(code, [11, 17]).declare
+        expect(typeset.to_s).to eq('String | Alpha | Beta')
       end
 
       it 'resolves a YARD @return [self] to the union member that supplied the method' do
@@ -326,8 +326,8 @@ describe Solargraph::Typedef::Dictionary do
           thing.to_thing
         )
 
-        type = dictionary_for(code, [13, 16]).declare
-        expect(type.to_s).to eq('Symbol | Beta')
+        typeset = dictionary_for(code, [13, 16]).declare
+        expect(typeset.to_s).to eq('Symbol | Beta')
       end
 
       it 'distributes a YARD self nested in a generic across union members' do
@@ -346,8 +346,8 @@ describe Solargraph::Typedef::Dictionary do
           thing.many
         )
 
-        type = dictionary_for(code, [11, 18]).declare
-        expect(type.to_s).to eq('Array[Alpha], Array[Beta]')
+        typeset = dictionary_for(code, [11, 18]).declare
+        expect(typeset.to_s).to eq('Array[Alpha], Array[Beta]')
       end
 
       it 'does not leak one union member into a Class#new call resolved on another' do
@@ -359,9 +359,9 @@ describe Solargraph::Typedef::Dictionary do
           klass.new
         )
 
-        type = dictionary_for(code, [5, 17]).declare
+        typeset = dictionary_for(code, [5, 17]).declare
         # The bare `Class` member cannot know what its #new constructs, and Beta must not leak in from the other.
-        expect(type.to_s).to eq('undefined')
+        expect(typeset.to_s).to eq('undefined')
       end
 
       it 'resolves Class#new the same way regardless of union member order' do
@@ -373,8 +373,8 @@ describe Solargraph::Typedef::Dictionary do
           klass.new
         )
 
-        type = dictionary_for(code, [5, 16]).declare
-        expect(type.to_s).to eq('undefined')
+        typeset = dictionary_for(code, [5, 16]).declare
+        expect(typeset.to_s).to eq('undefined')
       end
 
       it 'resolves tuples' do
@@ -382,8 +382,8 @@ describe Solargraph::Typedef::Dictionary do
           # @type [Array(String, Integer)]
           x = tuple
         )
-        type = dictionary_for(code, [2, 10]).declare
-        expect(type.to_s).to eq('Tuple[String, Integer]')
+        typeset = dictionary_for(code, [2, 10]).declare
+        expect(typeset.to_s).to eq('Tuple[String, Integer]')
       end
     end
   end

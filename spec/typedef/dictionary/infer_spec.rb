@@ -17,8 +17,8 @@ describe Solargraph::Typedef::Dictionary do
         z = []
       )
 
-      type = dictionary_for(code, [2, 8]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [2, 8]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'infers from variable assignments with if conditions' do
@@ -31,8 +31,8 @@ describe Solargraph::Typedef::Dictionary do
         x
       )
 
-      type = dictionary_for(code, [5, 8]).infer
-      expect(type.to_s).to eq('Integer | String')
+      typeset = dictionary_for(code, [5, 8]).infer
+      expect(typeset.to_s).to eq('Integer | String')
     end
 
     it 'infers from variable assignments with case conditions' do
@@ -46,8 +46,8 @@ describe Solargraph::Typedef::Dictionary do
         x
       )
 
-      type = dictionary_for(code, [7, 8]).infer
-      expect(type.to_s).to eq('Integer | String')
+      typeset = dictionary_for(code, [7, 8]).infer
+      expect(typeset.to_s).to eq('Integer | String')
     end
 
     it 'infers from method definitions' do
@@ -62,8 +62,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [1, 8]).infer
-      expect(type.to_s).to eq('Integer | String')
+      typeset = dictionary_for(code, [1, 8]).infer
+      expect(typeset.to_s).to eq('Integer | String')
     end
 
     it 'pulls types from multiple lines of code' do
@@ -72,8 +72,8 @@ describe Solargraph::Typedef::Dictionary do
         'abc'
       )
 
-      type = dictionary_for(code, [2, 13]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [2, 13]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'uses last line of a begin expression as return type' do
@@ -84,8 +84,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [4, 11]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [4, 11]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers booleans from or-nodes passed to !' do
@@ -93,8 +93,8 @@ describe Solargraph::Typedef::Dictionary do
         !([].include?('.') || [].include?('#'))
       )
 
-      type = dictionary_for(code, [1, 9]).infer
-      expect(type.to_s).to eq('Boolean')
+      typeset = dictionary_for(code, [1, 9]).infer
+      expect(typeset.to_s).to eq('Boolean')
     end
 
     it 'infers last type from and-nodes' do
@@ -102,8 +102,8 @@ describe Solargraph::Typedef::Dictionary do
         [] && ''
       )
 
-      type = dictionary_for(code, [1, 16]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [1, 16]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers multiple types from or-nodes' do
@@ -111,8 +111,8 @@ describe Solargraph::Typedef::Dictionary do
         [] || ''
       )
 
-      type = dictionary_for(code, [1, 12]).infer
-      expect(type.to_s).to eq('Array | String')
+      typeset = dictionary_for(code, [1, 12]).infer
+      expect(typeset.to_s).to eq('Array | String')
     end
 
     it 'infers Procs from block-pass nodes' do
@@ -121,8 +121,8 @@ describe Solargraph::Typedef::Dictionary do
         x.map(&:foo)
       )
 
-      type = dictionary_for(code, [2, 14]).infer
-      expect(type.to_s).to eq('Proc')
+      typeset = dictionary_for(code, [2, 14]).infer
+      expect(typeset.to_s).to eq('Proc')
     end
 
     it 'infers Boolean from true' do
@@ -130,8 +130,8 @@ describe Solargraph::Typedef::Dictionary do
         @x = true
       )
 
-      type = dictionary_for(code, [1, 10]).infer
-      expect(type.to_s).to eq('Boolean')
+      typeset = dictionary_for(code, [1, 10]).infer
+      expect(typeset.to_s).to eq('Boolean')
     end
 
     it 'infers the nearest constants first' do
@@ -148,8 +148,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [6, 21]).infer
-      expect(type.to_s).to eq('Class[Outer::String]')
+      typeset = dictionary_for(code, [6, 21]).infer
+      expect(typeset.to_s).to eq('Class[Outer::String]')
     end
 
     it 'infers rooted constants' do
@@ -166,36 +166,36 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [6, 21]).infer
-      expect(type.to_s).to eq('Class[String]')
+      typeset = dictionary_for(code, [6, 21]).infer
+      expect(typeset.to_s).to eq('Class[String]')
     end
 
     it 'infers String from interpolated strings' do
       code = %("#{Object}")
 
-      type = dictionary_for(code, [0, 0]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [0, 0]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers Symbol from symbols' do
       code = ':foo'
 
-      type = dictionary_for(code, [0, 0]).infer
-      expect(type.to_s).to eq('Symbol')
+      typeset = dictionary_for(code, [0, 0]).infer
+      expect(typeset.to_s).to eq('Symbol')
     end
 
     it 'infers Symbol from quoted symbols' do
       code = ':"foo"'
 
-      type = dictionary_for(code, [0, 0]).infer
-      expect(type.to_s).to eq('Symbol')
+      typeset = dictionary_for(code, [0, 0]).infer
+      expect(typeset.to_s).to eq('Symbol')
     end
 
     it 'infers Symbol from interpolated symbols' do
       code = %(:"#{Object}")
 
-      type = dictionary_for(code, [0, 0]).infer
-      expect(type.to_s).to eq('Symbol')
+      typeset = dictionary_for(code, [0, 0]).infer
+      expect(typeset.to_s).to eq('Symbol')
     end
 
     it 'infers namespaces from constant aliases' do
@@ -207,8 +207,8 @@ describe Solargraph::Typedef::Dictionary do
         Alias::Bar.new
       )
 
-      type = dictionary_for(code, [5, 19]).infer
-      expect(type.to_s).to eq('Foo::Bar')
+      typeset = dictionary_for(code, [5, 19]).infer
+      expect(typeset.to_s).to eq('Foo::Bar')
     end
 
     it 'infers instance variables from sequential assignments' do
@@ -220,11 +220,11 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [2, 10]).infer
-      expect(type.to_s).to eq('nil')
+      typeset = dictionary_for(code, [2, 10]).infer
+      expect(typeset.to_s).to eq('nil')
 
-      type = dictionary_for(code, [3, 10]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [3, 10]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'recognizes nil safe navigation without upstream nil' do
@@ -232,8 +232,8 @@ describe Solargraph::Typedef::Dictionary do
         String.new&.strip
       )
 
-      type = dictionary_for(code, [1, 20]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [1, 20]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'recognizes nil safe navigation with upstream nil' do
@@ -243,8 +243,8 @@ describe Solargraph::Typedef::Dictionary do
         foo&.upcase
       )
 
-      type = dictionary_for(code, [2, 13]).infer
-      expect(type.to_s).to eq('String | nil')
+      typeset = dictionary_for(code, [2, 13]).infer
+      expect(typeset.to_s).to eq('String | nil')
     end
 
     it 'infers Class<self> from Object#class' do
@@ -252,8 +252,8 @@ describe Solargraph::Typedef::Dictionary do
         String.new.class
       )
 
-      type = dictionary_for(code, [1, 19]).infer
-      expect(type.to_s).to eq('Class[String]')
+      typeset = dictionary_for(code, [1, 19]).infer
+      expect(typeset.to_s).to eq('Class[String]')
     end
 
     it 'resolves variable and method name collisions' do
@@ -272,8 +272,8 @@ describe Solargraph::Typedef::Dictionary do
         str = obj.stringify
       )
 
-      type = dictionary_for(code, [12, 9]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [12, 9]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers class variables' do
@@ -287,8 +287,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [4, 14]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [4, 14]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'understands &. in chains' do
@@ -304,14 +304,14 @@ describe Solargraph::Typedef::Dictionary do
         c
       )
 
-      type = dictionary_for(code, [4, 17]).infer
-      expect(type.to_s).to eq('String | nil')
+      typeset = dictionary_for(code, [4, 17]).infer
+      expect(typeset.to_s).to eq('String | nil')
 
-      type = dictionary_for(code, [5, 10]).infer
-      expect(type.to_s).to eq('String | nil')
+      typeset = dictionary_for(code, [5, 10]).infer
+      expect(typeset.to_s).to eq('String | nil')
 
-      type = dictionary_for(code, [9, 8]).infer
-      expect(type.to_s).to eq('String | nil')
+      typeset = dictionary_for(code, [9, 8]).infer
+      expect(typeset.to_s).to eq('String | nil')
     end
 
     it 'detects block parameter return types from @yieldparam tags' do
@@ -323,8 +323,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [4, 11]).infer
-      expect(type.to_s).to eq('Array')
+      typeset = dictionary_for(code, [4, 11]).infer
+      expect(typeset.to_s).to eq('Array')
     end
 
     it 'infers from superclass return tags' do
@@ -341,8 +341,8 @@ describe Solargraph::Typedef::Dictionary do
         Subclass.new.example
       )
 
-      type = dictionary_for(code, [10, 21]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [10, 21]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'infers from super calls' do
@@ -365,11 +365,11 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [10, 12]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [10, 12]).infer
+      expect(typeset.to_s).to eq('Integer')
 
-      type = dictionary_for(code, [13, 14]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [13, 14]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'handles resolving String#each_line overloads' do
@@ -381,8 +381,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [3, 13]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [3, 13]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'handles block method yield scenarios' do
@@ -398,11 +398,11 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [4, 10]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [4, 10]).infer
+      expect(typeset.to_s).to eq('Integer')
 
-      type = dictionary_for(code, [7, 12]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [7, 12]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'expands local variable types with multiple assignment pins' do
@@ -416,8 +416,8 @@ describe Solargraph::Typedef::Dictionary do
         bar
       )
 
-      type = dictionary_for(code, [7, 8]).infer
-      expect(type.to_s).to eq('Integer | Symbol | String')
+      typeset = dictionary_for(code, [7, 8]).infer
+      expect(typeset.to_s).to eq('Integer | Symbol | String')
     end
 
     it 'infers that type of argument has been overridden' do
@@ -428,8 +428,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [3, 10]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [3, 10]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers types from named macros' do
@@ -444,8 +444,8 @@ describe Solargraph::Typedef::Dictionary do
         Foo.new.bar(String)
       )
 
-      type = dictionary_for(code, [8, 16]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [8, 16]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'roots type parameters' do
@@ -462,8 +462,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [6, 16]).infer
-      expect(type.to_s).to eq('Array[A::B]')
+      typeset = dictionary_for(code, [6, 16]).infer
+      expect(typeset.to_s).to eq('Array[A::B]')
     end
 
     it 'types global variables' do
@@ -472,8 +472,8 @@ describe Solargraph::Typedef::Dictionary do
         $foo
       )
 
-      type = dictionary_for(code, [2, 8]).infer
-      expect(type.to_s).to eq('Array[Integer]')
+      typeset = dictionary_for(code, [2, 8]).infer
+      expect(typeset.to_s).to eq('Array[Integer]')
     end
 
     it 'interprets self type in superclass method return type' do
@@ -493,8 +493,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [11, 12]).infer
-      expect(type.to_s).to eq('Bar')
+      typeset = dictionary_for(code, [11, 12]).infer
+      expect(typeset.to_s).to eq('Bar')
     end
 
     it 'resolves Enumerable generics from Array receivers' do
@@ -513,8 +513,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [9, 14]).infer
-      expect(type.to_s).to eq('Array[String]')
+      typeset = dictionary_for(code, [9, 14]).infer
+      expect(typeset.to_s).to eq('Array[String]')
     end
 
     it 'resolves relative return type names declared in another namespace' do
@@ -543,8 +543,8 @@ describe Solargraph::Typedef::Dictionary do
         end
       )
 
-      type = dictionary_for(code, [18, 10]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [18, 10]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers nil for empty methods' do
@@ -552,8 +552,8 @@ describe Solargraph::Typedef::Dictionary do
         def foo; end
         foo
       )
-      type = dictionary_for(code, [2, 8]).infer
-      expect(type.to_s).to eq('nil')
+      typeset = dictionary_for(code, [2, 8]).infer
+      expect(typeset.to_s).to eq('nil')
     end
 
     it 'infers instance variables from superclasses' do
@@ -569,8 +569,8 @@ describe Solargraph::Typedef::Dictionary do
           end
         end
       )
-      type = dictionary_for(code, [8, 16]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [8, 16]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers instance variables from mixins' do
@@ -588,8 +588,8 @@ describe Solargraph::Typedef::Dictionary do
           end
         end
       )
-      type = dictionary_for(code, [9, 12]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [9, 12]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'preserves hash value when it is a union without brackets' do
@@ -599,8 +599,8 @@ describe Solargraph::Typedef::Dictionary do
         a = raw_data['domains']
         a
       )
-      type = dictionary_for(code, [4, 8]).infer
-      expect(type.to_s).to eq('Array | Hash | Integer | nil')
+      typeset = dictionary_for(code, [4, 8]).infer
+      expect(typeset.to_s).to eq('Array | Hash | Integer | nil')
     end
 
     it 'infers generic yield parameters from mixins' do
@@ -612,8 +612,8 @@ describe Solargraph::Typedef::Dictionary do
           s
         end
       )
-      type = dictionary_for(code, [5, 10]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [5, 10]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers nil with conditional reassignments' do
@@ -626,8 +626,8 @@ describe Solargraph::Typedef::Dictionary do
         end
         bar
       )
-      type = dictionary_for(code, [7, 8]).infer
-      expect(type.to_s).to eq('Integer | Symbol | nil')
+      typeset = dictionary_for(code, [7, 8]).infer
+      expect(typeset.to_s).to eq('Integer | Symbol | nil')
     end
 
     it 'infers from block return values' do
@@ -635,8 +635,8 @@ describe Solargraph::Typedef::Dictionary do
         x = Mutex.new.synchronize { 1 }
         x
       )
-      type = dictionary_for(code, [2, 8]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [2, 8]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'infers Boolean fron #nil?' do
@@ -646,20 +646,20 @@ describe Solargraph::Typedef::Dictionary do
         b.nil?
       )
 
-      type = dictionary_for(code, [3, 10]).infer
-      expect(type.to_s).to eq('Boolean')
+      typeset = dictionary_for(code, [3, 10]).infer
+      expect(typeset.to_s).to eq('Boolean')
     end
 
     it 'infers type parameters from Array#map' do
       code = "['foo'].map { 1 }"
-      type = dictionary_for(code, [0, 8]).infer
-      expect(type.to_s).to eq('Array[Integer]')
+      typeset = dictionary_for(code, [0, 8]).infer
+      expect(typeset.to_s).to eq('Array[Integer]')
     end
 
     it 'infers variable type parameters from Array#map' do
       code = "['foo'].map { foo ? 'one' : 1 }"
-      type = dictionary_for(code, [0, 8]).infer
-      expect(type.to_s).to eq('Array[String | Integer]')
+      typeset = dictionary_for(code, [0, 8]).infer
+      expect(typeset.to_s).to eq('Array[String | Integer]')
     end
 
     it "infers variables with method blocks from the pin's assignment" do
@@ -671,14 +671,14 @@ describe Solargraph::Typedef::Dictionary do
         a = foo
         a
       )
-      type = dictionary_for(code, [6, 8]).infer
-      expect(type.to_s).to eq('Array[Integer]')
+      typeset = dictionary_for(code, [6, 8]).infer
+      expect(typeset.to_s).to eq('Array[Integer]')
     end
 
     it 'does not infer parameters from literal arrays' do
       code = 'ary = [1, 2]'
-      type = dictionary_for(code, [0, 0]).infer
-      expect(type.to_s).to eq('Array')
+      typeset = dictionary_for(code, [0, 0]).infer
+      expect(typeset.to_s).to eq('Array')
     end
 
     it 'infers Class from Class#new' do
@@ -686,8 +686,8 @@ describe Solargraph::Typedef::Dictionary do
         cls = Class.new
         cls.new
       )
-      type = dictionary_for(code, [2, 12]).infer
-      expect(type.to_s).to eq('Class')
+      typeset = dictionary_for(code, [2, 12]).infer
+      expect(typeset.to_s).to eq('Class')
     end
 
     it 'does not apply an RBS assertion to the next statement' do
@@ -696,8 +696,8 @@ describe Solargraph::Typedef::Dictionary do
         y = 'y'.size
         y
       )
-      type = dictionary_for(code, [3, 8]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [3, 8]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'prioritizes YARD declarations over inference' do
@@ -708,8 +708,8 @@ describe Solargraph::Typedef::Dictionary do
         end
         foo
       )
-      type = dictionary_for(code, [5, 8]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [5, 8]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'prioritizes RBS declarations over inference' do
@@ -720,8 +720,8 @@ describe Solargraph::Typedef::Dictionary do
         end
         foo
       )
-      type = dictionary_for(code, [5, 8]).infer
-      expect(type.to_s).to eq('Integer')
+      typeset = dictionary_for(code, [5, 8]).infer
+      expect(typeset.to_s).to eq('Integer')
     end
 
     it 'differentiates between local variables and methods' do
@@ -729,8 +729,8 @@ describe Solargraph::Typedef::Dictionary do
         a = 1 # => Integer
         a.a   # => undefined (Integer#a does not exist)
       )
-      type = dictionary_for(code, [2, 11]).infer
-      expect(type).to be_undefined
+      typeset = dictionary_for(code, [2, 11]).infer
+      expect(typeset).to be_undefined
     end
 
     it 'infers Array#[] with (Integer) from overloads' do
@@ -739,8 +739,8 @@ describe Solargraph::Typedef::Dictionary do
        arr = []
        arr[1000]
       )
-      type = dictionary_for(code, [2, 18]).infer
-      expect(type.to_s).to eq('String | nil')
+      typeset = dictionary_for(code, [2, 18]).infer
+      expect(typeset.to_s).to eq('String | nil')
     end
 
     it 'infers Array#[] with (Range) from overloads' do
@@ -750,8 +750,8 @@ describe Solargraph::Typedef::Dictionary do
        arr = []
        arr[0..2]
       )
-      type = dictionary_for(code, [2, 18]).infer
-      expect(type.to_s).to eq('Array[String] | nil')
+      typeset = dictionary_for(code, [2, 18]).infer
+      expect(typeset.to_s).to eq('Array[String] | nil')
     end
 
     it 'infers Array#[] with (Integer, Integer) from overloads' do
@@ -760,8 +760,8 @@ describe Solargraph::Typedef::Dictionary do
        arr = []
        arr[0, 2]
       )
-      type = dictionary_for(code, [2, 18]).infer
-      expect(type.to_s).to eq('Array[String] | nil')
+      typeset = dictionary_for(code, [2, 18]).infer
+      expect(typeset.to_s).to eq('Array[String] | nil')
     end
 
     it 'resolves String#split overloads' do
@@ -769,8 +769,8 @@ describe Solargraph::Typedef::Dictionary do
         a = 'abc\ndef'.split('\n')
         a
       )
-      type = dictionary_for(code, [2, 8]).infer
-      expect(type.to_s).to eq('Array[String]')
+      typeset = dictionary_for(code, [2, 8]).infer
+      expect(typeset.to_s).to eq('Array[String]')
     end
 
     it 'resolves overloads based on kwarg existence' do
@@ -791,8 +791,8 @@ describe Solargraph::Typedef::Dictionary do
           end
         end
       )
-      type = dictionary_for(code, [12, 12]).infer
-      expect(type.to_s).to eq('Blah')
+      typeset = dictionary_for(code, [12, 12]).infer
+      expect(typeset.to_s).to eq('Blah')
     end
 
     it 'picks correct overload in Hash#each_with_object and resolves return type' do
@@ -809,8 +809,8 @@ describe Solargraph::Typedef::Dictionary do
         out = pins_by_class Symbol, {}
         out
       )
-      type = dictionary_for(code, [10, 8]).infer
-      expect(type.to_s).to eq('Set[Integer]')
+      typeset = dictionary_for(code, [10, 8]).infer
+      expect(typeset.to_s).to eq('Set[Integer]')
     end
 
     it 'detects block parameter return self from core methods' do
@@ -819,8 +819,8 @@ describe Solargraph::Typedef::Dictionary do
           str
         end
       )
-      type = dictionary_for(code, [2, 10]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [2, 10]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'resolves relative namespaces in parameters' do
@@ -838,8 +838,8 @@ describe Solargraph::Typedef::Dictionary do
           end
         end
       )
-      type = dictionary_for(code, [9, 18]).infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary_for(code, [9, 18]).infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers the return type of a later extended module' do
@@ -863,8 +863,8 @@ describe Solargraph::Typedef::Dictionary do
         Widget.build
       )
       dictionary = dictionary_for(code, [17, 15])
-      type = dictionary.infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary.infer
+      expect(typeset.to_s).to eq('String')
     end
 
     it 'infers attributes from instance variable assignments' do
@@ -879,8 +879,8 @@ describe Solargraph::Typedef::Dictionary do
         Example.new.foo
       )
       dictionary = dictionary_for(code, [8, 20])
-      type = dictionary.infer
-      expect(type.to_s).to eq('String')
+      typeset = dictionary.infer
+      expect(typeset.to_s).to eq('String')
     end
   end
 end

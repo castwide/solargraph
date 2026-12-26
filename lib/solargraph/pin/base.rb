@@ -73,8 +73,8 @@ module Solargraph
       end
 
       # @return [Typedef::Union]
-      def typedef_type
-        return_type.to_typedef_type
+      def typedef_typeset
+        return_type.to_typedef_typeset
       end
 
       def expansions

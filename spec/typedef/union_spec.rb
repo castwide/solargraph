@@ -31,8 +31,8 @@ describe Solargraph::Typedef::Union do
 
   describe '#expand' do
     it 'expands all types' do
-      type1 = Solargraph::ComplexType.parse('Array<generic<T>>').to_typedef_type
-      type2 = Solargraph::ComplexType.parse('Set<generic<T>>').to_typedef_type
+      type1 = Solargraph::ComplexType.parse('Array<generic<T>>').to_typedef_typeset
+      type2 = Solargraph::ComplexType.parse('Set<generic<T>>').to_typedef_typeset
       union = described_class.new([type1, type2])
       named_values = { 'generic<T>' => 'String' }
       expanded = union.expand(named_values)
@@ -40,10 +40,10 @@ describe Solargraph::Typedef::Union do
     end
 
     it 'expands parameterized types' do
-      # expanded = pin.proxy(pin.typedef_type.expand({ 'self' => receiver.namespace }).to_complex_type)
+      # expanded = pin.proxy(pin.typedef_typeset.expand({ 'self' => receiver.namespace }).to_complex_type)
 
-      selfset = Solargraph::ComplexType.parse('self').to_typedef_type
-      union = Solargraph::ComplexType.parse('Class, Class<Beta>').to_typedef_type
+      selfset = Solargraph::ComplexType.parse('self').to_typedef_typeset
+      union = Solargraph::ComplexType.parse('Class, Class<Beta>').to_typedef_typeset
       named_values = { 'self' => union.to_s }
       expanded = selfset.expand(named_values).to_complex_type
       expect(expanded.to_s).to eq('Class | Class[Beta]')
@@ -101,13 +101,13 @@ describe Solargraph::Typedef::Union do
   describe '#nullable?' do
     it 'returns true with a nil return type' do
       complex_type = Solargraph::ComplexType.parse('String, nil')
-      union = complex_type.to_typedef_type
+      union = complex_type.to_typedef_typeset
       expect(union).to be_nullable
     end
 
     it 'returns false without a nil return type' do
       complex_type = Solargraph::ComplexType.parse('String')
-      union = complex_type.to_typedef_type
+      union = complex_type.to_typedef_typeset
       expect(union).not_to be_nullable
     end
   end
@@ -115,25 +115,25 @@ describe Solargraph::Typedef::Union do
   # Although these tests are for a ComplexType method, they're collected here
   # because they're specific to the Typedef library. They'll eventually get
   # deprecated along with the ComplexType library itself.
-  describe 'ComplexType#to_typedef_type' do
+  describe 'ComplexType#to_typedef_typeset' do
     it 'handles complex types with hashes' do
       complex_type = Solargraph::ComplexType.parse('Hash{String => Integer}')
-      expect(complex_type.to_typedef_type.to_s).to eq('Hash[String, Integer]')
+      expect(complex_type.to_typedef_typeset.to_s).to eq('Hash[String, Integer]')
     end
 
     it 'handles complex types with hashes and non-hash parameters' do
       complex_type = Solargraph::ComplexType.parse('Hash<String, Integer>')
-      expect(complex_type.to_typedef_type.to_s).to eq('Hash[String, Integer]')
+      expect(complex_type.to_typedef_typeset.to_s).to eq('Hash[String, Integer]')
     end
 
     it 'handles complex types with inline hashes' do
       complex_type = Solargraph::ComplexType.parse('Array<undefined>, Hash{String => undefined}, String, Integer')
-      expect(complex_type.to_typedef_type.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
+      expect(complex_type.to_typedef_typeset.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
     end
 
     it 'handles complex types with inline hashes and non-hash parameters' do
       complex_type = Solargraph::ComplexType.parse('Array<undefined>, Hash<String, undefined>, String, Integer')
-      expect(complex_type.to_typedef_type.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
+      expect(complex_type.to_typedef_typeset.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
     end
   end
 end

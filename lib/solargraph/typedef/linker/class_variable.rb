@@ -9,8 +9,8 @@ module Solargraph
           return [] unless found
 
           chain = Solargraph::Parser::ParserGem::NodeChainer.chain(found.assignment)
-          type = Dictionary.new(api_map, found.filename, chain).infer
-          [found.proxy(type.to_complex_type)]
+          typeset = Dictionary.new(api_map, found.filename, chain).infer
+          [found.proxy(typeset.to_complex_type)]
         end
       end
     end
