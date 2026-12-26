@@ -33,6 +33,10 @@ class TypeSpecConjunction < Solargraph::Type
     conjuncts.flat_map(&:flat_types)
   end
 
+  def all
+    conjuncts
+  end
+
   def to_complex_type
     Solargraph::ComplexType.new(conjuncts.map(&:to_complex_type))
   end
@@ -66,12 +70,6 @@ class TypeSpecConjunction < Solargraph::Type
   end
 end
 
-# Every method Type stubs, minus the ones RSpec already exercises via
-# a predicate matcher (generic?/rooted?/resolved?/
-# expanded?/nullable? are covered per-kind by their own describe blocks
-# elsewhere in this directory) - this just proves each kind answers the
-# full protocol at all, which is what lets a caller hold "some Type"
-# without knowing the concrete class.
 shared_examples 'a Type' do
   it 'is a Type' do
     expect(subject).to be_a(Solargraph::Type)
@@ -91,6 +89,10 @@ shared_examples 'a Type' do
 
   it 'answers flat_types' do
     expect(subject.flat_types).to be_an(Array)
+  end
+
+  it 'answers all' do
+    expect(subject.all).to be_an(Array)
   end
 
   it 'answers expand' do
@@ -137,7 +139,7 @@ describe Solargraph::Type do
     it 'passes through Union.new unmodified and participates in its predicates' do
       typeset = Solargraph::Typedef::Union.new([conjunction, Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Integer'))])
 
-      expect(typeset.types).to include(conjunction)
+      expect(typeset.union_types).to include(conjunction)
       expect(typeset.to_s).to eq('String & Comparable | Integer')
       # Neither Path defaults to rooted, so the conjunction - and the
       # typeset it's mixed into - correctly report unrooted without

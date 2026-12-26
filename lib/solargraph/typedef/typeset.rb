@@ -9,7 +9,7 @@ module Solargraph
     #
     # Well-formedness of each element (rootedness, resolution, expansion),
     # completeness-of-information (generic?), and the
-    # structural recursions that walk `types` to build a same-kind result
+    # structural recursions that walk `members` to build a same-kind result
     # (expand, resolve_rooted, extract_generics, flat_types) all work the
     # same way regardless of how the branches combine, so they live here.
     #
@@ -34,57 +34,59 @@ module Solargraph
       # @!method to_complex_type
       #   @return [ComplexType]
 
-      # @return [Array<Type>]
-      attr_reader :types
-
       # @param types [Array<Type>]
       def initialize types
         super()
         # @todo Slightly naive reduction of nested same-kind typesets to types
-        @types = types.flat_map { |type_or_set| flatten_member(type_or_set) }
+        @members = types.flat_map { |type_or_set| flatten_member(type_or_set) }
         reduce!
+      end
+
+      # @return [Array<Type>]
+      def all
+        members
       end
 
       # @param named_values [Hash]
       def expand named_values
-        self.class.new(types.map { |type| type.expand(named_values) })
+        self.class.new(members.map { |type| type.expand(named_values) })
       end
 
       # Structurally match against another Typeset of the same kind,
-      # collecting generic parameter bindings pairwise across `types`.
+      # collecting generic parameter bindings pairwise across `members`.
       # @param typeset [Typeset, nil]
       # @return [Hash]
       def extract_generics typeset
         return {} unless generic? && typeset.instance_of?(self.class)
         extracted = {}
-        types.each.with_index { |type, idx| extracted.merge! type.extract_generics(typeset.types[idx]) }
+        members.each.with_index { |type, idx| extracted.merge! type.extract_generics(typeset.members[idx]) }
         extracted
       end
 
       # @param api_map [ApiMap]
       # @param gates [Array<String>]
       def resolve_rooted api_map, gates
-        self.class.new(types.map { |type| type.resolve_rooted(api_map, gates) })
+        self.class.new(members.map { |type| type.resolve_rooted(api_map, gates) })
       end
 
       def generic?
-        types.any?(&:generic?)
+        members.any?(&:generic?)
       end
 
       def rooted?
-        types.all?(&:rooted?)
+        members.all?(&:rooted?)
       end
 
       def resolved?
-        types.all?(&:resolved?)
+        members.all?(&:resolved?)
       end
 
       def expanded?
-        types.all?(&:expanded?)
+        members.all?(&:expanded?)
       end
 
       def flat_types
-        types.flat_map(&:flat_types)
+        members.flat_map(&:flat_types)
       end
 
       # True if this typeset contains both of the literal types, +true+ and
@@ -93,7 +95,7 @@ module Solargraph
       #
       # @return [Boolean]
       def boolean_literals?
-        literals = types.select { |type| boolean_literal?(type) }.map(&:to_s)
+        literals = members.select { |type| boolean_literal?(type) }.map(&:to_s)
         literals.include?('true') && literals.include?('false')
       end
 
@@ -115,14 +117,19 @@ module Solargraph
         !undefined?
       end
 
+      protected
+
+      # @return [Array<Type>]
+      attr_reader :members
+
       private
 
       def reduce!
-        types.uniq!(&:to_s)
+        members.uniq!(&:to_s)
         return unless boolean_literals?
 
-        types.reject! { |type| boolean_literal?(type) }
-        types.push BOOLEAN
+        members.reject! { |type| boolean_literal?(type) }
+        members.push BOOLEAN
       end
 
       # A nested composite of the same concrete kind flattens into this
@@ -134,12 +141,10 @@ module Solargraph
       # @return [Type, Array]
       def flatten_member type_or_set
         if type_or_set.instance_of?(self.class)
-          # @sg-ignore Unresolved call to types on Solargraph::Type, Array -
-          #   instance_of?(self.class) doesn't narrow like is_a?(LiteralClass)
-          #   does, since self.class isn't statically known
-          type_or_set.types
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1367
+          type_or_set.members
         elsif type_or_set.is_a?(Concrete) && type_or_set.base.instance_of?(self.class) && type_or_set.params.empty?
-          type_or_set.base.types
+          type_or_set.base.members
         else
           type_or_set
         end

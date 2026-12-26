@@ -29,7 +29,7 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [3, 8])
     # @todo Unnecessary conversion
-    types = dictionary.infer.types
+    types = dictionary.infer.union_types
     expect(types.map(&:to_s)).to eq(['String'])
   end
 end

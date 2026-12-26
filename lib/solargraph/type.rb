@@ -56,6 +56,12 @@ module Solargraph
     # @!method flat_types
     #   @return [Array<Typedef::Concrete>]
 
+    # @!method all
+    #   The structural parts of this element, whichever way they combine:
+    #   a Typedef::Concrete's base and parameters, a Typedef::Typeset's
+    #   members.
+    #   @return [Array<Type, Typedef::Path, Typedef::Token>]
+
     # @!method to_complex_type
     #   @return [ComplexType]
 

@@ -4,21 +4,28 @@ module Solargraph
   module Typedef
     # A union: any one member describes the value.
     class Union < Typeset
+      # The alternatives, any one of which describes the value.
+      #
+      # @return [Array<Type>]
+      def union_types
+        members
+      end
+
       def nullable?
-        types.any?(&:nullable?)
+        union_types.any?(&:nullable?)
       end
 
       def to_s
-        types.join(' | ')
+        union_types.join(' | ')
       end
 
       def to_s_for_complex_type
-        types.map(&:to_s_for_complex_type).join(', ').to_s
+        union_types.map(&:to_s_for_complex_type).join(', ')
       end
 
       # @return [ComplexType]
       def to_complex_type
-        ComplexType.new(types.map(&:to_complex_type))
+        ComplexType.new(union_types.map(&:to_complex_type))
       end
 
       UNDEFINED = Union.new([Concrete::UNDEFINED])
