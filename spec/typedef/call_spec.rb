@@ -19,8 +19,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [11, 14])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers return types based on yield call and @yieldreturn' do
@@ -36,8 +36,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [7, 14])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers return types based only on yield call and @yieldreturn' do
@@ -53,8 +53,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [7, 32])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'adds virtual constructors for <Class>.new calls with conflicting return types' do
@@ -70,8 +70,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 11])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
   end
 
   it 'infers types from macros' do
@@ -86,8 +86,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [6, 10])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
   end
 
   it 'infers constant return types via returns, ignoring blocks' do
@@ -103,8 +103,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [7, 8])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
   end
 
   it 'infers method return types' do
@@ -122,8 +122,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [9, 9])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers method return types with unused blocks' do
@@ -141,8 +141,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [9, 9])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers generic return types from block from yield being a return node' do
@@ -158,8 +158,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [7, 9])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers types from union type' do
@@ -173,12 +173,12 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
 
     dictionary = described_class.at(api_map, 'test.rb', [3, 11])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
 
     dictionary = described_class.at(api_map, 'test.rb', [4, 11])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer')
   end
 
   it 'infers generic types from union type' do
@@ -194,12 +194,12 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
 
     dictionary = described_class.at(api_map, 'test.rb', [3, 11])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
 
     dictionary = described_class.at(api_map, 'test.rb', [4, 11])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Enumerator[Integer | Array[Integer]]')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Enumerator[Integer | Array[Integer]]')
   end
 
   it 'allows calls off of nilable objects by default' do
@@ -212,8 +212,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 6])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
   end
 
   it 'denies calls off of nilable objects when loose union mode is off' do
@@ -226,8 +226,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new(loose_unions: false).map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 6])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('undefined')
+    type = dictionary.infer
+    expect(type.to_s).to eq('undefined')
   end
 
   it 'preserves unions in value position in Hash' do
@@ -243,8 +243,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new(loose_unions: false).map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 8])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer | nil')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer | nil')
   end
 
   it 'preserves undefined and underdefined types in resolution' do
@@ -261,8 +261,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new(loose_unions: false).map(source)
     dictionary = described_class.at(api_map, 'test.rb', [6, 8])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('undefined')
+    type = dictionary.infer
+    expect(type.to_s).to eq('undefined')
   end
 
   it 'correctly looks up civars' do
@@ -280,8 +280,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new(loose_unions: false).map(source)
     dictionary = described_class.at(api_map, 'test.rb', [7, 10])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Integer | nil')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Integer | nil')
   end
 
   it 'does not mis-parse generic methods with type constraints' do
@@ -294,8 +294,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new(loose_unions: false).map(source)
     dictionary = described_class.at(api_map, 'test.rb', [3, 8])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('String')
+    type = dictionary.infer
+    expect(type.to_s).to eq('String')
   end
 
   it 'extracts generic values from parameters' do
@@ -310,8 +310,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [6, 6])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Set[String]')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Set[String]')
   end
 
   it 'infers instances from Class#new' do
@@ -323,8 +323,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [3, 15])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Example')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Example')
   end
 
   it 'infers Class from Class#new' do
@@ -334,8 +334,8 @@ describe Solargraph::Typedef::Dictionary do
 
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [1, 12])
-    typeset = dictionary.infer
-    expect(typeset.to_s).to eq('Class')
+    type = dictionary.infer
+    expect(type.to_s).to eq('Class')
   end
 
   it 'detects flow-sensitive locations' do
@@ -352,6 +352,6 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 8])
     call = Solargraph::Typedef::Linker::Call.new(dictionary, dictionary.chain.links.first, dictionary.closure)
-    expect(call.resolve.first.typedef_typeset.to_s).to eq('String')
+    expect(call.resolve.first.typedef_type.to_s).to eq('String')
   end
 end
