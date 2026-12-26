@@ -39,7 +39,7 @@ describe Solargraph::Typedef::Typeset do
     it 'inherits expand and builds the same subclass via self.class.new' do
       expanded = conjunction.expand({})
       expect(expanded).to be_a(TypesetSpecConjunction)
-      expect(expanded.types.map(&:to_s)).to eq(%w[String Array])
+      expect(expanded.all.map(&:to_s)).to eq(%w[String Array])
     end
 
     # Typeset only documents nullable?, to_s_for_complex_type, and

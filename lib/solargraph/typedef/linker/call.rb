@@ -79,7 +79,7 @@ module Solargraph
             return [Pin::ProxyType.anonymous(ComplexType.parse('::Class'))]
           end
           # @todo Quick and dirty hack to force UniqueType to ComplexType
-          types = ComplexType.new([receiver.context]).to_typedef_typeset.types
+          types = ComplexType.new([receiver.context]).to_typedef_typeset.union_types
           # Each member of a union of types defines the call on its own, e.g.,
           # +nil?+ returns +true+ for +nil+ and +false+ for every other type, so
           # unions are resolved one type at a time, and each member binds +self+
@@ -280,9 +280,7 @@ module Solargraph
         # @return [Array<String>]
         def generic_names node
           case node
-          when Typedef::Typeset
-            node.types.flat_map { |type| generic_names type }
-          when Typedef::Type
+          when Typedef::Typeset, Typedef::Type
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
             node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
@@ -383,9 +381,7 @@ module Solargraph
         # @return [Boolean]
         def selfy? node
           case node
-          when Typedef::Typeset
-            node.types.any? { |type| selfy?(type) }
-          when Typedef::Type
+          when Typedef::Typeset, Typedef::Type
             node.all.any? { |part| selfy?(part) }
           when Typedef::Token
             node.name == 'self'

@@ -10,7 +10,7 @@ module Solargraph
 
       # @param var_name [String]
       # @param position [Position]
-      # @param typeset [Typeset]
+      # @param typeset [Typedef::Union]
       # @param tree [Array<Parser::AST::Node>]
       def initialize var_name, position, typeset, tree
         @var_name = var_name
@@ -37,10 +37,10 @@ module Solargraph
       # the reference is in a branch where the condition is known to be
       # truthy or falsy.
       #
-      # @param typeset [Typedef::Typeset]
+      # @param typeset [Typedef::Union]
       # @param node [Parser::AST::Node]
       # @param position [Position]
-      # @return [Typedef::Typeset]
+      # @return [Typedef::Union]
       def narrow_at typeset, node, position
         condition, polarity = condition_and_polarity(node, position)
         return typeset if condition.nil? || polarity.nil?
@@ -51,9 +51,9 @@ module Solargraph
         name, negated = check
         matches = ->(type) { type.to_s.delete_prefix('::') == name.delete_prefix('::') }
         satisfied = negated ? !polarity : polarity
-        kept = satisfied ? typeset.types.select(&matches) : typeset.types.reject(&matches)
+        kept = satisfied ? typeset.union_types.select(&matches) : typeset.union_types.reject(&matches)
         result = Union.new(kept)
-        result.types.empty? ? typeset : result
+        result.union_types.empty? ? typeset : result
       end
 
       # The condition of a control flow node and whether it is known to be

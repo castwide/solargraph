@@ -94,7 +94,7 @@ module Solargraph
       def union_receiver?
         return false if receiver.nil?
 
-        ComplexType.new([receiver.context]).to_typedef_typeset.types.length > 1
+        ComplexType.new([receiver.context]).to_typedef_typeset.union_types.length > 1
       end
 
       def first_declared

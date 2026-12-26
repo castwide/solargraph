@@ -14,8 +14,8 @@ module Solargraph
 
       def expand named_values
         return self unless named_values[name]
-        if name == 'self' && named_values[name].is_a?(Typedef::Typeset)
-          Typedef::Union.new(named_values[name].types.map do |type|
+        if name == 'self' && named_values[name].is_a?(Typedef::Union)
+          Typedef::Union.new(named_values[name].union_types.map do |type|
             if %w[Class Module].include?(type.base.name)
               if type.params.empty?
                 Union::UNDEFINED
