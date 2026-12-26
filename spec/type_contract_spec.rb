@@ -10,11 +10,23 @@ describe Solargraph::Type do
                          .map { |pin| pin.name.to_sym }
   end
 
-  # Listed rather than found through ObjectSpace, which would also find
-  # test doubles depending on load order. Type and Typedef::Typeset are
-  # abstract.
+  # Every subclass defined under lib/, so a new type class is checked
+  # without being listed. Solargraph autoloads its classes, so every
+  # constant under it loads first. Spec doubles load in an order that
+  # varies by run, so classes defined elsewhere are left out.
+  # Typedef::Typeset is abstract.
   let(:implementations) do
-    [Solargraph::Typedef::Concrete, Solargraph::Typedef::Union]
+    modules = [Solargraph]
+    modules.each do |mod|
+      mod.constants.map { |name| mod.const_get(name) }
+         .select { |value| value.is_a?(Module) && value.name&.start_with?('Solargraph') }
+         .each { |value| modules.push(value) unless modules.include?(value) }
+    end
+    lib = File.expand_path('../lib/', __dir__)
+    found = described_class.subclasses
+    found.each { |klass| found.concat(klass.subclasses - found) }
+    found.select { |klass| klass.name && Object.const_source_location(klass.name)&.first&.start_with?(lib) } -
+      [Solargraph::Typedef::Typeset]
   end
 
   # Where a method comes from when no implementation defines it
@@ -25,6 +37,7 @@ describe Solargraph::Type do
   end
 
   it 'is implemented by every type class' do
+    expect(implementations).to include(Solargraph::Typedef::Concrete, Solargraph::Typedef::Union)
     expect(implementations).to all(be < described_class)
   end
 
