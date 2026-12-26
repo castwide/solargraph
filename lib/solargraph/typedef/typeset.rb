@@ -2,48 +2,43 @@
 
 module Solargraph
   module Typedef
-    # Shared base for the composite kinds built out of multiple types
-    # combined together - a union (Typedef::Union, "any of these describes
-    # the value") or a future intersection (Typedef::Intersection, "all of
-    # these describe the value simultaneously" - not yet implemented).
+    # Shared base for composite types: a union (Typedef::Union, any member
+    # describes the value) or a future intersection (every member does).
     #
-    # Well-formedness of each element (rootedness, resolution, expansion),
-    # completeness-of-information (generic?), and the
-    # structural recursions that walk `members` to build a same-kind result
-    # (expand, resolve_rooted, flat_types) all work the same way regardless
-    # of how the branches combine, so they live here.
+    # Only methods that work the same however the members combine live
+    # here. How they combine - nullability, rendering, conversion to
+    # ComplexType (which has no AND), generic pairing, undefinedness -
+    # is per kind.
     #
-    # How the branches actually combine - nullability, string rendering,
-    # conversion to ComplexType (which has no representation for AND at
-    # all, only OR), pairing generics, undefinedness - is exactly what
-    # differs between a union and an intersection, so those are abstract
-    # stubs a subclass must implement.
-    #
-    # @abstract nullable?, to_s, to_s_for_complex_type, to_complex_type,
-    #   extract_generics, undefined?, and defined? have no shared
-    #   implementation below; calling one directly on a Typeset raises
-    #   NoMethodError. Subclasses must implement all of them.
+    # @abstract
     class Typeset < Type
       # @!method nullable?
+      #   @abstract
       #   @return [Boolean]
 
       # @!method to_s
+      #   @abstract
       #   @return [String]
 
       # @!method to_s_for_complex_type
+      #   @abstract
       #   @return [String]
 
       # @!method to_complex_type
+      #   @abstract
       #   @return [ComplexType]
 
       # @!method extract_generics(other)
+      #   @abstract
       #   @param other [Type, nil]
       #   @return [Hash]
 
       # @!method undefined?
+      #   @abstract
       #   @return [Boolean]
 
       # @!method defined?
+      #   @abstract
       #   @return [Boolean]
 
       # @param types [Array<Type>]
