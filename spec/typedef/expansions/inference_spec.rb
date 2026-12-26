@@ -33,4 +33,10 @@ describe Solargraph::Typedef::Expansions::Inference do
     pin = Solargraph::Pin::Method.new(name: 'foo', location: location, closure: Solargraph::Pin::ROOT_PIN)
     expect(described_class.expand(api_map, pin, pin.closure)).to be_undefined
   end
+
+  it 'returns undefined for an assignment in a file the api map has not mapped' do
+    source = Solargraph::Source.load_string("FOO = 'foo'", 'unmapped.rb')
+    pin = Solargraph::SourceMap.map(source).pins.find { |p| p.is_a?(Solargraph::Pin::Constant) }
+    expect(described_class.expand(Solargraph::ApiMap.new, pin, pin.closure)).to be_undefined
+  end
 end
