@@ -78,6 +78,7 @@ module Solargraph
 
       private
 
+      # @return [void]
       def reduce!
         return unless boolean_literals?
 

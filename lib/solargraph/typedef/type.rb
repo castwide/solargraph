@@ -5,7 +5,7 @@ module Solargraph
     class Type
       attr_reader :base, :params
 
-      # @param base [Path, Token]
+      # @param base [String, Path, Token]
       # @param params [Array<Path, Token, Type, Typeset>]
       def initialize base, *params
         @base = Typedef.tokenize(base)
