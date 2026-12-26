@@ -11,6 +11,7 @@ module Solargraph
     autoload :Filter,       'solargraph/typedef/filter'
     autoload :Expansions,   'solargraph/typedef/expansions'
     autoload :Typeset,      'solargraph/typedef/typeset'
+    autoload :Union,        'solargraph/typedef/union'
     autoload :VariableFlow, 'solargraph/typedef/variable_flow'
 
     # Convert a value to a Path or Token

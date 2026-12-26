@@ -15,12 +15,12 @@ module Solargraph
       def expand named_values
         return self unless named_values[name]
         if name == 'self' && named_values[name].is_a?(Typedef::Typeset)
-          Typedef::Typeset.new(named_values[name].types.map do |type|
+          Typedef::Union.new(named_values[name].types.map do |type|
             if %w[Class Module].include?(type.base.name)
               if type.params.empty?
-                Typeset::UNDEFINED
+                Union::UNDEFINED
               else
-                Typedef::Typeset.new(type.params)
+                Typedef::Union.new(type.params)
               end
             else
               Typedef.tokenize(type)

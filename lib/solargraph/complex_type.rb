@@ -415,17 +415,17 @@ module Solargraph
 
     def to_typedef_typeset
       # @todo Quick and dirty hack
-      return Typedef::Typeset.new([Typedef::Type::ROOT]) if to_s == 'Class<>'
+      return Typedef::Union.new([Typedef::Type::ROOT]) if to_s == 'Class<>'
       if hash_parameters?
         top = Typedef.tokenize(name)
-        key = Typedef::Typeset.new(key_types.map(&:to_typedef_typeset))
-        val = Typedef::Typeset.new(value_types.map(&:to_typedef_typeset))
-        Typedef::Typeset.new([Typedef::Type.new(top, key, val)])
+        key = Typedef::Union.new(key_types.map(&:to_typedef_typeset))
+        val = Typedef::Union.new(value_types.map(&:to_typedef_typeset))
+        Typedef::Union.new([Typedef::Type.new(top, key, val)])
       elsif fixed_parameters? && !value_types.empty?
         vals = value_types.map(&:to_typedef_typeset)
-        Typedef::Typeset.new([Typedef::Type.new(Typedef::Token.new('Tuple'), *vals)])
+        Typedef::Union.new([Typedef::Type.new(Typedef::Token.new('Tuple'), *vals)])
       else
-        Typedef::Typeset.new(items.map(&:to_typedef_typeset))
+        Typedef::Union.new(items.map(&:to_typedef_typeset))
       end
     end
 
