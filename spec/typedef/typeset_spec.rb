@@ -14,6 +14,13 @@ describe Solargraph::Typedef::Typeset do
   let(:array_type) { Solargraph::Typedef::Concrete.new(Solargraph::Typedef::Path.new('Array', rooted: true)) }
   let(:conjunction) { TypesetSpecConjunction.new([string_type, array_type]) }
 
+  # Each method here works the same whichever way the members combine; a
+  # method that holds only for a union belongs on Typedef::Union.
+  it 'defines only methods valid for every kind' do
+    expect(described_class.public_instance_methods(false))
+      .to match_array(%i[all expand resolve_rooted generic? rooted? resolved? expanded? flat_types])
+  end
+
   describe '.new' do
     it 'raises on the abstract base itself' do
       expect { described_class.new([string_type]) }.to raise_error(NotImplementedError)
@@ -33,10 +40,6 @@ describe Solargraph::Typedef::Typeset do
 
     it 'inherits flat_types' do
       expect(conjunction.flat_types).to eq([string_type, array_type])
-    end
-
-    it 'inherits extract_generics' do
-      expect(conjunction.extract_generics(conjunction)).to eq({})
     end
 
     it 'inherits resolve_rooted and builds the same subclass via self.class.new' do
@@ -67,6 +70,18 @@ describe Solargraph::Typedef::Typeset do
 
     it 'does not inherit to_complex_type' do
       expect { conjunction.to_complex_type }.to raise_error(NoMethodError)
+    end
+
+    it 'does not inherit extract_generics' do
+      expect { conjunction.extract_generics(conjunction) }.to raise_error(NoMethodError)
+    end
+
+    it 'does not inherit undefined?' do
+      expect { conjunction.undefined? }.to raise_error(NoMethodError)
+    end
+
+    it 'does not inherit defined?' do
+      expect { conjunction.defined? }.to raise_error(NoMethodError)
     end
 
     # to_s can't be tested the same way: Object#to_s is a real inherited

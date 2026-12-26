@@ -4,6 +4,15 @@ module Solargraph
   module Typedef
     # A union: any one member describes the value.
     class Union < Typeset
+      # The type used to reduce literal +true+ and +false+ types.
+      BOOLEAN = Concrete.new('Boolean')
+
+      # @param types [Array<Type>]
+      def initialize types
+        super
+        reduce!
+      end
+
       # The alternatives, any one of which describes the value.
       #
       # @return [Array<Type>]
@@ -28,7 +37,55 @@ module Solargraph
         ComplexType.new(union_types.map(&:to_complex_type))
       end
 
-      UNDEFINED = Union.new([Concrete::UNDEFINED])
+      # Structurally match against another union, collecting generic
+      # parameter bindings pairwise across `union_types`.
+      # @param other [Type, nil]
+      # @return [Hash]
+      def extract_generics other
+        return {} unless generic? && other.instance_of?(self.class)
+        extracted = {}
+        union_types.each.with_index { |type, idx| extracted.merge! type.extract_generics(other.union_types[idx]) }
+        extracted
+      end
+
+      def undefined?
+        to_s == 'undefined'
+      end
+
+      def defined?
+        !undefined?
+      end
+
+      # True if this union contains both of the literal types, +true+ and
+      # +false+. RBS defines +bool+ as +true | false+, which Solargraph
+      # represents as +Boolean+.
+      #
+      # @return [Boolean]
+      def boolean_literals?
+        literals = union_types.select { |type| boolean_literal?(type) }.map(&:to_s)
+        literals.include?('true') && literals.include?('false')
+      end
+
+      # True if the type is one of the literal types, +true+ or +false+.
+      #
+      # @param type [Type, Path, Token]
+      # @return [Boolean]
+      def boolean_literal? type
+        return false unless type.respond_to?(:params)
+
+        type.params.empty? && %w[true false].include?(type.to_s)
+      end
+
+      private
+
+      def reduce!
+        return unless boolean_literals?
+
+        union_types.reject! { |type| boolean_literal?(type) }
+        union_types.push BOOLEAN
+      end
     end
+
+    Union::UNDEFINED = Union.new([Concrete::UNDEFINED])
   end
 end
