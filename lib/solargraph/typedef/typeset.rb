@@ -61,7 +61,7 @@ module Solargraph
         members
       end
 
-      # @param named_values [Hash]
+      # @param named_values [Hash{String => Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         self.class.new(members.map { |type| type.expand(named_values) })
       end

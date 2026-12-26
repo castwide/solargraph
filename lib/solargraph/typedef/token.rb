@@ -12,9 +12,12 @@ module Solargraph
         @name = name
       end
 
+      # @param named_values [Hash{String => Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         return self unless named_values[name]
         if name == 'self' && named_values[name].is_a?(Typedef::Union)
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+          #   Need Hash#[] narrowing keyed by an attr_reader
           Typedef::Union.new(named_values[name].union_types.map do |type|
             if %w[Class Module].include?(type.base.name)
               if type.params.empty?
@@ -27,6 +30,8 @@ module Solargraph
             end
           end)
         else
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+          #   Need Hash#[] narrowing keyed by an attr_reader
           Typedef.tokenize(named_values[name])
         end
       end
