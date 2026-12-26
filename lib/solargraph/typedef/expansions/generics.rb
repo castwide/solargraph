@@ -7,7 +7,7 @@ module Solargraph
       #
       class Generics < Base
         def expand
-          pin.typedef_type
+          pin.typedef_typeset
              .expand(zip_generic_values)
              .expand(closure_generic_values)
         end
@@ -54,10 +54,10 @@ module Solargraph
         # @return [Hash{String => Object}]
         def receiver_namespace_generic_values
           return {} if receiver.nil?
-          receiver_type = receiver.typedef_type
-          return {} if receiver_type.nil?
+          typeset = receiver.typedef_typeset
+          return {} if typeset.nil?
           values = {}
-          receiver_type.flat_types.each do |type|
+          typeset.flat_types.each do |type|
             next if type.params.empty?
             namespace_pin = api_map.get_path_pins(type.base.to_s).grep(Pin::Namespace).first
             next if namespace_pin.nil?
@@ -115,9 +115,9 @@ module Solargraph
         # @return [Typedef::Concrete, nil]
         def find_matching_receiver_type names
           return nil if names.empty? || receiver.nil?
-          receiver_type = receiver.typedef_type
-          return nil if receiver_type.nil?
-          receiver_type.flat_types.find { |type| type.params.length == names.length }
+          typeset = receiver.typedef_typeset
+          return nil if typeset.nil?
+          typeset.flat_types.find { |type| type.params.length == names.length }
         rescue StandardError => _e
           nil
         end

@@ -13,8 +13,8 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [4, 8])
     # @todo Unnecessary conversion
-    type = dictionary.infer
-    expect(type.to_s).to eq('Integer')
+    typeset = dictionary.infer
+    expect(typeset.to_s).to eq('Integer')
   end
 
   it 'removes nil from more complex cases' do
@@ -29,7 +29,7 @@ describe Solargraph::Typedef::Dictionary do
     api_map = Solargraph::ApiMap.new.map(source)
     dictionary = described_class.at(api_map, 'test.rb', [3, 8])
     # @todo Unnecessary conversion
-    types = dictionary.infer.union_types
+    types = dictionary.infer.types
     expect(types.map(&:to_s)).to eq(['String'])
   end
 end

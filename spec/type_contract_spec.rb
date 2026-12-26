@@ -12,8 +12,7 @@ describe Solargraph::Type do
 
   # Every subclass defined under lib/, so a new type class is checked
   # without being listed. Spec doubles load in an order that varies by
-  # run, so classes defined elsewhere are left out. Typedef::Typeset is
-  # abstract.
+  # run, so classes defined elsewhere are left out.
   let(:implementations) do
     # Class#subclasses sees only loaded classes, and Solargraph autoloads.
     modules = [Solargraph]
@@ -25,8 +24,7 @@ describe Solargraph::Type do
     lib = File.expand_path('../lib/', __dir__)
     found = described_class.subclasses
     found.each { |klass| found.concat(klass.subclasses - found) }
-    found.select { |klass| klass.name && Object.const_source_location(klass.name)&.first&.start_with?(lib) } -
-      [Solargraph::Typedef::Typeset]
+    found.select { |klass| klass.name && Object.const_source_location(klass.name)&.first&.start_with?(lib) }
   end
 
   # Where a method comes from when no implementation defines it
@@ -37,7 +35,7 @@ describe Solargraph::Type do
   end
 
   it 'is implemented by every type class' do
-    expect(implementations).to include(Solargraph::Typedef::Concrete, Solargraph::Typedef::Union)
+    expect(implementations).to include(Solargraph::Typedef::Concrete, Solargraph::Typedef::Typeset)
     expect(implementations).to all(be < described_class)
   end
 

@@ -9,9 +9,9 @@ module Solargraph
         def expand
           case pin
           when Pin::Parameter
-            signature_type || yieldparam_type || ComplexType::UNDEFINED.to_typedef_type
+            signature_type || yieldparam_type || ComplexType::UNDEFINED.to_typedef_typeset
           else
-            return Union::UNDEFINED if pin_defines_itself?
+            return Typeset::UNDEFINED if pin_defines_itself?
             node = source_map.source.node_at(pin.location.range.start.line, pin.location.range.start.column)
             call_chain = Parser.chain(node)
             chain_inferred = Dictionary.new(api_map, pin.filename, call_chain).infer
@@ -42,7 +42,7 @@ module Solargraph
         #
         # @return [Hash{String => Object}]
         def self_binding
-          receiver_type.defined? ? { 'self' => receiver_type } : {}
+          receiver_typeset.defined? ? { 'self' => receiver_typeset } : {}
         end
 
         def source_map
@@ -63,7 +63,7 @@ module Solargraph
             next unless pin.block
             parameter = pin.block.parameters[argument_index]
             next unless parameter&.return_type&.defined?
-            expanded = parameter.typedef_type.expand(signature_generic_values(pin).merge(self_binding))
+            expanded = parameter.typedef_typeset.expand(signature_generic_values(pin).merge(self_binding))
             return expanded if expanded.defined?
           end
           nil
@@ -78,9 +78,9 @@ module Solargraph
         def signature_generic_values pin
           @signature_generic_values ||= {}
           return @signature_generic_values[pin] if @signature_generic_values.key?(pin)
-          type = receiver_type
-          values = if type.defined?
-                     Expansions::Generics.new(api_map, pin, Pin::ProxyType.anonymous(type.to_complex_type)).closure_generic_values
+          typeset = receiver_typeset
+          values = if typeset.defined?
+                     Expansions::Generics.new(api_map, pin, Pin::ProxyType.anonymous(typeset.to_complex_type)).closure_generic_values
                    else
                      {}
                    end
@@ -90,17 +90,17 @@ module Solargraph
         # The type of the expression receiving the block, e.g. the type of
         # +pins+ in +pins.map { ... }+.
         #
-        # @return [Union]
-        def receiver_type
-          @receiver_type ||= begin
+        # @return [Typeset]
+        def receiver_typeset
+          @receiver_typeset ||= begin
             receiver_node = receiver_receiver_node
             if receiver_node
               Dictionary.new(api_map, pin.filename, Parser.chain(receiver_node)).infer
             else
-              ComplexType::UNDEFINED.to_typedef_type
+              ComplexType::UNDEFINED.to_typedef_typeset
             end
           rescue StandardError => _e
-            ComplexType::UNDEFINED.to_typedef_type
+            ComplexType::UNDEFINED.to_typedef_typeset
           end
         end
 
@@ -135,7 +135,7 @@ module Solargraph
         end
 
         def yieldparam_type
-          @yieldparam_type ||= ComplexType.parse(yieldparam_matching_tag.type).to_typedef_type if yieldparam_matching_tag
+          @yieldparam_type ||= ComplexType.parse(yieldparam_matching_tag.type).to_typedef_typeset if yieldparam_matching_tag
         end
       end
     end

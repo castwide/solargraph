@@ -13,7 +13,6 @@ module Solargraph
         @rooted = true
       end
 
-      # @param named_values [Hash{String => String, Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         self
       end

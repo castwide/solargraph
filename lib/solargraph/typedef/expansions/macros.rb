@@ -6,9 +6,8 @@ module Solargraph
       # Contextual expansion of YARD macros.
       #
       class Macros < Base
-        # @return [Union]
         def expand
-          return pin.typedef_type unless pin.macro_names?
+          return pin.typedef_typeset unless pin.macro_names?
 
           types = pin.macro_names.flat_map do |mac|
             directive = api_map.named_macro(mac)
@@ -18,7 +17,7 @@ module Solargraph
             docstring = Solargraph::Source.parse_docstring(expanded).to_docstring
             docstring.tags(:return).flat_map(&:types)
           end
-          ComplexType.try_parse(*types).to_typedef_type
+          ComplexType.try_parse(*types).to_typedef_typeset
         end
       end
     end

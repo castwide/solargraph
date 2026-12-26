@@ -2,10 +2,8 @@
 
 module Solargraph
   # Shared interface for the kinds of type data: a single type
-  # (Typedef::Concrete) and a composite of types (Typedef::Typeset,
-  # abstract; Typedef::Union combines members with OR, a future
-  # intersection with AND). A new kind subclasses the right level and
-  # works at every call site written against Type.
+  # (Typedef::Concrete) and a union of types (Typedef::Typeset). A new
+  # kind subclasses Type and works at every call site written against it.
   #
   # spec/type_contract_spec.rb checks that each implementation defines
   # every method below.
@@ -26,7 +24,7 @@ module Solargraph
     #   @abstract
     #   Substitute named generic tokens with concrete values throughout
     #   this element's structure.
-    #   @param named_values [Hash{String => String, Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
+    #   @param named_values [Hash]
     #   @return [Type]
 
     # @!method resolve_rooted(api_map, gates)
@@ -45,13 +43,6 @@ module Solargraph
     # @!method flat_types
     #   @abstract
     #   @return [Array<Typedef::Concrete>]
-
-    # @!method all
-    #   @abstract
-    #   The structural parts of this element, whichever way they combine:
-    #   a Typedef::Concrete's base and parameters, a Typedef::Typeset's
-    #   members.
-    #   @return [Array<Type, Typedef::Path, Typedef::Token>]
 
     # @!method to_complex_type
     #   @abstract

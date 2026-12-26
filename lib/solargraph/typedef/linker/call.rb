@@ -34,8 +34,8 @@ module Solargraph
           end
           return if tree.empty?
 
-          first_type = pins.first.typedef_type
-          flow_type = VariableFlow.new(link.word, range.start, pins.first.typedef_type, tree).reduce
+          first_type = pins.first.typedef_typeset
+          flow_type = VariableFlow.new(link.word, range.start, pins.first.typedef_typeset, tree).reduce
           [Pin::ProxyType.anonymous(flow_type.to_complex_type)] if flow_type.defined? && flow_type.to_s != first_type.to_s
         end
 
@@ -75,11 +75,11 @@ module Solargraph
           #   RBS core has return type `undefined`. A better solution is a
           #   CoreFills override of `Class#new => self`, but it interferes with
           #   the existing chain inference.
-          if link.word == 'new' && ['Class', 'Class[Class]'].include?(receiver.typedef_type.to_s)
+          if link.word == 'new' && ['Class', 'Class[Class]'].include?(receiver.typedef_typeset.to_s)
             return [Pin::ProxyType.anonymous(ComplexType.parse('::Class'))]
           end
           # @todo Quick and dirty hack to force UniqueType to ComplexType
-          types = ComplexType.new([receiver.context]).to_typedef_type.union_types
+          types = ComplexType.new([receiver.context]).to_typedef_typeset.types
           # Each member of a union of types defines the call on its own, e.g.,
           # +nil?+ returns +true+ for +nil+ and +false+ for every other type, so
           # unions are resolved one type at a time, and each member binds +self+
@@ -89,7 +89,7 @@ module Solargraph
                  else
                    method_pins_from(types)
                  end
-          return pins unless link.nullable? && receiver.typedef_type.nullable?
+          return pins unless link.nullable? && receiver.typedef_typeset.nullable?
 
           pins.map { |pin| pin.proxy(ComplexType.new([pin.return_type, ComplexType::NIL])) }
         end
@@ -132,7 +132,7 @@ module Solargraph
         # @return [Array<Pin::Base>]
         def union_member_pins type
           pins = method_pins_from([type])
-          winner = pins.find { |pin| pin.typedef_type.defined? } || pins.first
+          winner = pins.find { |pin| pin.typedef_typeset.defined? } || pins.first
           return [] unless winner
 
           [bind_self_to(winner, type)]
@@ -152,10 +152,10 @@ module Solargraph
         # @param type [Typedef::Concrete]
         # @return [Pin::Base]
         def bind_self_to pin, type
-          pin_type = pin.typedef_type
-          return pin unless pin_type.defined?
+          typeset = pin.typedef_typeset
+          return pin unless typeset.defined?
 
-          pin.proxy(pin_type.expand({ 'self' => Union.new([type]) }).to_complex_type)
+          pin.proxy(typeset.expand({ 'self' => Typeset.new([type]) }).to_complex_type)
         end
 
         # The pins that define a method call for the specified types. Methods
@@ -175,7 +175,7 @@ module Solargraph
                       .map { |pin| expand_generic_parameters_from_block(pin) }
           return pins if types.length < 2
 
-          [pins.find { |pin| pin.typedef_type.defined? } || pins.first].compact
+          [pins.find { |pin| pin.typedef_typeset.defined? } || pins.first].compact
         end
 
         # @param pin [Pin::Method]
@@ -202,11 +202,11 @@ module Solargraph
         end
 
         def compatible_arg? parameter, argument
-          return true if parameter.typedef_type.to_complex_type.undefined? ||
-                         parameter.typedef_type.generic?
+          return true if parameter.typedef_typeset.to_complex_type.undefined? ||
+                         parameter.typedef_typeset.generic?
           # @todo Conformance needs to work for typesets
           atype = argument&.to_complex_type || ComplexType::UNDEFINED
-          atype.conforms_to?(api_map, parameter.typedef_type.to_complex_type, :method_call, %i[allow_empty_params allow_undefined])
+          atype.conforms_to?(api_map, parameter.typedef_typeset.to_complex_type, :method_call, %i[allow_empty_params allow_undefined])
         end
 
         # Expanding generic parameters needs to be done here because we need to
@@ -214,16 +214,16 @@ module Solargraph
         #
         def expand_generic_parameters_from_arguments pin
           return pin unless pin.is_a?(Pin::Callable)
-          # return pin unless pin.typedef_type.generic?
-          return pin unless pin.parameters.map(&:typedef_type).any?(&:generic?)
+          # return pin unless pin.typedef_typeset.generic?
+          return pin unless pin.parameters.map(&:typedef_typeset).any?(&:generic?)
 
           named_values = {}
           pin.parameters.map.with_index do |param, idx|
             arg = Dictionary.new(api_map, source_map, link.arguments[idx]).infer
-            next_hash = param.typedef_type.extract_generics(arg)
+            next_hash = param.typedef_typeset.extract_generics(arg)
             named_values.merge! next_hash
           end
-          expanded = pin.typedef_type.expand(named_values)
+          expanded = pin.typedef_typeset.expand(named_values)
           pin.proxy(expanded.to_complex_type)
         end
 
@@ -246,10 +246,10 @@ module Solargraph
           return pin unless pin.is_a?(Pin::Callable)
           return pin if pin.block.nil?
 
-          pin_type = pin.typedef_type
-          return pin unless pin_type.generic?
+          typeset = pin.typedef_typeset
+          return pin unless typeset.generic?
 
-          names = (generic_names(pin.block.typedef_type) & generic_names(pin_type)).uniq
+          names = (generic_names(pin.block.typedef_typeset) & generic_names(typeset)).uniq
           return pin if names.empty?
           return pin if block_passed_by_reference?
 
@@ -257,7 +257,7 @@ module Solargraph
           return pin if inferred.undefined?
 
           named_values = names.to_h { |name| [name, inferred] }
-          pin.proxy(pin_type.expand(named_values).to_complex_type)
+          pin.proxy(typeset.expand(named_values).to_complex_type)
         end
 
         # Blocks that are not written at the call site cannot be inferred, e.g.
@@ -276,11 +276,13 @@ module Solargraph
         # The names, e.g., +generic<X>+, of the generic tokens within a
         # Typedef node.
         #
-        # @param node [Type, Typedef::Path, Typedef::Token]
+        # @param node [Typedef::Typeset, Typedef::Concrete, Typedef::Path, Typedef::Token]
         # @return [Array<String>]
         def generic_names node
           case node
-          when Type
+          when Typedef::Typeset
+            node.types.flat_map { |type| generic_names type }
+          when Typedef::Concrete
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
             node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
@@ -314,9 +316,9 @@ module Solargraph
             arg = link.arguments[idx]
             next if arg.nil?
             token = Typedef.tokenize(Solargraph::Parser::ParserGem::NodeMethods.simple_convert(arg.node))
-            named_values[param.name] = Union.new([Concrete.new(token)])
+            named_values[param.name] = Typeset.new([Concrete.new(token)])
           end
-          pin.proxy(pin.typedef_type.expand(named_values).to_complex_type)
+          pin.proxy(pin.typedef_typeset.expand(named_values).to_complex_type)
         end
 
         # The named macros referenced by the pin's docstring. When the pin is
@@ -363,25 +365,27 @@ module Solargraph
 
         # A superclass method may declare a return type of +self+, which
         # should resolve to the type of the calling context. Detection of
-        # +self+ is performed entirely within the Typedef type
+        # +self+ is performed entirely within the Typedef typeset
         # structure, avoiding any reliance on ComplexType.
         #
         # @param pin [Pin::Base]
         # @return [Pin::Base]
         def expand_self_type pin
-          pin_type = pin.typedef_type
-          return pin unless selfy?(pin_type)
-          pin.proxy(pin_type.expand({ 'self' => nearest_method_pin.context.to_typedef_type }).to_complex_type)
+          typeset = pin.typedef_typeset
+          return pin unless selfy?(typeset)
+          pin.proxy(typeset.expand({ 'self' => nearest_method_pin.context.to_typedef_typeset }).to_complex_type)
         end
 
         # True if the given Typedef node contains a +self+ token, either
         # as a base or nested within parameters.
         #
-        # @param node [Type, Typedef::Token, Typedef::Path]
+        # @param node [Typedef::Typeset, Typedef::Concrete, Typedef::Token, Typedef::Path]
         # @return [Boolean]
         def selfy? node
           case node
-          when Type
+          when Typedef::Typeset
+            node.types.any? { |type| selfy?(type) }
+          when Typedef::Concrete
             node.all.any? { |part| selfy?(part) }
           when Typedef::Token
             node.name == 'self'

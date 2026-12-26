@@ -28,23 +28,13 @@ describe Solargraph::Typedef::Concrete do
 
   describe '#generic?' do
     it 'is true if any parameter is generic' do
-      type = Solargraph::ComplexType.parse('Array<generic<T>>').to_typedef_type.union_types.first
+      type = Solargraph::ComplexType.parse('Array<generic<T>>').to_typedef_typeset
       expect(type).to be_generic
     end
 
     it 'is false if no parameters are generic' do
-      type = Solargraph::ComplexType.parse('Array<String>').to_typedef_type.union_types.first
+      type = Solargraph::ComplexType.parse('Array<String>').to_typedef_typeset
       expect(type).not_to be_generic
-    end
-  end
-
-  describe '#instance?' do
-    it 'is true for a non-Class/Module base' do
-      expect(described_class.new('String')).to be_instance
-    end
-
-    it 'is false for a Class base' do
-      expect(described_class.new('Class', 'String')).not_to be_instance
     end
   end
 end

@@ -7,8 +7,8 @@ module Solargraph
       #
       class Cache
         # @param key [Key]
-        # @param default [Type, Array(Array<Pin::Base>, Pin::Closure), nil]
-        # @return [Type, Array(Array<Pin::Base>, Pin::Closure), nil]
+        # @param default [Typeset, Array(Array<Pin::Base>, Pin::Closure), nil]
+        # @return [Typeset, Array(Array<Pin::Base>, Pin::Closure), nil]
         def fetch key, default = nil
           Solargraph.logger.warn "HIT A CACHED MEMO: #{key.filename}" if data.key?(key)
           return data[key].value if data.key?(key)

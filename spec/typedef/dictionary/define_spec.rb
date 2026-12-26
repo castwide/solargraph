@@ -45,7 +45,7 @@ describe Solargraph::Typedef::Dictionary do
       )
 
       pins = dictionary_for(code, [5, 14]).define
-      expect(pins.first.typedef_type.to_s).to eq('Array[klass]')
+      expect(pins.first.typedef_typeset.to_s).to eq('Array[klass]')
     end
 
     it 'follows constant chains' do
@@ -165,7 +165,7 @@ describe Solargraph::Typedef::Dictionary do
       pins = dictionary_for(code, [6, 22]).define
       expect(pins).to be_one
       expect(pins.first.path).to eq('Example#bar')
-      expect(pins.first.typedef_type.to_s).to eq('String')
+      expect(pins.first.typedef_typeset.to_s).to eq('String')
     end
 
     it 'resolves relative namespaces in parameters' do
@@ -183,7 +183,7 @@ describe Solargraph::Typedef::Dictionary do
       )
       pins = dictionary_for(code, [7, 14]).define
       expect(pins).to be_one
-      expect(pins.first.typedef_type.to_s).to eq('Container::External')
+      expect(pins.first.typedef_typeset.to_s).to eq('Container::External')
     end
   end
 end

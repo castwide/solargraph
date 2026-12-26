@@ -5,13 +5,13 @@ module Solargraph
     module Memoizer
       # A memoized value stored in Memoizer::Cache
       class Memo
-        # @return [Type, Array(Array<Pin::Base>, Pin::Closure)]
+        # @return [Typeset, Array(Array<Pin::Base>, Pin::Closure)]
         attr_reader :value
 
         # @return [Array<String>]
         attr_reader :stack
 
-        # @param value [Type, Array(Array<Pin::Base>, Pin::Closure)] The memoized value
+        # @param value [Typeset, Array(Array<Pin::Base>, Pin::Closure)] The memoized value
         # @param stack [Array<String>] The files processed for this memo
         def initialize value, stack
           @value = value

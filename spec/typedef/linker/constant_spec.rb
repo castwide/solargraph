@@ -13,9 +13,9 @@ describe Solargraph::Typedef::Linker::Constant do
     dictionary = double(Solargraph::Typedef::Dictionary, api_map: api_map)
     constant = described_class.new(dictionary, link, api_map.get_path_pins('Example').first)
     result = constant.resolve.first
-    type = result.typedef_type
-    expect(type.to_s).to eq('Class[String]')
-    expect(type).to be_rooted
+    typeset = result.typedef_typeset
+    expect(typeset.to_s).to eq('Class[String]')
+    expect(typeset).to be_rooted
   end
 
   it 'resolves relative paths' do
@@ -30,8 +30,8 @@ describe Solargraph::Typedef::Linker::Constant do
     dictionary = double(Solargraph::Typedef::Dictionary, api_map: api_map)
     constant = described_class.new(dictionary, link, api_map.get_path_pins('Example').first)
     result = constant.resolve.first
-    type = result.typedef_type
-    expect(type.to_s).to eq('Class[Example::String]')
-    expect(type).to be_rooted
+    typeset = result.typedef_typeset
+    expect(typeset.to_s).to eq('Class[Example::String]')
+    expect(typeset).to be_rooted
   end
 end

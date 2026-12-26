@@ -2,8 +2,8 @@
 
 # A minimal test double for a hypothetical third Type kind. Not a real
 # feature - just enough to prove a new kind can subclass Solargraph::Type
-# and work at an existing call site (Union's own construction and
-# predicates) without any change to Typeset, Union, or Concrete.
+# and work at an existing call site (Typeset's own construction and
+# predicates) without any change to Typeset or Concrete.
 #
 # Represents an intersection-equivalent: "every one of these conjuncts
 # must hold at once".
@@ -31,10 +31,6 @@ class TypeSpecConjunction < Solargraph::Type
 
   def flat_types
     conjuncts.flat_map(&:flat_types)
-  end
-
-  def all
-    conjuncts
   end
 
   def to_complex_type
@@ -99,10 +95,6 @@ shared_examples 'a Type' do
     expect(subject.flat_types).to be_an(Array)
   end
 
-  it 'answers all' do
-    expect(subject.all).to be_an(Array)
-  end
-
   it 'answers expand' do
     expect(subject.expand({})).to be_a(Solargraph::Type)
   end
@@ -123,7 +115,7 @@ describe Solargraph::Type do
     it_behaves_like 'a Type'
   end
 
-  describe Solargraph::Typedef::Union do
+  describe Solargraph::Typedef::Typeset do
     subject { described_class.new([Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('String'))]) }
 
     it_behaves_like 'a Type'
@@ -144,16 +136,16 @@ describe Solargraph::Type do
     let(:comparable_type) { Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Comparable')) }
     let(:conjunction) { TypeSpecConjunction.new([string_type, comparable_type]) }
 
-    it 'passes through Union.new unmodified and participates in its predicates' do
-      union = Solargraph::Typedef::Union.new([conjunction, Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Integer'))])
+    it 'passes through Typeset.new unmodified and participates in its predicates' do
+      typeset = Solargraph::Typedef::Typeset.new([conjunction, Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Integer'))])
 
-      expect(union.union_types).to include(conjunction)
-      expect(union.to_s).to eq('String & Comparable | Integer')
+      expect(typeset.types).to include(conjunction)
+      expect(typeset.to_s).to eq('String & Comparable | Integer')
       # Neither Path defaults to rooted, so the conjunction - and the
-      # union it's mixed into - correctly report unrooted without
+      # typeset it's mixed into - correctly report unrooted without
       # Typeset#rooted? ever being told this kind exists.
       expect(conjunction.rooted?).to be(false)
-      expect(union.rooted?).to be(false)
+      expect(typeset.rooted?).to be(false)
     end
   end
 end

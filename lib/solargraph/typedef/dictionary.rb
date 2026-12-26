@@ -53,38 +53,38 @@ module Solargraph
         Typedef.memos.fetch memo_key(:define), [] do
           pins, receiver = define_from_chain
           pins.map { |pin| pin.proxy(Expansions::Macros.expand(api_map, pin, receiver).to_complex_type) }
-              .map { |pin| pin.proxy(pin.typedef_type.resolve_rooted(api_map, pin.gates).to_complex_type) }
+              .map { |pin| pin.proxy(pin.typedef_typeset.resolve_rooted(api_map, pin.gates).to_complex_type) }
         end
       end
 
       # Get the first declared return type without inference.
       #
-      # @return [Union]
+      # @return [Typeset]
       def declare
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:declare), Union::UNDEFINED do
+        Typedef.memos.fetch memo_key(:declare), Typeset::UNDEFINED do
           typify infer: false
         end
       end
 
       # Get the first declared return type or infer the type from code.
       #
-      # @return [Union]
+      # @return [Typeset]
       def infer
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:infer), Union::UNDEFINED do
+        Typedef.memos.fetch memo_key(:infer), Typeset::UNDEFINED do
           typify infer: true
         end
       end
 
-      # @return [Concrete, Union]
+      # @return [Typeset]
       def context
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:context), Union::UNDEFINED do
-          break closure.binder.to_typedef_type if chain.links.one?
+        Typedef.memos.fetch memo_key(:context), Typeset::UNDEFINED do
+          break closure.binder.to_typedef_typeset if chain.links.one?
 
           _pins, receiver = define_from_chain
-          Filter.new(api_map, [receiver], receiver, infer: true).type
+          Filter.new(api_map, [receiver], receiver, infer: true).typeset
         end
       end
 
@@ -103,10 +103,10 @@ module Solargraph
 
       def typify infer: true
         pins, receiver = define_from_chain
-        return Union::UNDEFINED if pins.empty?
+        return Typeset::UNDEFINED if pins.empty?
 
         Filter.new(api_map, pins, receiver, infer: infer)
-              .type
+              .typeset
               .resolve_rooted(api_map, receiver&.gates || [''])
       end
 
@@ -123,7 +123,7 @@ module Solargraph
           break if index == last_index
 
           proxy = Filter.new(api_map, pins, receiver).proxy
-          return [[], receiver] if proxy.typedef_type.undefined?
+          return [[], receiver] if proxy.typedef_typeset.undefined?
           receiver = proxy
         end
         [pins, receiver]

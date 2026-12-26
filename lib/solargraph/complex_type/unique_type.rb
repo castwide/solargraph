@@ -627,8 +627,7 @@ module Solargraph
         self.class.can_root_name?(name_to_check)
       end
 
-      # @return [Typedef::Concrete, Typedef::Union]
-      def to_typedef_type
+      def to_typedef_typeset
         # @todo Quick and dirty hack
         return Typedef::Concrete.new(Typedef.tokenize(to_s)) if to_s.start_with?('generic<')
 
@@ -638,11 +637,11 @@ module Solargraph
           Typedef::Concrete.new(base)
         else
           params = if name == 'Hash'
-                     all_params.map(&:to_typedef_type)
+                     all_params.map(&:to_typedef_typeset)
                    else
-                     [Typedef::Union.new([all_params.map(&:to_typedef_type)])]
+                     [Typedef::Typeset.new([all_params.map(&:to_typedef_typeset)])]
                    end
-          Typedef::Union.new([Typedef::Concrete.new(base, *params)])
+          Typedef::Typeset.new([Typedef::Concrete.new(base, *params)])
         end
       end
 
