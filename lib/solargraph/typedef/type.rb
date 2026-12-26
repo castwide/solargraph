@@ -12,6 +12,7 @@ module Solargraph
         @params = params.map { |par| Typedef.tokenize(par) }
       end
 
+      # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         new_base = base.expand(named_values)
         new_params = params.map { |par| par.expand(named_values) }
