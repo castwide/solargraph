@@ -68,6 +68,14 @@ class TypeSpecConjunction < Solargraph::Type
   def generic?
     conjuncts.any?(&:generic?)
   end
+
+  def undefined?
+    conjuncts.all?(&:undefined?)
+  end
+
+  def defined?
+    !undefined?
+  end
 end
 
 shared_examples 'a Type' do

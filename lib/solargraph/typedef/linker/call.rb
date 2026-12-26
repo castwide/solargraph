@@ -276,13 +276,11 @@ module Solargraph
         # The names, e.g., +generic<X>+, of the generic tokens within a
         # Typedef node.
         #
-        # @param node [Typedef::Typeset, Typedef::Concrete, Typedef::Path, Typedef::Token]
+        # @param node [Type, Typedef::Path, Typedef::Token]
         # @return [Array<String>]
         def generic_names node
           case node
-          when Typedef::Typeset
-            node.all.flat_map { |type| generic_names type }
-          when Typedef::Concrete
+          when Type
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
             node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
@@ -379,13 +377,11 @@ module Solargraph
         # True if the given Typedef node contains a +self+ token, either
         # as a base or nested within parameters.
         #
-        # @param node [Typedef::Typeset, Typedef::Concrete, Typedef::Token, Typedef::Path]
+        # @param node [Type, Typedef::Token, Typedef::Path]
         # @return [Boolean]
         def selfy? node
           case node
-          when Typedef::Typeset
-            node.all.any? { |type| selfy?(type) }
-          when Typedef::Concrete
+          when Type
             node.all.any? { |part| selfy?(part) }
           when Typedef::Token
             node.name == 'self'

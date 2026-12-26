@@ -12,7 +12,7 @@ module Solargraph
         @name = name
       end
 
-      # @param named_values [Hash{String => Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @param named_values [Hash{String => String, Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         return self unless named_values[name]
         if name == 'self' && named_values[name].is_a?(Typedef::Union)

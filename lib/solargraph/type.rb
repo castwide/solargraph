@@ -15,7 +15,7 @@ module Solargraph
   # with their own narrower protocol.
   #
   # rooted?, resolved? and expanded? hold only if every element does,
-  # recursively; nullable? holds if any element could be nil.
+  # recursively.
   #
   # @abstract
   # rubocop:disable Lint/EmptyClass
@@ -26,7 +26,7 @@ module Solargraph
     #   @abstract
     #   Substitute named generic tokens with concrete values throughout
     #   this element's structure.
-    #   @param named_values [Hash{String => Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
+    #   @param named_values [Hash{String => String, Typedef::Concrete, Typedef::Union, Typedef::Path, Typedef::Token}]
     #   @return [Type]
 
     # @!method resolve_rooted(api_map, gates)

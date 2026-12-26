@@ -11,11 +11,11 @@ describe Solargraph::Type do
   end
 
   # Every subclass defined under lib/, so a new type class is checked
-  # without being listed. Solargraph autoloads its classes, so every
-  # constant under it loads first. Spec doubles load in an order that
-  # varies by run, so classes defined elsewhere are left out.
-  # Typedef::Typeset is abstract.
+  # without being listed. Spec doubles load in an order that varies by
+  # run, so classes defined elsewhere are left out. Typedef::Typeset is
+  # abstract.
   let(:implementations) do
+    # Class#subclasses sees only loaded classes, and Solargraph autoloads.
     modules = [Solargraph]
     modules.each do |mod|
       mod.constants.map { |name| mod.const_get(name) }

@@ -26,8 +26,8 @@ module Solargraph
       def reduce
         return type if type.undefined?
 
-        tree.reduce(type) do |set, node|
-          narrow_at(set, node, position)
+        tree.reduce(type) do |narrowed, node|
+          narrow_at(narrowed, node, position)
         end
       end
 
@@ -49,7 +49,7 @@ module Solargraph
         return union unless check
 
         name, negated = check
-        matches = ->(type) { type.to_s.delete_prefix('::') == name.delete_prefix('::') }
+        matches = ->(member) { member.to_s.delete_prefix('::') == name.delete_prefix('::') }
         satisfied = negated ? !polarity : polarity
         kept = satisfied ? union.union_types.select(&matches) : union.union_types.reject(&matches)
         result = Union.new(kept)
