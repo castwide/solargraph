@@ -12,11 +12,14 @@ module Solargraph
         @name = name
       end
 
+      # @param named_values [Hash{String => Typeset, Type, Path, String}]
+      # @return [Path, Token, Typeset, Type]
       def expand named_values
-        return self unless named_values[name]
-        if name == 'self' && named_values[name].is_a?(Typedef::Typeset)
-          Typedef::Typeset.new(named_values[name].types.map do |type|
-            if %w[Class Module].include?(type.base.name)
+        bound = named_values[name]
+        return self unless bound
+        if name == 'self' && (bound.is_a?(Typedef::Typeset) || bound.is_a?(Typedef::Type))
+          Typedef::Typeset.new(Typedef::Typeset.new([bound]).types.map do |type|
+            if type.is_a?(Typedef::Type) && %w[Class Module].include?(type.base.name)
               if type.params.empty?
                 Typeset::UNDEFINED
               else
@@ -27,7 +30,7 @@ module Solargraph
             end
           end)
         else
-          Typedef.tokenize(named_values[name])
+          Typedef.tokenize(bound)
         end
       end
 

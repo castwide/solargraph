@@ -3,9 +3,10 @@
 module Solargraph
   module Typedef
     class Typeset
+      # @return [Array<Type, Typeset, Path>]
       attr_reader :types
 
-      # @param types [Array<Typeset, Type>]
+      # @param types [Array<Typeset, Type, Path, Token>]
       def initialize types
         # @todo Slightly naive reduction of nested typesets to types
         @types = types.flat_map do |type_or_set|
@@ -70,7 +71,7 @@ module Solargraph
 
       # True if the type is one of the literal types, +true+ or +false+.
       #
-      # @param type [Type, Path, Token]
+      # @param type [Type, Typeset, Path, Token]
       # @return [Boolean]
       def boolean_literal? type
         return false unless type.respond_to?(:params)
