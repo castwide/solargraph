@@ -201,7 +201,7 @@ module Solargraph
       end
 
       # @return [Typedef::Union]
-      def typedef_typeset
+      def typedef_type
         # Proxied pins should already have their types declared
         return super if proxied?
 
@@ -209,7 +209,7 @@ module Solargraph
         return super unless tag
 
         type = ComplexType.try_parse(*tag.types)
-        type.to_typedef_typeset
+        type.to_typedef_type
       end
 
       # The parameter's zero-based location in the block's signature.

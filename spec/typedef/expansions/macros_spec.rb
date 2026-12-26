@@ -13,7 +13,7 @@ describe Solargraph::Typedef::Expansions::Macros do
     ))
     api_map = Solargraph::ApiMap.new.map(source)
     pin = api_map.get_path_pins('Example#foo').first
-    typeset = described_class.expand(api_map, pin, nil)
-    expect(typeset.to_s).to eq('Array[klass]')
+    type = described_class.expand(api_map, pin, nil)
+    expect(type.to_s).to eq('Array[klass]')
   end
 end

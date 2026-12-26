@@ -137,15 +137,15 @@ describe Solargraph::Type do
     let(:conjunction) { TypeSpecConjunction.new([string_type, comparable_type]) }
 
     it 'passes through Union.new unmodified and participates in its predicates' do
-      typeset = Solargraph::Typedef::Union.new([conjunction, Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Integer'))])
+      union = Solargraph::Typedef::Union.new([conjunction, Solargraph::Typedef::Concrete.new(Solargraph::Typedef.tokenize('Integer'))])
 
-      expect(typeset.union_types).to include(conjunction)
-      expect(typeset.to_s).to eq('String & Comparable | Integer')
+      expect(union.union_types).to include(conjunction)
+      expect(union.to_s).to eq('String & Comparable | Integer')
       # Neither Path defaults to rooted, so the conjunction - and the
-      # typeset it's mixed into - correctly report unrooted without
+      # union it's mixed into - correctly report unrooted without
       # Typeset#rooted? ever being told this kind exists.
       expect(conjunction.rooted?).to be(false)
-      expect(typeset.rooted?).to be(false)
+      expect(union.rooted?).to be(false)
     end
   end
 end
