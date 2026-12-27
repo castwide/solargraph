@@ -62,7 +62,6 @@ module Solargraph
 
       # @param api_map [ApiMap]
       # @param gates [Array<String>]
-      # @return [self]
       def resolve_rooted api_map, gates
         self.class.new(members.map { |type| type.resolve_rooted(api_map, gates) })
       end

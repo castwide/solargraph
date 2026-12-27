@@ -2,11 +2,11 @@
 
 module Solargraph
   module Typedef
-    # Reduce an array of pins and their receiver to a type or proxy pin.
+    # Reduce an array of pins and their receiver to a typeset or proxy pin.
     #
     # The Dictionary determines the selection of pins that can define the
     # return type of a given Chain. The Filter collates them into a single
-    # type.
+    # Typeset.
     #
     class Filter
       attr_reader :api_map, :pins, :receiver
@@ -32,7 +32,7 @@ module Solargraph
         @infer
       end
 
-      # @return [Type, Union]
+      # @return [Union]
       def typeset
         case pins.first
         when Pin::BaseVariable
@@ -52,7 +52,7 @@ module Solargraph
 
       private
 
-      # @return [Type, Union]
+      # @return [Union]
       def first_declared_or_combined
         return first_declared if first_declared.defined? || !infer?
 
@@ -65,7 +65,7 @@ module Solargraph
         Union.new(inferred)
       end
 
-      # @return [Type, Union]
+      # @return [Union]
       def first_declared_or_inferred
         return declared_types if declared_types.defined? || !infer?
 
@@ -82,7 +82,7 @@ module Solargraph
       # own type, e.g., +nil?+ returns +true+ for +nil+ and +false+ for every
       # other type.
       #
-      # @return [Type, Union]
+      # @return [Union]
       def declared_types
         @declared_types ||= begin
           declared = union_receiver? ? pins.map(&:typedef_typeset).select(&:defined?) : []
@@ -97,7 +97,6 @@ module Solargraph
         ComplexType.new([receiver.context]).to_typedef_typeset.union_types.length > 1
       end
 
-      # @return [Type, Union]
       def first_declared
         @first_declared ||= begin
           found = pins.find { |pin| pin.typedef_typeset.defined? }
@@ -112,7 +111,7 @@ module Solargraph
       # from a context where that constant is not visible by that name.
       #
       # @param pin [Pin::Base]
-      # @return [Type, Union]
+      # @return [Union]
       def expand_root pin
         pin.typedef_typeset.resolve_rooted(api_map, pin.gates)
       end

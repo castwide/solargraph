@@ -28,7 +28,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<String>]
+      # @param gates [Array<Path>]
       # @return [Type]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)
@@ -77,13 +77,6 @@ module Solargraph
       end
 
       def flat_types
-        [self]
-      end
-
-      # A single type is the only alternative of itself.
-      #
-      # @return [Array<Type>]
-      def union_types
         [self]
       end
 

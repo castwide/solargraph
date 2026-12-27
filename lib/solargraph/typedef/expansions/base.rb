@@ -24,7 +24,7 @@ module Solargraph
           @receiver = receiver
         end
 
-        # @return [Type, Union]
+        # @return [Union]
         def expand
           raise 'Not implemented'
         end
