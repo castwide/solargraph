@@ -81,6 +81,7 @@ module Solargraph
       # given type.
       #
       # @param other [Typeset, Type, Path, Token, nil]
+      # @return [Hash{String => Type, Typeset, Path, Token}]
       def extract_generics other
         return {} unless generic? && other
 

@@ -22,6 +22,7 @@ module Solargraph
       # Typeset#extract_generics pairs its members by position.
       #
       # @param other [Type, Typeset, Path, Token, nil]
+      # @return [Hash{String => Type, Typeset, Path, Token}]
       def extract_generics other
         type = Typeset.alternatives([other]).first
         return {} unless generic? && type.is_a?(Type)
