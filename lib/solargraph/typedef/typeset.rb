@@ -75,8 +75,8 @@ module Solargraph
       # True if any member contains the +self+ token.
       #
       # @return [Boolean]
-      def self?
-        members.any?(&:self?)
+      def selfy?
+        members.any?(&:selfy?)
       end
 
       def rooted?

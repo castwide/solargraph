@@ -354,7 +354,7 @@ module Solargraph
         # @return [Pin::Base]
         def expand_self_type pin
           typeset = pin.typedef_typeset
-          return pin unless typeset.self?
+          return pin unless typeset.selfy?
           pin.proxy(typeset.expand({ 'self' => nearest_method_pin.context.to_typedef_typeset }).to_complex_type)
         end
 

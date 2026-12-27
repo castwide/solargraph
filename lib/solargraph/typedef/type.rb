@@ -71,8 +71,8 @@ module Solargraph
       # True if the base or a parameter contains the +self+ token.
       #
       # @return [Boolean]
-      def self?
-        all.any?(&:self?)
+      def selfy?
+        all.any?(&:selfy?)
       end
 
       def nullable?

@@ -59,7 +59,7 @@ module Solargraph
       end
 
       # @return [Boolean]
-      def self?
+      def selfy?
         false
       end
 

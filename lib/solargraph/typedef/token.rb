@@ -60,7 +60,7 @@ module Solargraph
       # True if this is the +self+ token.
       #
       # @return [Boolean]
-      def self?
+      def selfy?
         name == 'self'
       end
 
