@@ -1,5 +1,23 @@
 # frozen_string_literal: true
 
+# Contributes a fixed set of pins to every source map, standing in for
+# the pins a resolved `require` brings in from a gem or the stdlib.
+# Specs assign #pins, register it, and unregister it again afterwards.
+class RbsPinConvention < Solargraph::Convention::Base
+  class << self
+    # @return [Array<Solargraph::Pin::Base>]
+    attr_accessor :pins
+  end
+
+  self.pins = []
+
+  # @param _source_map [Solargraph::SourceMap]
+  # @return [Solargraph::Environ]
+  def local _source_map
+    Solargraph::Environ.new(pins: self.class.pins)
+  end
+end
+
 describe Solargraph::Source::Chain::Call do
   it 'recognizes core methods that return subtypes' do
     api_map = Solargraph::ApiMap.new
@@ -994,6 +1012,23 @@ describe Solargraph::Source::Chain::Call do
     expect(chain.infer(api_map, closure, []).to_s).to eq('Integer')
   end
 
+  it 'skips overloads whose keyword parameters do not match the keyword arguments' do
+    closure = Solargraph::Pin::Namespace.new(name: 'Foo')
+    method = Solargraph::Pin::Method.new(name: 'add', closure: closure, signatures: [])
+    { 'Integer' => [%w[path], []], 'String' => [%w[library version], %w[resolve]] }.each do |klass, (req, opt)|
+      sig = Solargraph::Pin::Signature.new(generics: [], parameters: [], closure: method,
+                                           return_type: Solargraph::ComplexType.parse(klass))
+      req.each { |name| sig.parameters << Solargraph::Pin::Parameter.new(name: name, closure: sig, decl: :kwarg) }
+      opt.each { |name| sig.parameters << Solargraph::Pin::Parameter.new(name: name, closure: sig, decl: :kwoptarg) }
+      method.signatures << sig
+    end
+    api_map = Solargraph::ApiMap.new(pins: [closure, method])
+    call = Solargraph::Parser.chain(Solargraph::Parser.parse("add(library: 'set', version: '1')")).links.last
+    chain = Solargraph::Source::Chain.new([described_class.new('add', nil, call.arguments)])
+
+    expect(chain.infer(api_map, closure, []).to_s).to eq('String')
+  end
+
   it 'defines the matched overload at its own location with its own docs' do
     closure = Solargraph::Pin::Namespace.new(name: 'Foo')
     method = Solargraph::Pin::Method.new(name: 'create', closure: closure, signatures: [])
@@ -1032,6 +1067,123 @@ describe Solargraph::Source::Chain::Call do
     chain = Solargraph::Source::Chain.new([described_class.new('create', nil, [arg])])
 
     expect(chain.infer(api_map, closure, []).to_s).to eq('Integer')
+  end
+
+  # Serves an RBS file's pins through the public Convention extension
+  # point, standing in for the pins a resolved `require` contributes via
+  # DocMap, so these specs exercise calls into a gem/stdlib method.
+  shared_context 'with a Box declared in RBS' do
+    # create a temporary directory with the scope of the spec
+    around do |example|
+      require 'tmpdir'
+      Dir.mktmpdir('rspec-solargraph-') do |dir|
+        @temp_dir = dir
+        example.run
+      end
+    end
+
+    attr_reader :temp_dir
+
+    let(:conversions) do
+      loader = RBS::EnvironmentLoader.new(core_root: nil, repository: RBS::Repository.new(no_stdlib: false))
+      loader.add(path: Pathname(temp_dir))
+      Solargraph::RbsMap::Conversions.new(loader: loader)
+    end
+
+    before do
+      File.write(File.join(temp_dir, 'box.rbs'), rbs)
+      RbsPinConvention.pins = conversions.pins
+      Solargraph::Convention.register RbsPinConvention
+    end
+
+    after do
+      Solargraph::Convention.unregister RbsPinConvention
+      RbsPinConvention.pins = []
+    end
+
+    # @param code [String]
+    # @param position [Array(Integer, Integer)]
+    # @return [Solargraph::ComplexType]
+    def infer_at code, position
+      api_map = Solargraph::ApiMap.new
+      source = Solargraph::Source.load_string(code, 'test.rb')
+      source_map = Solargraph::SourceMap.map(source)
+      api_map.catalog(Solargraph::Bench.new(source_maps: [source_map], live_map: source_map))
+      api_map.clip_at('test.rb', position).infer
+    end
+  end
+
+  context 'with an RBS-declared generic block-form overload accepting a kwrest parameter' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.start: (Integer val, ?String opt1, ?String opt2) -> Box
+                         | [T] (Integer val, ?String opt1, ?String opt2, **untyped opts) { (Integer v) -> T } -> T
+        end
+      RBS
+    end
+
+    it 'matches a trailing keyword argument to a kwrest parameter instead of the next positional parameter' do
+      type = infer_at(%(
+        Box.start(1, "x", foo: true) do |v|
+          v
+        end
+      ), [2, 10])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
+
+    it 'still resolves the block-form overload when no keyword argument is passed' do
+      type = infer_at(%(
+        Box.start(1, "x") do |v|
+          v
+        end
+      ), [2, 10])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
+  end
+
+  context 'with an overload that requires a positional argument a keyword call omits' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.read: (String path, String? sep, ?chomp: bool) -> Integer
+                        | (String path, ?chomp: bool) -> String
+        end
+      RBS
+    end
+
+    it 'skips the overload whose required positional argument is missing' do
+      code = %(
+        Box.read("x", chomp: false)
+      )
+      type = infer_at(code, [1, code.lines[1].chomp.length])
+      expect(type.rooted_tags).to eq('::String')
+    end
+  end
+
+  context 'with overloads that differ only in which keyword(s) they accept' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.add: (path: String) -> Integer
+                       | (library: String, ?resolve_dependencies: untyped) -> String
+        end
+      RBS
+    end
+
+    it 'matches a call by the keyword it actually passes, not an earlier overload with an untyped keyword param' do
+      code = %(
+        Box.add(path: "x")
+      )
+      type = infer_at(code, [1, code.lines[1].chomp.length])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
   end
 
   context 'with an RBS declaration of a core method' do
