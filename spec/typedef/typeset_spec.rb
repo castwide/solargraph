@@ -17,7 +17,7 @@ describe Solargraph::Typedef::Typeset do
   # method that holds only for a union belongs on Typedef::Union.
   it 'defines only methods valid for every kind' do
     expect(described_class.public_instance_methods(false))
-      .to match_array(%i[expand resolve_rooted generic? generic_names selfy? rooted? resolved? expanded? flat_types])
+      .to match_array(%i[expand resolve_rooted generic? generic_names rooted? resolved? expanded? flat_types])
   end
 
   describe '.new' do

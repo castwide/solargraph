@@ -370,4 +370,40 @@ describe Solargraph::Typedef::Dictionary do
     dictionary = described_class.at(api_map, 'test.rb', [7, 15])
     expect(dictionary.infer.to_s).to eq('String | nil')
   end
+
+  it 'expands self within a union return type from super' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @return [self, Integer]
+        def me; end
+      end
+      class Bar < Foo
+        def me
+          super
+        end
+      end
+    ), 'test.rb')
+
+    api_map = Solargraph::ApiMap.new.map(source)
+    dictionary = described_class.at(api_map, 'test.rb', [7, 11])
+    expect(dictionary.infer.to_s).to eq('Bar | Integer')
+  end
+
+  it 'expands self within a type parameter from super' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @return [Array<self>]
+        def all; end
+      end
+      class Bar < Foo
+        def all
+          super
+        end
+      end
+    ), 'test.rb')
+
+    api_map = Solargraph::ApiMap.new.map(source)
+    dictionary = described_class.at(api_map, 'test.rb', [7, 11])
+    expect(dictionary.infer.to_s).to eq('Array[Bar]')
+  end
 end

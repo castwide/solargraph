@@ -12,7 +12,13 @@ module Solargraph
         @name = name
       end
 
+      # Replace this token with its value in +named_values+, unwrapping
+      # +Class<T>+ to +T+ when +self+ is bound to a union. Returns self when
+      # +named_values+ does not name it, so callers can use #equal? to tell
+      # whether anything changed.
+      #
       # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [Token, Path, Type, Typeset]
       def expand named_values
         return self unless named_values[name]
         if name == 'self' && named_values[name].is_a?(Typedef::Union)
@@ -55,13 +61,6 @@ module Solargraph
       # @return [Array<String>]
       def generic_names
         generic? ? [name] : []
-      end
-
-      # True if this is the +self+ token.
-      #
-      # @return [Boolean]
-      def selfy?
-        name == 'self'
       end
 
       def extract_generics token

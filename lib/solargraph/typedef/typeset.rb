@@ -50,9 +50,18 @@ module Solargraph
         members.uniq!(&:to_s)
       end
 
+      # Replace each token in the members that +named_values+ names.
+      # Returns self when nothing was replaced, so callers can use #equal?
+      # to tell whether anything changed.
+      #
       # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [self]
       def expand named_values
-        self.class.new(members.map { |type| type.expand(named_values) })
+        expanded = members.map { |type| type.expand(named_values) }
+        # @sg-ignore https://github.com/apiology/solargraph/pull/591
+        return self if expanded.zip(members).all? { |new, old| new.equal?(old) }
+
+        self.class.new(expanded)
       end
 
       # @param api_map [ApiMap]
@@ -70,13 +79,6 @@ module Solargraph
       # @return [Array<String>]
       def generic_names
         members.flat_map(&:generic_names)
-      end
-
-      # True if any member contains the +self+ token.
-      #
-      # @return [Boolean]
-      def selfy?
-        members.any?(&:selfy?)
       end
 
       def rooted?

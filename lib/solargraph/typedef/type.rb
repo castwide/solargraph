@@ -12,10 +12,18 @@ module Solargraph
         @params = params.map { |par| Typedef.tokenize(par) }
       end
 
+      # Replace each token in the base or parameters that +named_values+
+      # names. Returns self when nothing was replaced, so callers can use
+      # #equal? to tell whether anything changed.
+      #
       # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [Type]
       def expand named_values
         new_base = base.expand(named_values)
         new_params = params.map { |par| par.expand(named_values) }
+        # @sg-ignore https://github.com/apiology/solargraph/pull/591
+        return self if new_base.equal?(base) && new_params.zip(params).all? { |new, old| new.equal?(old) }
+
         Type.new(new_base, *new_params)
       end
 
@@ -65,14 +73,7 @@ module Solargraph
       #
       # @return [Array<String>]
       def generic_names
-        all.flat_map(&:generic_names)
-      end
-
-      # True if the base or a parameter contains the +self+ token.
-      #
-      # @return [Boolean]
-      def selfy?
-        all.any?(&:selfy?)
+        base.generic_names + params.flat_map(&:generic_names)
       end
 
       def nullable?
