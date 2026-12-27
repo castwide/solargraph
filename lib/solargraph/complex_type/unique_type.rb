@@ -564,8 +564,8 @@ module Solargraph
         yield new_type
       end
 
-      # @param named_types [Hash{String => UniqueType}]
-      # @return [UniqueType]
+      # @param named_types [Hash{String => ComplexType}]
+      # @return [UniqueType, ComplexType]
       def expand named_types
         named_types[name] || self
       end
