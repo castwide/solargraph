@@ -413,7 +413,7 @@ module Solargraph
       ComplexType.new(types)
     end
 
-    # @return [Typedef::Union]
+    # @return [Typedef::Type, Typedef::Union]
     def to_typedef_typeset
       # @todo Quick and dirty hack
       return Typedef::Union.new([Typedef::Type::ROOT]) if to_s == 'Class<>'
