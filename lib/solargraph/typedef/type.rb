@@ -28,7 +28,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<Path>]
+      # @param gates [Array<String>]
       # @return [Type]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)

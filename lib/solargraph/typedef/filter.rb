@@ -32,7 +32,7 @@ module Solargraph
         @infer
       end
 
-      # @return [Union]
+      # @return [Type, Union]
       def typeset
         case pins.first
         when Pin::BaseVariable
@@ -111,7 +111,7 @@ module Solargraph
       # from a context where that constant is not visible by that name.
       #
       # @param pin [Pin::Base]
-      # @return [Union]
+      # @return [Type, Typeset]
       def expand_root pin
         pin.typedef_typeset.resolve_rooted(api_map, pin.gates)
       end

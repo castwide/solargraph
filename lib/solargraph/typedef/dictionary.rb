@@ -59,7 +59,7 @@ module Solargraph
 
       # Get the first declared return type without inference.
       #
-      # @return [Union]
+      # @return [Type, Union]
       def declare
         # rubocop:disable-next Lint/UselessDefaultValueArgument
         Typedef.memos.fetch memo_key(:declare), Union::UNDEFINED do
@@ -69,7 +69,7 @@ module Solargraph
 
       # Get the first declared return type or infer the type from code.
       #
-      # @return [Union]
+      # @return [Type, Union]
       def infer
         # rubocop:disable-next Lint/UselessDefaultValueArgument
         Typedef.memos.fetch memo_key(:infer), Union::UNDEFINED do
