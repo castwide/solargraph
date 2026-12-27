@@ -149,4 +149,16 @@ describe Solargraph::Typedef::Typeset do
       expect(complex_type.to_typedef_typeset.to_s).to eq('Array[undefined] | Hash[String, undefined] | String | Integer')
     end
   end
+
+  describe '#rooted?' do
+    it 'is true when every member is rooted' do
+      typeset = described_class.union(%w[::String ::Integer].map { |name| Solargraph::Typedef::Type.new(name) })
+      expect(typeset).to be_rooted
+    end
+
+    it 'is false when a member is not rooted' do
+      typeset = described_class.union(%w[::String Integer].map { |name| Solargraph::Typedef::Type.new(name) })
+      expect(typeset).not_to be_rooted
+    end
+  end
 end
