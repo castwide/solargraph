@@ -80,6 +80,13 @@ module Solargraph
         [self]
       end
 
+      # A single type is the only alternative of itself.
+      #
+      # @return [Array<Type>]
+      def union_types
+        [self]
+      end
+
       def to_s
         "#{base}#{params_to_s}"
       end

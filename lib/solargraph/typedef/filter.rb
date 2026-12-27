@@ -65,7 +65,7 @@ module Solargraph
         Union.new(inferred)
       end
 
-      # @return [Union]
+      # @return [Type, Union]
       def first_declared_or_inferred
         return declared_types if declared_types.defined? || !infer?
 
@@ -82,7 +82,7 @@ module Solargraph
       # own type, e.g., +nil?+ returns +true+ for +nil+ and +false+ for every
       # other type.
       #
-      # @return [Union]
+      # @return [Type, Union]
       def declared_types
         @declared_types ||= begin
           declared = union_receiver? ? pins.map(&:typedef_typeset).select(&:defined?) : []

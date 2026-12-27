@@ -200,7 +200,7 @@ module Solargraph
         super
       end
 
-      # @return [Typedef::Union]
+      # @return [Typedef::Type, Typedef::Union]
       def typedef_typeset
         # Proxied pins should already have their types declared
         return super if proxied?
