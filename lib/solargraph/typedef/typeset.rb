@@ -50,11 +50,6 @@ module Solargraph
         members.uniq!(&:to_s)
       end
 
-      # @return [Array<Typeset, Type>]
-      def all
-        members.dup
-      end
-
       # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
       def expand named_values
         self.class.new(members.map { |type| type.expand(named_values) })
@@ -68,6 +63,20 @@ module Solargraph
 
       def generic?
         members.any?(&:generic?)
+      end
+
+      # The names, e.g., +generic<X>+, of the generic tokens in any member.
+      #
+      # @return [Array<String>]
+      def generic_names
+        members.flat_map(&:generic_names)
+      end
+
+      # True if any member contains the +self+ token.
+      #
+      # @return [Boolean]
+      def self?
+        members.any?(&:self?)
       end
 
       def rooted?

@@ -53,6 +53,16 @@ module Solargraph
         false
       end
 
+      # @return [Array<String>]
+      def generic_names
+        []
+      end
+
+      # @return [Boolean]
+      def self?
+        false
+      end
+
       def extract_generics _
         {}
       end

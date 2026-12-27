@@ -52,6 +52,18 @@ module Solargraph
         name.start_with?('generic<')
       end
 
+      # @return [Array<String>]
+      def generic_names
+        generic? ? [name] : []
+      end
+
+      # True if this is the +self+ token.
+      #
+      # @return [Boolean]
+      def self?
+        name == 'self'
+      end
+
       def extract_generics token
         return unless generic?
         { name => token }

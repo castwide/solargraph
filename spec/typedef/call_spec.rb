@@ -354,4 +354,20 @@ describe Solargraph::Typedef::Dictionary do
     call = Solargraph::Typedef::Linker::Call.new(dictionary, dictionary.chain.links.first, dictionary.closure)
     expect(call.resolve.first.typedef_typeset.to_s).to eq('String')
   end
+
+  it 'infers a generic from the block when the return type also names nil' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @generic T
+        # @yieldreturn [generic<T>]
+        # @return [generic<T>, nil]
+        def bar(&blk); end
+      end
+      Foo.new.bar { 'x' }
+    ), 'test.rb')
+
+    api_map = Solargraph::ApiMap.new.map(source)
+    dictionary = described_class.at(api_map, 'test.rb', [7, 15])
+    expect(dictionary.infer.to_s).to eq('String | nil')
+  end
 end

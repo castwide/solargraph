@@ -60,6 +60,21 @@ module Solargraph
         all.any?(&:generic?)
       end
 
+      # The names, e.g., +generic<X>+, of the generic tokens in the base or
+      # parameters.
+      #
+      # @return [Array<String>]
+      def generic_names
+        all.flat_map(&:generic_names)
+      end
+
+      # True if the base or a parameter contains the +self+ token.
+      #
+      # @return [Boolean]
+      def self?
+        all.any?(&:self?)
+      end
+
       def nullable?
         base.to_s == 'nil'
       end

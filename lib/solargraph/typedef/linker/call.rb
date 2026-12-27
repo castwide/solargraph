@@ -249,7 +249,7 @@ module Solargraph
           typeset = pin.typedef_typeset
           return pin unless typeset.generic?
 
-          names = (generic_names(pin.block.typedef_typeset) & generic_names(typeset)).uniq
+          names = (pin.block.typedef_typeset.generic_names & typeset.generic_names).uniq
           return pin if names.empty?
           return pin if block_passed_by_reference?
 
@@ -270,24 +270,6 @@ module Solargraph
 
           link.block.links.any? do |block_link|
             block_link.is_a?(Source::Chain::BlockSymbol) || block_link.is_a?(Source::Chain::BlockVariable)
-          end
-        end
-
-        # The names, e.g., +generic<X>+, of the generic tokens within a
-        # Typedef node.
-        #
-        # @param node [Typedef::Typeset, Typedef::Type, Typedef::Path, Typedef::Token]
-        # @return [Array<String>]
-        def generic_names node
-          case node
-          when Typedef::Typeset
-            node.all.flat_map { |type| generic_names type }
-          when Typedef::Type
-            node.all.flat_map { |part| generic_names part }
-          when Typedef::Token
-            node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
-          else
-            []
           end
         end
 
@@ -372,26 +354,8 @@ module Solargraph
         # @return [Pin::Base]
         def expand_self_type pin
           typeset = pin.typedef_typeset
-          return pin unless selfy?(typeset)
+          return pin unless typeset.self?
           pin.proxy(typeset.expand({ 'self' => nearest_method_pin.context.to_typedef_typeset }).to_complex_type)
-        end
-
-        # True if the given Typedef node contains a +self+ token, either
-        # as a base or nested within parameters.
-        #
-        # @param node [Typedef::Typeset, Typedef::Type, Typedef::Token, Typedef::Path]
-        # @return [Boolean]
-        def selfy? node
-          case node
-          when Typedef::Typeset
-            node.all.any? { |type| selfy?(type) }
-          when Typedef::Type
-            node.all.any? { |part| selfy?(part) }
-          when Typedef::Token
-            node.name == 'self'
-          else
-            false
-          end
         end
 
         def nearest_method_pin

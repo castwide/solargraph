@@ -17,7 +17,7 @@ describe Solargraph::Typedef::Typeset do
   # method that holds only for a union belongs on Typedef::Union.
   it 'defines only methods valid for every kind' do
     expect(described_class.public_instance_methods(false))
-      .to match_array(%i[all expand resolve_rooted generic? rooted? resolved? expanded? flat_types])
+      .to match_array(%i[expand resolve_rooted generic? generic_names self? rooted? resolved? expanded? flat_types])
   end
 
   describe '.new' do
@@ -51,7 +51,7 @@ describe Solargraph::Typedef::Typeset do
     it 'inherits expand and builds the same subclass via self.class.new' do
       expanded = conjunction.expand({})
       expect(expanded).to be_a(TypesetSpecConjunction)
-      expect(expanded.all.map(&:to_s)).to eq(%w[String Array])
+      expect(expanded.flat_types.map(&:to_s)).to eq(%w[String Array])
     end
 
     # Typeset only documents the per-kind methods via @!method stubs. A
