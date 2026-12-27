@@ -280,7 +280,9 @@ module Solargraph
         # @return [Array<String>]
         def generic_names node
           case node
-          when Typedef::Typeset, Typedef::Type
+          when Typedef::Typeset
+            node.all.flat_map { |type| generic_names type }
+          when Typedef::Type
             node.all.flat_map { |part| generic_names part }
           when Typedef::Token
             node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
@@ -381,7 +383,9 @@ module Solargraph
         # @return [Boolean]
         def selfy? node
           case node
-          when Typedef::Typeset, Typedef::Type
+          when Typedef::Typeset
+            node.all.any? { |type| selfy?(type) }
+          when Typedef::Type
             node.all.any? { |part| selfy?(part) }
           when Typedef::Token
             node.name == 'self'

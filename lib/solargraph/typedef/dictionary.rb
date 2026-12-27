@@ -77,7 +77,7 @@ module Solargraph
         end
       end
 
-      # @return [Type, Typeset]
+      # @return [Typeset]
       def context
         # rubocop:disable-next Lint/UselessDefaultValueArgument
         Typedef.memos.fetch memo_key(:context), Union::UNDEFINED do
