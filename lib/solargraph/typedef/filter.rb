@@ -2,11 +2,11 @@
 
 module Solargraph
   module Typedef
-    # Reduce an array of pins and their receiver to a typeset or proxy pin.
+    # Reduce an array of pins and their receiver to a type or proxy pin.
     #
     # The Dictionary determines the selection of pins that can define the
     # return type of a given Chain. The Filter collates them into a single
-    # Typeset.
+    # type.
     #
     class Filter
       attr_reader :api_map, :pins, :receiver
@@ -52,7 +52,7 @@ module Solargraph
 
       private
 
-      # @return [Union]
+      # @return [Type, Union]
       def first_declared_or_combined
         return first_declared if first_declared.defined? || !infer?
 
@@ -97,6 +97,7 @@ module Solargraph
         ComplexType.new([receiver.context]).to_typedef_typeset.union_types.length > 1
       end
 
+      # @return [Type, Union]
       def first_declared
         @first_declared ||= begin
           found = pins.find { |pin| pin.typedef_typeset.defined? }
@@ -111,7 +112,7 @@ module Solargraph
       # from a context where that constant is not visible by that name.
       #
       # @param pin [Pin::Base]
-      # @return [Type, Typeset]
+      # @return [Type, Union]
       def expand_root pin
         pin.typedef_typeset.resolve_rooted(api_map, pin.gates)
       end
