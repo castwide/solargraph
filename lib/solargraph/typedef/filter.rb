@@ -32,7 +32,7 @@ module Solargraph
         @infer
       end
 
-      # @return [Union]
+      # @return [Typeset]
       def typeset
         case pins.first
         when Pin::BaseVariable
