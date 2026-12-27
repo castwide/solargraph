@@ -227,6 +227,28 @@ describe Solargraph::Library do
   end
 
   describe '#references_from' do
+    it 'keeps references to a parameter within its defining method' do
+      library = described_class.new(Solargraph::Workspace.new('*'))
+      library.merge Solargraph::Source.load_string(<<~RUBY, 'one.rb')
+        def first(n)
+          n + 1
+        end
+
+        def second(n)
+          n * 2
+        end
+      RUBY
+      library.merge Solargraph::Source.load_string(<<~RUBY, 'two.rb')
+        def third(n)
+          n - 3
+        end
+      RUBY
+      library.catalog
+
+      locs = library.references_from('one.rb', 0, 10)
+      expect(locs.map { |loc| [loc.filename, loc.range.start.line] }).to eq([['one.rb', 0], ['one.rb', 1]])
+    end
+
     it 'collects references to a new method on a constant from assignment of Class.new' do
       workspace = Solargraph::Workspace.new('*')
       library = described_class.new(workspace)
@@ -477,10 +499,13 @@ describe Solargraph::Library do
       expect(from_def.first.range.start.column).to eq(12)
     end
 
-    it 'includes block parameters in references' do
+    it 'keeps references to a block parameter within its defining block' do
       library = described_class.new(Solargraph::Workspace.new('*'))
       source = Solargraph::Source.load_string(%(
       100.times do |foo|
+        puts foo
+      end
+      10.times do |foo|
         puts foo
       end
     ), 'test.rb', 1)
