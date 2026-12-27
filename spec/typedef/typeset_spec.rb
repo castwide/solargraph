@@ -18,6 +18,30 @@ describe Solargraph::Typedef::Typeset do
     end
   end
 
+  describe '.union' do
+    it 'returns the lone type' do
+      type = Solargraph::Typedef::Type.new('String')
+      expect(described_class.union([type, Solargraph::Typedef::Type.new('String')])).to be(type)
+    end
+
+    it 'returns Boolean for true and false' do
+      union = described_class.union([Solargraph::Typedef::Type.new('true'), Solargraph::Typedef::Type.new('false')])
+      expect(union).to be(Solargraph::Typedef::Typeset::BOOLEAN)
+    end
+
+    it 'returns a typeset for several types' do
+      union = described_class.union([Solargraph::Typedef::Type.new('String'), Solargraph::Typedef::Type.new('Integer')])
+      expect(union.to_s).to eq('String | Integer')
+    end
+  end
+
+  it 'asserts it was not built with one member' do
+    with_env_var('SOLARGRAPH_ASSERTS', 'on') do
+      expect { described_class.new([Solargraph::Typedef::Type.new('String')]) }
+        .to raise_error(RuntimeError, /Typeset built with the one member String/)
+    end
+  end
+
   describe '#to_complex_type' do
     it 'converts to complex types' do
       type1 = Solargraph::Typedef::Type.new(Solargraph::Typedef.tokenize('Array'))
@@ -50,6 +74,14 @@ describe Solargraph::Typedef::Typeset do
     end
   end
 
+  describe '#extract_generics' do
+    it 'pairs its first member with a type' do
+      typeset = Solargraph::ComplexType.parse('generic<T>, nil').to_typedef_typeset
+      type = Solargraph::ComplexType.parse('String').to_typedef_typeset
+      expect(typeset.extract_generics(type).transform_values(&:to_s)).to eq({ 'generic<T>' => 'String' })
+    end
+  end
+
   describe '#nullable?' do
     it 'returns true with a nil return type' do
       complex_type = Solargraph::ComplexType.parse('String, nil')
@@ -68,6 +100,35 @@ describe Solargraph::Typedef::Typeset do
   # because they're specific to the Typedef library. They'll eventually get
   # deprecated along with the ComplexType library itself.
   describe 'ComplexType#to_typedef_typeset' do
+    # @param node [Solargraph::Typedef::Typeset, Solargraph::Typedef::Type, Solargraph::Typedef::Path,
+    #   Solargraph::Typedef::Token]
+    # @return [String]
+    def shape node
+      case node
+      when Solargraph::Typedef::Typeset
+        "Typeset { #{node.types.map { |member| shape(member) }.join(', ')} }"
+      when Solargraph::Typedef::Type
+        return shape(node.base) if node.params.empty?
+
+        "#{shape(node.base)} [ #{node.params.map { |param| shape(param) }.join(', ')} ]"
+      else
+        node.to_s
+      end
+    end
+
+    {
+      'String' => 'String',
+      'String, Integer' => 'Typeset { String, Integer }',
+      'Array<String, Integer>' => 'Array [ Typeset { String, Integer } ]',
+      'Array<Array<Integer>>' => 'Array [ Array [ Integer ] ]',
+      'Array(String, Integer)' => 'Tuple [ String, Integer ]',
+      'Hash{String => Integer}' => 'Hash [ String, Integer ]'
+    }.each do |tag, expected|
+      it "converts #{tag} to #{expected}" do
+        expect(shape(Solargraph::ComplexType.parse(tag).to_typedef_typeset)).to eq(expected)
+      end
+    end
+
     it 'handles complex types with hashes' do
       complex_type = Solargraph::ComplexType.parse('Hash{String => Integer}')
       expect(complex_type.to_typedef_typeset.to_s).to eq('Hash[String, Integer]')

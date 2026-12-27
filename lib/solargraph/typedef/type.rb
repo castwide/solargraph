@@ -18,7 +18,12 @@ module Solargraph
         Type.new(new_base, *new_params)
       end
 
-      def extract_generics type
+      # Pairs this type with the first alternative of the given type, as
+      # Typeset#extract_generics pairs its members by position.
+      #
+      # @param other [Type, Typeset, Path, Token, nil]
+      def extract_generics other
+        type = Typeset.alternatives([other]).first
         return {} unless generic? && type.is_a?(Type)
 
         extracted = base.extract_generics(type.base) || {}
@@ -27,7 +32,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<Path>]
+      # @param gates [Array<String>]
       # @return [Type]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)
@@ -76,6 +81,13 @@ module Solargraph
       end
 
       def flat_types
+        [self]
+      end
+
+      # The alternatives, any one of which describes the value.
+      #
+      # @return [Array<Type>]
+      def alternatives
         [self]
       end
 

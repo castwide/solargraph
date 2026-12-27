@@ -26,4 +26,16 @@ describe Solargraph::Typedef::Expansions::Inference do
     typeset = described_class.expand(api_map, pin, pin.closure)
     expect(typeset).to be_undefined
   end
+
+  it 'is undefined for a block parameter from a file the api map lacks' do
+    source = Solargraph::Source.load_string(%(
+      [1].each do |x|
+        x
+      end
+    ), 'test.rb')
+    source_map = Solargraph::ApiMap.new.map(source).source_map('test.rb')
+    block = source_map.pins.grep(Solargraph::Pin::Block).first
+    param = source_map.locals.find { |pin| pin.name == 'x' }
+    expect(described_class.expand(Solargraph::ApiMap.new, param, block)).to be_undefined
+  end
 end

@@ -79,7 +79,7 @@ module Solargraph
             return [Pin::ProxyType.anonymous(ComplexType.parse('::Class'))]
           end
           # @todo Quick and dirty hack to force UniqueType to ComplexType
-          types = ComplexType.new([receiver.context]).to_typedef_typeset.types
+          types = ComplexType.new([receiver.context]).to_typedef_typeset.alternatives
           # Each member of a union of types defines the call on its own, e.g.,
           # +nil?+ returns +true+ for +nil+ and +false+ for every other type, so
           # unions are resolved one type at a time, and each member binds +self+
@@ -155,7 +155,7 @@ module Solargraph
           typeset = pin.typedef_typeset
           return pin unless typeset.defined?
 
-          pin.proxy(typeset.expand({ 'self' => Typeset.new([type]) }).to_complex_type)
+          pin.proxy(typeset.expand({ 'self' => type }).to_complex_type)
         end
 
         # The pins that define a method call for the specified types. Methods
@@ -316,7 +316,7 @@ module Solargraph
             arg = link.arguments[idx]
             next if arg.nil?
             token = Typedef.tokenize(Solargraph::Parser::ParserGem::NodeMethods.simple_convert(arg.node))
-            named_values[param.name] = Typeset.new([Type.new(token)])
+            named_values[param.name] = Type.new(token)
           end
           pin.proxy(pin.typedef_typeset.expand(named_values).to_complex_type)
         end

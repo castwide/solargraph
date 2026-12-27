@@ -35,9 +35,11 @@ describe Solargraph::Typedef::Token do
       expect(token.expand({ 'self' => type }).to_s).to eq('String')
     end
 
-    it 'expands self bound to a Class<String> typeset to String' do
-      typeset = Solargraph::Typedef::Typeset.new([Solargraph::Typedef::Type.new('Class', 'String')])
-      expect(token.expand({ 'self' => typeset }).to_s).to eq('String')
+    it 'expands self bound to a typeset of Class<String> and Integer to String | Integer' do
+      typeset = Solargraph::Typedef::Typeset.new(
+        [Solargraph::Typedef::Type.new('Class', 'String'), Solargraph::Typedef::Type.new('Integer')]
+      )
+      expect(token.expand({ 'self' => typeset }).to_s).to eq('String | Integer')
     end
 
     it 'expands self bound to a type whose base is a typeset' do
@@ -48,16 +50,16 @@ describe Solargraph::Typedef::Token do
       expect(token.expand({ 'self' => type }).to_s).to eq('String | Integer')
     end
 
-    it 'expands self bound to a typeset holding a path to that path' do
+    it 'expands self bound to a path to that path' do
       unwrapped = token.expand({ 'self' => Solargraph::Typedef::Type.new('Class', 'String') })
-      expect(unwrapped.types.first).to be_a(Solargraph::Typedef::Path)
+      expect(unwrapped).to be_a(Solargraph::Typedef::Path)
       expect(token.expand({ 'self' => unwrapped }).to_s).to eq('String')
     end
 
-    it 'expands self bound to a typeset holding a typeset to its types' do
-      typeset = Solargraph::ComplexType.parse('Array<Array<Integer>>').to_typedef_typeset
-      param = typeset.types.first.params.first
-      expect(param.types.first).to be_a(Solargraph::Typedef::Typeset)
+    it 'expands self bound to a type parameter to that type' do
+      type = Solargraph::ComplexType.parse('Array<Array<Integer>>').to_typedef_typeset
+      param = type.params.first
+      expect(param).to be_a(Solargraph::Typedef::Type)
       expect(token.expand({ 'self' => param }).to_s).to eq('Array[Integer]')
     end
 
