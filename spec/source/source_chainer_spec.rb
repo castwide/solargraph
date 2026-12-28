@@ -341,4 +341,10 @@ describe Solargraph::Source::SourceChainer do
     type = chain.infer(api_map, Solargraph::Pin::ROOT_PIN, api_map.source_map('test.rb').locals)
     expect(type.tag).to eq('Array<String>')
   end
+
+  it 'chains calls continued from a line ending in a period' do
+    source = Solargraph::Source.load_string("s = 'str'\ns.\n  upcase\nend\n", 'test.rb')
+    chain = described_class.chain(source, Solargraph::Position.new(2, 8))
+    expect(chain.links.map(&:word)).to eq(%w[s upcase])
+  end
 end

@@ -138,11 +138,10 @@ module Solargraph
       # @return [Position]
       def node_position
         @node_position ||= if start_of_word.empty?
-                             # @sg-ignore Need to add nil check here
-                             match = source.code[0, offset].match(/\s*(\.|:+)\s*$/)
+                             # Matching the reversed text from its start runs in linear time
+                             match = source.code[0, offset].to_s.reverse[/\A\s*(\.|:+)\s*/]
                              if match
-                               # @sg-ignore Need to add nil check here
-                               Position.from_offset(source.code, offset - match[0].length)
+                               Position.from_offset(source.code, offset - match.length)
                              else
                                position
                              end
