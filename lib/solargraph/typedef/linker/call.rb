@@ -250,12 +250,14 @@ module Solargraph
           return pin unless typeset.generic?
 
           names = (pin.block.typedef_typeset.generic_names & typeset.generic_names).uniq
+          # @sg-ignore flow sensitive typing needs to handle attrs
           return pin if names.empty?
           return pin if block_passed_by_reference?
 
           inferred = Dictionary.new(api_map, source_map, link.block).infer
           return pin if inferred.undefined?
 
+          # @sg-ignore flow sensitive typing needs to handle attrs
           named_values = names.to_h { |name| [name, inferred] }
           pin.proxy(typeset.expand(named_values).to_complex_type)
         end
