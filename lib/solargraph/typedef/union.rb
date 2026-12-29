@@ -28,6 +28,7 @@ module Solargraph
         union_types.join(' | ')
       end
 
+      # @return [String]
       def to_s_for_complex_type
         union_types.map(&:to_s_for_complex_type).join(', ')
       end
