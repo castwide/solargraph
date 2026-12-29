@@ -20,10 +20,6 @@ module Solargraph
       #   @abstract
       #   @return [String]
 
-      # @!method to_s_for_complex_type
-      #   @abstract
-      #   @return [String]
-
       # @!method extract_generics(other)
       #   @abstract
       #   @param other [Typeset, Type, nil]
