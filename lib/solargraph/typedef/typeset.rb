@@ -6,9 +6,9 @@ module Solargraph
     # describes the value) or a future intersection (every member does).
     #
     # Only methods that work the same however the members combine live
-    # here. How they combine - nullability, rendering, conversion to
-    # ComplexType (which has no AND), generic pairing, undefinedness -
-    # is per kind.
+    # here. How they combine - nullability, rendering, generic pairing,
+    # undefinedness - is per kind. Conversion to ComplexType, itself a
+    # union, belongs to Union alone.
     #
     # @abstract
     class Typeset
@@ -23,10 +23,6 @@ module Solargraph
       # @!method to_s_for_complex_type
       #   @abstract
       #   @return [String]
-
-      # @!method to_complex_type
-      #   @abstract
-      #   @return [ComplexType]
 
       # @!method extract_generics(other)
       #   @abstract
