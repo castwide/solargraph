@@ -39,7 +39,7 @@ Gem::Specification.new do |s|
   s.add_dependency 'kramdown-parser-gfm', '~> 1.1'
   s.add_dependency 'logger', '~> 1.6'
   s.add_dependency 'observer', '~> 0.1'
-  s.add_dependency 'open3', '~> 0.2.1'
+  s.add_dependency 'open3', '>= 0.3.1'
   s.add_dependency 'ostruct', '~> 0.6'
   s.add_dependency 'parser', '~> 3.0'
   s.add_dependency 'prism', '~> 2.1'
