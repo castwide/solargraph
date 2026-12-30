@@ -109,11 +109,10 @@ module Solargraph
         types.reject! { |type| boolean_literal?(type) }
         types.push BOOLEAN
       end
-
-      # The type used to reduce literal +true+ and +false+ types.
-      BOOLEAN = Type.new('Boolean')
     end
 
+    # The type used to reduce literal +true+ and +false+ types.
+    Typeset::BOOLEAN = Type.new('Boolean')
     Typeset::UNDEFINED = Typeset.new([Type::UNDEFINED])
   end
 end

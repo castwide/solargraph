@@ -4,6 +4,7 @@ module Solargraph
   module Pin
     # The base class for map pins.
     #
+    # rubocop:disable-next Metrics/ClassLength
     class Base
       include Common
       include Conversions
@@ -668,6 +669,30 @@ module Solargraph
         result
       end
 
+      # The source locations this pin stands for in go-to-definition.
+      #
+      # A pin that merges several definitions, such as a variable assigned
+      # in more than one place, can override this to list each of them.
+      #
+      # @return [::Array<Location>]
+      def definition_locations
+        [location].compact
+      end
+
+      # Return a copy of this pin at another location, for go-to-definition
+      # to list each of #definition_locations as its own pin.
+      #
+      # @param location [Location]
+      # @return [self]
+      def at_location location
+        return self if location == self.location
+
+        result = dup
+        result.location = location
+        result.instance_variable_set(:@identity, nil)
+        result
+      end
+
       # @deprecated
       # @return [String]
       def identity
@@ -766,6 +791,9 @@ module Solargraph
       attr_writer :return_type
 
       attr_writer :docstring, :directives
+
+      # @return [Location, nil]
+      attr_writer :location
 
       private
 

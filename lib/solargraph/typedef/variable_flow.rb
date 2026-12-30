@@ -32,7 +32,7 @@ module Solargraph
       end
 
       private
-      
+
       # Narrows a typeset by the condition of a single control flow node if
       # the reference is in a branch where the condition is known to be
       # truthy or falsy.
