@@ -226,7 +226,67 @@ describe Solargraph::Library do
     expect(pins.map(&:path)).to include('Foo#bar')
   end
 
+  it 'catalogs a source attached while another thread catalogs' do
+    api_map = Solargraph::ApiMap.new
+    allow(Solargraph::ApiMap).to receive(:new).and_return(api_map)
+    library = described_class.new
+    library.attach Solargraph::Source.load_string('def one; end', 'file.rb', 1)
+    cataloging = Queue.new
+    release = Queue.new
+    held = false
+    allow(api_map).to receive(:catalog).and_wrap_original do |original, *args|
+      unless held
+        held = true
+        cataloging.push true
+        Timeout.timeout(10) { release.pop }
+      end
+      original.call(*args)
+    end
+
+    syncing = Thread.new { library.document_symbols('file.rb') }
+    Timeout.timeout(10) { cataloging.pop }
+    library.attach Solargraph::Source.load_string('def two; end', 'file.rb', 2)
+    release.push true
+    syncing.join(10)
+
+    expect(library.document_symbols('file.rb').map(&:name)).to eq(['two'])
+  end
+
   describe '#references_from' do
+    it 'finds references while another thread is attaching the same source' do
+      library = described_class.new
+      source = Solargraph::Source.load_string(%(
+        def foo(bar)
+          bar
+        end
+      ), 'file.rb', 0)
+      mapping = Queue.new
+      release = Queue.new
+      held = false
+      # Hold the first thread's attach while it maps the source
+      allow(Solargraph::SourceMap).to receive(:map).and_wrap_original do |original, *args|
+        unless held
+          held = true
+          mapping.push true
+          Timeout.timeout(10) { release.pop }
+        end
+        original.call(*args)
+      end
+
+      first = Thread.new { library.attach source }
+      Timeout.timeout(10) { mapping.pop }
+      second = Thread.new do
+        Thread.current.report_on_exception = false
+        library.attach source
+        library.references_from('file.rb', 1, 16)
+      end
+      Thread.pass until second.stop?
+      release.push true
+
+      first.join(10)
+      expect(Timeout.timeout(10) { second.value }.length).to eq(2)
+    end
+
     it 'collects references to a new method on a constant from assignment of Class.new' do
       workspace = Solargraph::Workspace.new('*')
       library = described_class.new(workspace)

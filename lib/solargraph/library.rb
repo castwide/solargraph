@@ -33,6 +33,8 @@ module Solargraph
       # @type [Source, nil]
       @current = nil
       @sync_count = 0
+      # Guards @current and @sync_count; never held while parsing or cataloging
+      @state_mutex = Mutex.new
     end
 
     def inspect
@@ -57,17 +59,20 @@ module Solargraph
     # @param source [Source, nil]
     # @return [void]
     def attach source
-      # @type [String, nil]
-      current_filename = @current&.filename
-      if @current && (!source || current_filename != source.filename) && current_filename && source_map_hash.key?(current_filename) && !workspace.has_file?(current_filename)
-        source_map_hash.delete current_filename
-        source_map_external_require_hash.delete current_filename
-        @external_requires = nil
+      # Map first, so a thread that sees the source attached also finds its map
+      map_source source if source
+      @state_mutex.synchronize do
+        # @type [String, nil]
+        current_filename = @current&.filename
+        if @current && (!source || current_filename != source.filename) && current_filename && source_map_hash.key?(current_filename) && !workspace.has_file?(current_filename)
+          source_map_hash.delete current_filename
+          source_map_external_require_hash.delete current_filename
+          @external_requires = nil
+        end
+        changed = source && @current != source
+        @current = source
+        @sync_count += 1 if changed
       end
-      changed = source && @current != source
-      @current = source
-      maybe_map @current
-      catalog if changed
     end
 
     # True if the specified file is currently attached.
@@ -435,7 +440,7 @@ module Solargraph
     #
     # @return [void]
     def catalog
-      @sync_count += 1
+      @state_mutex.synchronize { @sync_count += 1 }
     end
 
     # @return [Bench]
@@ -574,6 +579,12 @@ module Solargraph
       return unless source
       # @sg-ignore Wrong argument type for Solargraph::Workspace#has_file?: filename expected String, received String, nil
       return unless @current == source || workspace.has_file?(source.filename)
+      map_source source
+    end
+
+    # @param source [Source]
+    # @return [void]
+    def map_source source
       # @sg-ignore OK if source.filename is nil
       source_map_hash[source.filename] = Solargraph::SourceMap.map(source)
     end
@@ -671,13 +682,15 @@ module Solargraph
         return if @sync_count.zero?
         logger.info "Cataloging #{workspace.directory.empty? ? 'generic workspace' : workspace.directory}"
         source_map_hash.each_value { |map| find_external_requires(map) }
-        api_map.catalog bench
+        # Catalog requests made after this snapshot stay counted for the next sync
+        count, snapshot = @state_mutex.synchronize { [@sync_count, bench] }
+        api_map.catalog snapshot
         logger.info "Catalog complete (#{api_map.source_maps.length} files, #{api_map.pins.length} pins)"
         # @todo This needs work
         # logger.info "#{api_map.uncached_yard_gemspecs.length} uncached YARD gemspecs"
         # logger.info "#{api_map.uncached_rbs_collection_gemspecs.length} uncached RBS collection gemspecs"
         cache_next_gemspec
-        @sync_count = 0
+        @state_mutex.synchronize { @sync_count -= count }
       end
     end
   end
