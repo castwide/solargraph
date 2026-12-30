@@ -23,4 +23,14 @@ Example code:
     object.docstring = YARD::Docstring.new('comment <tt>code')
     expect(object.documentation).to include('comment `code`')
   end
+
+  it 'adds YARD note tags' do
+    comment = <<~DOC
+      Normal comment
+
+      @note Additional note
+    DOC
+    object.docstring = YARD::Docstring.new(comment)
+    expect(object.documentation).to include('- Additional note')
+  end
 end

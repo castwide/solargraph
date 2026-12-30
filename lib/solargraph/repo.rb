@@ -397,7 +397,7 @@ module Solargraph
     #
     def use_bundler?
       defined?(Bundler) &&
-        (ENV['BUNDLER_GEMFILE'] == gemfile || ENV['SOLARGRAPH_WITH_BUNDLER'] == 'true')
+        (ENV['BUNDLE_GEMFILE'] == gemfile || ENV['SOLARGRAPH_WITH_BUNDLER'] == 'true')
     end
   end
 end
