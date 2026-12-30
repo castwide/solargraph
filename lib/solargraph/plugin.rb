@@ -7,6 +7,7 @@ module Solargraph
     autoload :Panel,         'solargraph/plugin/panel'
     autoload :ActiveSupport, 'solargraph/plugin/active_support'
     autoload :Macro,         'solargraph/plugin/macro'
+    autoload :DefineMethod,  'solargraph/plugin/define_method'
 
     EMPTY_ADDON = Addon.new.freeze
 
@@ -24,5 +25,6 @@ module Solargraph
 
     Plugin.register ActiveSupport
     Plugin.register Macro
+    Plugin.register DefineMethod
   end
 end
