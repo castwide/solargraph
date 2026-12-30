@@ -36,10 +36,10 @@ module Solargraph
                               source: :core_fill),
         Override.from_comment('Module#module_exec', '@yieldreceiver [::Module<self>]',
                               source: :core_fill),
-        # `Class.new { ... }` resolves to Class#new before rbs 4.4 and to
-        # Class.new from 4.4, neither carrying RBS's [self: Class] binding.
-        # @yieldreceiver can't reference the superclass argument, so this
-        # matches RBS's own unparameterized Class.
+        # Solargraph drops RBS's [self: Class] block binding, and before rbs
+        # 4.4 `Class.new { ... }` resolves to Class#new, not the
+        # Class#initialize carrying it. @yieldreceiver can't reference the
+        # superclass argument, so this matches RBS's unparameterized Class.
         Override.from_comment('Class#new', '@yieldreceiver [::Class]',
                               source: :core_fill),
         Override.from_comment('Class.new', '@yieldreceiver [::Class]',
