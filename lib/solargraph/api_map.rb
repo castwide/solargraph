@@ -116,8 +116,13 @@ module Solargraph
       source_map_hash.each_value do |map|
         conventions_environ.merge map.conventions_environ
       end
+      # Global conventions go in before the first store update so both
+      # updates see the same convention pins.
+      # @todo Determine what needs to be sent to global conventions
+      @global_environ = Convention.for_global(nil)
+      conventions_environ.merge global_environ
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+      if store.update(self.class.core_pinset, conventions_environ.pins, external, addon.pins, iced_pins, live_pins)
         cache.clear
         addon.clear
         Plugin.registry.each do |plugin|
@@ -128,10 +133,10 @@ module Solargraph
         rescue StandardError => e
           Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
         end
-        # @todo Determine what needs to be sent to global conventions
-        conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        # Convention pins precede gem pins so a convention's definition of a
+        # gem method comes first among the pins for its path.
+        cache.clear if store.update(self.class.core_pinset, conventions_environ.pins, external, addon.pins, iced_pins, live_pins)
       end
 
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
@@ -178,6 +183,13 @@ module Solargraph
     # @return [Environ]
     def conventions_environ
       @conventions_environ ||= Environ.new
+    end
+
+    # The part of conventions_environ that global conventions provide
+    #
+    # @return [Environ]
+    def global_environ
+      @global_environ ||= Environ.new
     end
 
     # @param filename [String]
