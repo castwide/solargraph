@@ -6,16 +6,16 @@ module Solargraph
       # @todo Candidate for deprecation
       include Solargraph::Parser::NodeMethods
 
-      attr_reader :var_name, :position, :typeset, :tree
+      attr_reader :var_name, :position, :union, :tree
 
       # @param var_name [String]
       # @param position [Position]
-      # @param typeset [Typedef::Union]
+      # @param union [Typedef::Union]
       # @param tree [Array<Parser::AST::Node>]
-      def initialize var_name, position, typeset, tree
+      def initialize var_name, position, union, tree
         @var_name = var_name
         @position = position
-        @typeset = typeset
+        @union = union
         @tree = tree
       end
 
@@ -23,10 +23,11 @@ module Solargraph
       # the enclosing conditions, e.g., within the +then+ branch of
       # +if a.is_a?(String)+, a reference to +a+ is narrowed to +String+.
       #
+      # @return [Typedef::Union]
       def reduce
-        return typeset if typeset.undefined?
+        return union if union.undefined?
 
-        tree.reduce(typeset) do |set, node|
+        tree.reduce(union) do |set, node|
           narrow_at(set, node, position)
         end
       end
