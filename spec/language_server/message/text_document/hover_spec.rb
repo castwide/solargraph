@@ -47,7 +47,7 @@ describe Solargraph::LanguageServer::Message::TextDocument::Hover do
                                     }
                                   })
     message.process
-    expect(message.result[:contents][:value]).to eq("x\n\n`=~ String`")
+    expect(message.result[:contents][:value]).to eq("x\n\n`=~ String`\n\nType:\n* [::String]")
   end
 
   it 'shows one merged type for a variable assigned in several places' do
@@ -71,6 +71,6 @@ describe Solargraph::LanguageServer::Message::TextDocument::Hover do
                                     }
                                   })
     message.process
-    expect(message.result[:contents][:value]).to eq("x\n\n`=~ Integer, String`")
+    expect(message.result[:contents][:value]).to eq("x\n\n`=~ Integer, String`\n\nType:\n* [::Integer, ::String]")
   end
 end
