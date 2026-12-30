@@ -103,6 +103,12 @@ module Solargraph
         !undefined?
       end
 
+      # @param type [Typeset, Type]
+      def self.normalize type
+        return type if type.is_a?(Type)
+        Typeset.new([type])
+      end
+
       private
 
       def reduce!
