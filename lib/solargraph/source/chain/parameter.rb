@@ -113,6 +113,7 @@ module Solargraph
         # `get 'latest', to: 'posts#show'`, or `'up'` in `get 'up' => 'health#show'`.
         #
         # @return [::Symbol, ::String, nil]
+        # @sg-ignore https://github.com/castwide/solargraph/pull/1418
         def keyword
           return @keyword if defined?(@keyword)
 
@@ -126,6 +127,7 @@ module Solargraph
           pairs = last_argument.children
           pair = pairs.find { |child| child.type == :pair && child.children[1].equal?(literal.node) }
           # @type [::Parser::AST::Node, nil]
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1418
           key = pair&.children&.first
           @keyword = (key.children.first if key && %i[sym str].include?(key.type))
         end
