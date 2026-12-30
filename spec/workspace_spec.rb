@@ -51,6 +51,15 @@ describe Solargraph::Workspace do
     expect(workspace.filenames).not_to include(file_path)
   end
 
+  it 'skips files it does not have permission to read' do
+    unreadable = File.join(dir_path, 'unreadable.rb')
+    File.write unreadable, 'exit'
+    allow(Solargraph::Source).to receive(:load).and_call_original
+    allow(Solargraph::Source).to receive(:load).with(unreadable).and_raise(Errno::EACCES)
+
+    expect(workspace.filenames).to eq([file_path])
+  end
+
   it 'raises an exception for workspace size limits' do
     config = instance_double(Solargraph::Workspace::Config,
                              calculated: Array.new(Solargraph::Workspace::Config::MAX_FILES + 1), max_files: Solargraph::Workspace::Config::MAX_FILES)
@@ -144,5 +153,14 @@ describe Solargraph::Workspace do
     expect do
       described_class.new('./path', config)
     end.not_to raise_error
+  end
+
+  it 'refuses to load path plugins' do
+    allow(Solargraph.logger).to receive(:warn)
+    config = instance_double(Solargraph::Workspace::Config, directory: './path',
+                                                            calculated: ['./path/does_not_exist.rb'], max_files: 5000, require_paths: [], plugins: ['./../fixtures/pwn'])
+    workspace = described_class.new('./path', config)
+    expect(workspace.loaded_plugins).not_to include('./../fixtures/pwn')
+    expect(Solargraph.logger).to have_received(:warn).with(/Refusing to load workspace plugin/)
   end
 end
