@@ -60,6 +60,47 @@ describe Solargraph::Plugin::ActiveSupport do
         expect(pins.map(&:path)).to include('Support::Callbacks::ClassMethods#set_callback')
         expect(pins.map(&:path)).to include('Job::Callbacks::ClassMethods#before_perform')
       end
+
+      it 'extends each ClassMethods module of a deep include chain once' do
+        chain = Solargraph::Source.load_string(%(
+          module A
+            module ClassMethods
+              def from_a; end
+            end
+          end
+
+          module B
+            include A
+            module ClassMethods
+              def from_b; end
+            end
+          end
+
+          module C
+            include B
+            module ClassMethods
+              def from_c; end
+            end
+          end
+
+          module D
+            include C
+            module ClassMethods
+              def from_d; end
+            end
+          end
+
+          class Foo
+            include D
+          end
+        ), 'chain.rb')
+        chain_map = Solargraph::ApiMap.new.map(chain)
+        extends = chain_map.pins.grep(Solargraph::Pin::Reference::Extend).select { |ref| ref.namespace == 'Foo' }
+        expect(extends.map(&:name))
+          .to contain_exactly('A::ClassMethods', 'B::ClassMethods', 'C::ClassMethods', 'D::ClassMethods')
+        expect(chain_map.get_methods('Foo', scope: :class).map(&:path))
+          .to include('A::ClassMethods#from_a', 'D::ClassMethods#from_d')
+      end
     end
 
     context 'without the activesupport gem' do

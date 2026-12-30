@@ -28,19 +28,15 @@ module Solargraph
       # @param api_map [ApiMap]
       # @return [void]
       def rebind api_map
-        @rebind ||= begin
-          maybe_rebind_closure(api_map)
-          maybe_rebind(api_map)
-        end
+        @rebind ||= maybe_rebind(api_map)
       end
 
       def binder
-        return @rebind if @rebind&.defined?
-
+        out = @rebind if @rebind&.defined?
+        # a block without its own receiver runs with the enclosing block's self
         enclosing = closure
-        return enclosing.binder if enclosing.is_a?(Block)
-
-        super
+        out ||= enclosing.binder if enclosing.is_a?(Block)
+        out ||= super
       end
 
       def context
@@ -100,19 +96,11 @@ module Solargraph
 
       private
 
-      # This block's own binder/context fall through to the closure's
-      # rebind when unset, so it must be computed first.
-      #
-      # @param api_map [ApiMap]
-      # @return [void]
-      def maybe_rebind_closure api_map
-        enclosing = closure
-        enclosing.rebind(api_map) if enclosing.is_a?(Block)
-      end
-
       # @param api_map [ApiMap]
       # @return [ComplexType]
       def maybe_rebind api_map
+        enclosing = closure
+        enclosing.rebind(api_map) if enclosing.is_a?(Block)
         return ComplexType::UNDEFINED unless receiver
 
         # @sg-ignore Need to add nil check here
