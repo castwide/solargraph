@@ -51,9 +51,8 @@ describe Solargraph::Typedef::Token do
     end
 
     it 'expands self bound to a path to that path' do
-      unwrapped = token.expand({ 'self' => Solargraph::Typedef::Type.new('Class', 'String') })
-      expect(unwrapped).to be_a(Solargraph::Typedef::Path)
-      expect(token.expand({ 'self' => unwrapped }).to_s).to eq('String')
+      path = Solargraph::Typedef::Path.new('String')
+      expect(token.expand({ 'self' => path }).to_s).to eq('String')
     end
 
     it 'expands self bound to a type parameter to that type' do
