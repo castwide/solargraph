@@ -138,6 +138,14 @@ module Solargraph
       def defined?
         !undefined?
       end
+
+      # A Token such as +generic<U>+ stays a Token so it binds the whole argument.
+      #
+      # @param type [Type, Typeset, Path, Token]
+      # @return [Type, Typeset, Token]
+      def self.normalize type
+        type.is_a?(Path) ? Type.new(type) : type
+      end
     end
 
     # The type used to reduce literal +true+ and +false+ types.
