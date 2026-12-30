@@ -222,7 +222,7 @@ module Solargraph
       raise WorkspaceTooLargeError, "The workspace is too large to index (#{size} files, #{config.max_files} max)" if config.max_files.positive? && size > config.max_files
       config.calculated.each do |filename|
         source_hash[filename] = Solargraph::Source.load(filename)
-      rescue Errno::ENOENT => e
+      rescue Errno::ENOENT, Errno::EACCES => e
         Solargraph.logger.warn("Error loading #{filename}: [#{e.class}] #{e.message}")
       end
     end
