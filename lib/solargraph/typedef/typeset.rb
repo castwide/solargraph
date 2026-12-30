@@ -89,13 +89,12 @@ module Solargraph
         members.flat_map(&:flat_types)
       end
 
-      # A Path or Token becomes a params-less Type; a Type or Typeset is
-      # already a type and passes through.
+      # A Token such as +generic<U>+ stays a Token so it binds the whole argument.
       #
       # @param type [Typeset, Type, Path, Token]
-      # @return [Typeset, Type]
+      # @return [Typeset, Type, Token]
       def self.normalize type
-        return type if type.is_a?(Type) || type.is_a?(Typeset)
+        return type unless type.is_a?(Path)
 
         Type.new(type)
       end
