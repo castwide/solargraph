@@ -6,10 +6,11 @@ module Solargraph
       attr_reader :base, :params
 
       # @param base [Path, Token]
-      # @param params [Array<Path, Token, Typeset>]
+      # @param params [Array<Typeset>]
       def initialize base, *params
         @base = Typedef.tokenize(base)
         @params = params.map { |par| Typedef.tokenize(par) }
+                        .map { |type| Typeset.normalize(type) }
       end
 
       def expand named_values
