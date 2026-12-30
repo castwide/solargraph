@@ -13,10 +13,12 @@ module Solargraph
 
       # @param metagem [Metagem]
       # @param plugins [Array<String>]
-      def initialize metagem, plugins = []
+      # @param repo [Repo, nil] the gems that resolve the metagem's dependencies
+      def initialize metagem, plugins = [], repo: nil
         super()
         @metagem = metagem
         @plugins = plugins
+        @repo = repo
       end
 
       def cache_file
@@ -73,7 +75,7 @@ module Solargraph
         source_maps = files.map { |file| Solargraph::SourceMap.load(file) }
 
         # Generating an ApiMap is necessary for processing macros
-        bench = Bench.new(source_maps: source_maps)
+        bench = Bench.new(source_maps: source_maps, workspace: Workspace.new(metagem: metagem, repo: @repo))
         api_map = ApiMap.new.catalog(bench)
         source_pins = api_map.pins - ApiMap.core_pins - api_map.external.pins
 

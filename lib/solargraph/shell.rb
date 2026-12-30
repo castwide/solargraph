@@ -194,7 +194,7 @@ module Solargraph
       metagems.each do |metagem|
         Collection::Gem.uncache(metagem, plugins) if options[:rebuild]
         puts "Caching #{metagem.name} #{metagem.version} (#{metagem.cache_name})"
-        Collection::Gem.load(metagem, plugins)
+        Collection::Gem.load(metagem, plugins, repo: repo)
       end
       puts "Documentation cached for #{metagems.count} gems."
     end
@@ -211,7 +211,7 @@ module Solargraph
         next if Collection::Gem.cached?(metagem, plugins) || !Collection::Gem.new(metagem, plugins).cacheable?
 
         puts "Caching #{metagem.name} #{metagem.version}"
-        Collection::Gem.load(metagem, plugins)
+        Collection::Gem.load(metagem, plugins, repo: repo)
       end
     end
 
