@@ -10,6 +10,7 @@ module Solargraph
       def initialize base, *params
         @base = Typedef.tokenize(base)
         @params = params.map { |par| Typedef.tokenize(par) }
+                        .map { |type| Typeset.normalize(type) }
       end
 
       # Replace each token in the base or parameters that +named_values+
