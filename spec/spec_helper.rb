@@ -30,7 +30,7 @@ RSpec.configure do |c|
   c.example_status_persistence_file_path = 'rspec-examples.txt'
 
   tmpdir = Dir.mktmpdir
-  orig_cache = ENV['SOLARGRAPH_CACHE']
+  orig_cache = ENV.fetch('SOLARGRAPH_CACHE', nil)
 
   c.before :suite do
     ENV['SOLARGRAPH_CACHE'] = tmpdir
