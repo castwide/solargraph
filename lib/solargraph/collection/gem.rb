@@ -5,6 +5,12 @@ module Solargraph
     # Cacheable gem pins.
     #
     class Gem < Base
+      PIN_FILTER = [
+        Pin::Reference, Pin::ClassVariable, Pin::Constant,
+        Pin::DelegatedMethod, Pin::GlobalVariable, Pin::InstanceVariable,
+        Pin::Method, Pin::Namespace, Pin::Signature, Pin::Singleton
+      ].freeze
+
       include Logging
 
       attr_reader :metagem, :plugins
@@ -79,6 +85,7 @@ module Solargraph
 
         rbs_pins = RbsMap::Gem.pins(metagem)
         RbsMap::Helpers.combine(source_pins, rbs_pins)
+                       .select { |pin| PIN_FILTER.any? { |klass| pin.is_a?(klass) } }
       end
     end
   end
