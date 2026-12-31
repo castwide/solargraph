@@ -23,7 +23,7 @@ describe Solargraph::External do
       repo = Solargraph::Repo.new(File.join('spec', 'fixtures', 'external_bundled_gem'))
       %w[backport reverse_markdown nokogiri].each do |name|
         metagem = repo.find_by_name(name)
-        Solargraph::Collection::Gem.load(metagem) #unless Solargraph::Collection::Gem.cached?(metagem)
+        Solargraph::Collection::Gem.load(metagem)
       end
     end
 
