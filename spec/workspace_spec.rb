@@ -51,6 +51,15 @@ describe Solargraph::Workspace do
     expect(workspace.filenames).not_to include(file_path)
   end
 
+  it 'skips files it does not have permission to read' do
+    unreadable = File.join(dir_path, 'unreadable.rb')
+    File.write unreadable, 'exit'
+    allow(Solargraph::Source).to receive(:load).and_call_original
+    allow(Solargraph::Source).to receive(:load).with(unreadable).and_raise(Errno::EACCES)
+
+    expect(workspace.filenames).to eq([file_path])
+  end
+
   it 'raises an exception for workspace size limits' do
     config = instance_double(Solargraph::Workspace::Config,
                              calculated: Array.new(Solargraph::Workspace::Config::MAX_FILES + 1), max_files: Solargraph::Workspace::Config::MAX_FILES)
