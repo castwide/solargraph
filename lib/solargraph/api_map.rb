@@ -127,7 +127,7 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        cache.clear if store.update(Collection::Core.pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
         uncache ? Typedef.memos.filter(*uncache) : Typedef.memos.clear
       end
 
