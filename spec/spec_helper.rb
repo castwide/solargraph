@@ -2,6 +2,8 @@
 
 require 'bundler/setup'
 require 'webmock/rspec'
+require 'tmpdir'
+
 WebMock.disable_net_connect!(allow_localhost: true)
 unless ENV['SIMPLECOV_DISABLED']
   # set up lcov reporting for undercover
@@ -26,6 +28,18 @@ end
 RSpec.configure do |c|
   # Allow use of --only-failures with rspec, handy for local development
   c.example_status_persistence_file_path = 'rspec-examples.txt'
+
+  tmpdir = Dir.mktmpdir
+  orig_cache = ENV['SOLARGRAPH_CACHE']
+
+  c.before :suite do
+    ENV['SOLARGRAPH_CACHE'] = tmpdir
+  end
+
+  c.after :suite do
+    Solargraph::CacheDir.clear
+    ENV['SOLARGRAPH_CACHE'] = orig_cache
+  end
 end
 require 'solargraph'
 
