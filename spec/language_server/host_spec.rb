@@ -54,6 +54,16 @@ describe Solargraph::LanguageServer::Host do
     end
   end
 
+  it 'configures RuboCop workspace trust from options' do
+    host = described_class.new
+    host.configure({ 'trustedWorkspace' => true })
+    expect(Solargraph::Diagnostics::RubocopHelpers.trusted_workspace).to be(true)
+    host.configure({ 'trustedWorkspace' => false })
+    expect(Solargraph::Diagnostics::RubocopHelpers.trusted_workspace).to be(false)
+  ensure
+    Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = nil
+  end
+
   it 'cancels requests' do
     host = described_class.new
     host.cancel 1
