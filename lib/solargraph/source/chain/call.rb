@@ -227,7 +227,7 @@ module Solargraph
 
             with_block, without_block = overloads.partition(&:block?)
             # @sg-ignore flow sensitive typing should handle is_a? and next
-            # @type Array<Pin::Signature>
+            # @type [Array<Pin::Signature>]
             sorted_overloads = with_block + without_block
             # @type [Pin::Signature, nil]
             new_signature_pin = nil

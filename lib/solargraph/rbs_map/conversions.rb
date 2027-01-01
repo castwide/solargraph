@@ -486,7 +486,7 @@ module Solargraph
       #   related overrides
       # @todo externalize remaining overrides into yaml file, then
       #   allow that to be extended via .solargraph.yml
-      # @type [Hash{Array(String, Symbol, String) => Symbol}
+      # @type [Hash{Array(String, Symbol, String) => Symbol}]
       VISIBILITY_OVERRIDE = {
         ['Rails::Engine', :instance, 'run_tasks_blocks'] => :protected,
         # Should have been marked as both instance and class method in module -e.g., 'module_function'

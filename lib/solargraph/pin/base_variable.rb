@@ -25,10 +25,6 @@ module Solargraph
       # @param assignments [Array<Parser::AST::Node>] Possible
       #   assignments that may have been made to this variable
       # @param mass_assignment [::Array(Parser::AST::Node, Integer), nil]
-      # @param assignment [Parser::AST::Node, nil] First assignment
-      #   that was made to this variable
-      # @param assignments [Array<Parser::AST::Node>] Possible
-      #   assignments that may have been made to this variable
       # @param exclude_return_type [ComplexType, nil] Ensure any
       #   return type returned will never include any of these unique
       #   types in the unique types of its complex type.

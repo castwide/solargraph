@@ -371,6 +371,16 @@ describe Solargraph::TypeChecker do
       expect(checker.problems.first.message).to include('Missing @return tag')
     end
 
+    it 'reports a misspelled @return tag as missing' do
+      checker = type_checker(%(
+        # @retrun [String]
+        def foo
+          'x'
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq(['Missing @return tag for #foo'])
+    end
+
     it 'strips nil from an or-expression fallback in a conditional branch' do
       checker = type_checker(%(
         class Container
