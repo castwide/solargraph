@@ -51,6 +51,8 @@ module Solargraph
         return if update.nil?
         options.merge! update
         logger.level = LOG_LEVELS[options['logLevel']] || DEFAULT_LOG_LEVEL
+        Solargraph::Diagnostics::RubocopHelpers.trusted_workspace =
+          options['trustedWorkspace'] == true
       end
 
       # @return [Hash{String => Boolean, String}]
@@ -685,6 +687,7 @@ module Solargraph
           'formatting' => false,
           'folding' => true,
           'highlights' => true,
+          'trustedWorkspace' => false,
           'logLevel' => 'warn'
         }
       end

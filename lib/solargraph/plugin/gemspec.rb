@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 module Solargraph
-  module Convention
+  module Plugin
     class Gemspec < Base
-      def local source_map
-        return Convention::Base::EMPTY_ENVIRON unless File.basename(source_map.filename).end_with?('.gemspec')
-        @local ||= Environ.new(
-          requires: ['rubygems'],
+      def addon
+        return EMPTY_ADDON unless panel.live_map&.filename && File.basename(panel.live_map.filename).end_with?('.gemspec')
+
+        Addon.new(
+          gem_names: ['rubygems'],
           pins: [
             Solargraph::Pin::Reference::Override.from_comment(
               'Gem::Specification.new',

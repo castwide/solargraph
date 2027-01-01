@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe Solargraph::Convention::Gemfile do
+describe Solargraph::Plugin::Gemfile do
   describe 'parsing Gemfiles' do
     def type_checker code
       Solargraph::TypeChecker.load_string(code, 'Gemfile', :strong)

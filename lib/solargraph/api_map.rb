@@ -18,18 +18,6 @@ module Solargraph
 
     include Equality
 
-    @@core_pins = Collection::Core.load
-
-    # @return [Array<Pin::Base>]
-    def self.core_pins
-      @@core_pins
-    end
-
-    # @return [Pinset]
-    def self.core_pinset
-      @@core_pinset ||= Pinset.new(core_pins)
-    end
-
     # @param pins [Array<Solargraph::Pin::Base>]
     # @param loose_unions [Boolean] if true, a potential type can be
     #   inferred if ANY of the UniqueTypes in the base chain's
@@ -89,7 +77,7 @@ module Solargraph
       @source_map_hash = {}
       conventions_environ.clear
       cache.clear
-      store.update @@core_pins, pins
+      store.update Collection::Core.pinset, pins
       self
     end
 
@@ -121,7 +109,12 @@ module Solargraph
         conventions_environ.merge map.conventions_environ
       end
       external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-      if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+      if store.update(Collection::Core.pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        unless Convention.conventions.empty? || @convention_warning
+          @convention_warning = true
+          Solargraph.logger.warn 'Convention is deprecated and will be removed in a future release. Use a Plugin implementation instead.'
+          Solargraph.logger.warn "Currently registered conventions: #{Convention.conventions.map(&:class).join(',')}"
+        end
         cache.clear
         addon.clear
         Plugin.registry.each do |plugin|
@@ -135,7 +128,7 @@ module Solargraph
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
-        cache.clear if store.update(self.class.core_pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
+        cache.clear if store.update(Collection::Core.pinset, external, conventions_environ.pins, addon.pins, iced_pins, live_pins)
       end
 
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
@@ -155,11 +148,6 @@ module Solargraph
     # @return [Set<Metagem>]
     def unloaded_gems
       external.unloaded_gems
-    end
-
-    # @return [Enumerable<Pin::Base>]
-    def core_pins
-      @@core_pins
     end
 
     # @return [Set<String>]
@@ -893,7 +881,7 @@ module Solargraph
       # namespaces; resolving the generics in the method pins is this
       # class' responsibility
       methods = store.get_methods(fqns, scope: scope, visibility: visibility).sort { |a, b| a.name <=> b.name }
-      logger.info do
+      logger.debug do
         "ApiMap#inner_get_methods(rooted_tag=#{rooted_tag.inspect}, scope=#{scope.inspect}, visibility=#{visibility.inspect}, deep=#{deep.inspect}, skip=#{skip.inspect}, fqns=#{fqns}) - added from store: #{methods}"
       end
       result.concat methods
@@ -916,7 +904,7 @@ module Solargraph
                                                            visibility, true, skip, no_core)
           end
         else
-          logger.info do
+          logger.debug do
             "ApiMap#inner_get_methods(#{fqns}, #{scope}, #{visibility}, #{deep}, #{skip}) - looking for get_extends() from #{fqns}"
           end
           store.get_extends(fqns).reverse.each do |em|
