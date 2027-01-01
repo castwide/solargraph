@@ -830,21 +830,6 @@ module Solargraph
 
     private
 
-    # @param bench [Bench]
-    # @return [Plugin::Addon]
-    def plugin_addon bench
-      result = Plugin::Addon.new
-      panel = Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
-      Plugin.registry.each do |plugin|
-        added = plugin.new(panel).addon
-        result.gem_names.concat added.gem_names
-        result.pins.concat added.pins
-      rescue StandardError => e
-        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
-      end
-      result
-    end
-
     # @param candidates [Array<Pin::BaseVariable>]
     # @param name [String]
     # @param closure [Pin::Closure]
@@ -951,6 +936,21 @@ module Solargraph
     # @return [Hash]
     def path_macros
       @path_macros ||= {}
+    end
+
+    # @param bench [Bench]
+    # @return [Plugin::Addon]
+    def plugin_addon bench
+      result = Plugin::Addon.new
+      panel = Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+      Plugin.registry.each do |plugin|
+        added = plugin.new(panel).addon
+        result.gem_names.concat added.gem_names
+        result.pins.concat added.pins
+      rescue StandardError => e
+        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+      end
+      result
     end
 
     # Get the namespace's type (Class or Module).
