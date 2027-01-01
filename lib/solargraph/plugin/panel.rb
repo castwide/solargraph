@@ -8,7 +8,7 @@ module Solargraph
       attr_reader :api_map, :source_maps, :live_map, :gem_names
 
       # @param api_map [ApiMap]
-      # @param source_maps [Array<SourceMap>]
+      # @param source_maps [Array<SourceMap>, Set<SourceMap>]
       # @param live_map [SourceMap, nil]
       # @param gem_names [Array<String>]
       def initialize api_map:, source_maps: [], live_map: nil, gem_names: []

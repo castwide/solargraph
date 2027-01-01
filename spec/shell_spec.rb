@@ -91,6 +91,7 @@ describe Solargraph::Shell do
 
       before do
         allow(Solargraph::ApiMap).to receive(:load_with_cache).and_return(api_map)
+        allow(api_map).to receive(:catalog_live)
         allow(Solargraph::TypeChecker).to receive(:new).and_return(type_checker)
         allow(type_checker).to receive(:problems).and_return([])
       end
@@ -102,6 +103,42 @@ describe Solargraph::Shell do
         end
 
         expect(output).to include('Typecheck finished in')
+      end
+    end
+
+    context 'with a Gemfile, Rakefile and rake task file' do
+      let(:workspace_dir) { Dir.mktmpdir }
+
+      let(:output) do
+        capture_stdout do
+          shell.options = { level: 'strong', directory: workspace_dir }
+          shell.typecheck
+        rescue SystemExit
+          nil
+        end
+      end
+
+      before do
+        FileUtils.mkdir_p File.join(workspace_dir, 'lib')
+        FileUtils.mkdir_p File.join(workspace_dir, 'rakelib')
+        File.write File.join(workspace_dir, '.solargraph.yml'),
+                   "include:\n  - Gemfile\n  - Rakefile\n  - rakelib/*.rake\n  - lib/*.rb\n"
+        File.write File.join(workspace_dir, 'Gemfile'), "source 'https://rubygems.org'\ngem 'rake'\n"
+        File.write File.join(workspace_dir, 'Rakefile'), "desc 'Say hi'\ntask :hi\n"
+        File.write File.join(workspace_dir, 'rakelib', 'hi.rake'), "desc 'Say hi'\ntask :hi\n"
+        File.write File.join(workspace_dir, 'lib', 'plain.rb'), "gem 'x'\ndesc 'y'\n"
+      end
+
+      after do
+        FileUtils.rm_rf(workspace_dir)
+      end
+
+      it 'resolves the Bundler and Rake DSLs in their own files' do
+        expect(output).not_to include('Gemfile:', 'Rakefile:', 'hi.rake:')
+      end
+
+      it 'keeps the Bundler and Rake DSLs out of other files' do
+        expect(output).to include('plain.rb:1: Unresolved call to gem', 'plain.rb:2: Unresolved call to desc')
       end
     end
   end

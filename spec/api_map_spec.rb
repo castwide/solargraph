@@ -1063,4 +1063,36 @@ describe Solargraph::ApiMap do
     expect(api_map.get_path_pins('Example.foo_one')).to be_one
     expect(api_map.get_path_pins('Example.foo_two')).to be_one
   end
+
+  context 'with a plugin that raises' do
+    let(:failing_plugin) do
+      Class.new(Solargraph::Plugin::Base) do
+        def addon
+          raise 'failing plugin'
+        end
+      end
+    end
+
+    before do
+      Solargraph::Plugin.register failing_plugin
+    end
+
+    after do
+      Solargraph::Plugin.unregister failing_plugin
+    end
+
+    it 'applies the other plugins' do
+      source = Solargraph::Source.load_string(%(
+        class Example
+          # @!macro [attach] example_method
+          #   @!method $1_one
+          def self.example_method(name); end
+
+          example_method :foo
+        end
+      ), 'test.rb')
+      api_map = described_class.new.map(source)
+      expect(api_map.get_path_pins('Example#foo_one')).to be_one
+    end
+  end
 end

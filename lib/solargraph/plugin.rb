@@ -13,6 +13,7 @@ module Solargraph
 
     EMPTY_ADDON = Addon.new.freeze
 
+    # @return [Set<Class<Plugin::Base>>]
     def self.registry
       @registry ||= Set.new
     end
