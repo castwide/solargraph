@@ -21,7 +21,7 @@ module Solargraph
                           unpack_name(child)
                         end
                       end
-              locals.push Solargraph::Pin::LocalVariable.new(
+              narrowings.push Solargraph::Pin::LocalVariable.new(
                 location: loc,
                 closure: region.closure,
                 name: node.children[1].children[0].to_s,
@@ -30,7 +30,9 @@ module Solargraph
                 source: :parser
               )
             end
-            NodeProcessor.process(node.children[2], region, pins, locals, ivars)
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1418
+            #   also needs https://github.com/castwide/solargraph/pull/1416
+            NodeProcessor.process(node.children[2], region, pins, narrowings, ivars)
           end
         end
       end
