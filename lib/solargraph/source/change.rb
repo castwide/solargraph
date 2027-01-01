@@ -63,10 +63,11 @@ module Solargraph
           # @sg-ignore flow sensitive typing needs to handle attrs
           off = Position.to_offset(text, range.start)
           # @sg-ignore Need to add nil check here
-          match = result[0, off].match(/[.:]+\z/)
+          # Matching the reversed text from its start runs in linear time
+          match = result[0, off].reverse[/\A[.:]+/]
           if match
             # @sg-ignore flow sensitive typing should be able to handle redefinition
-            result = result[0, off].sub(/#{match[0]}\z/, ' ' * match[0].length) + result[off..]
+            result = result[0, off - match.length] + (' ' * match.length) + result[off..]
           end
           result
         end

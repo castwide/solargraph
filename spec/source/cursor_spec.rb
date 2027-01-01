@@ -133,4 +133,10 @@ describe Solargraph::Source::Cursor do
     a = source.cursor_at(Solargraph::Position.new(1, 16))
     expect(a.recipient.node).to eq(r.node)
   end
+
+  it 'positions nodes before an operator at the end of multi-line text' do
+    source = Solargraph::Source.load_string("x = a ? b :\n  c\nfoo.")
+    cursor = described_class.new(source, Solargraph::Position.new(2, 4))
+    expect(cursor.node_position).to eq(Solargraph::Position.new(2, 3))
+  end
 end

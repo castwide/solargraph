@@ -117,9 +117,10 @@ module Solargraph
       # @sg-ignore Need to add nil check here
       def end_of_phrase
         @end_of_phrase ||= begin
-          match = phrase.match(/\s*(\.{1}|::)\s*$/)
+          # Matching the reversed text from its start runs in linear time
+          match = phrase.reverse[/\A\s*(\.|::)\s*/]
           if match
-            match[0]
+            match.reverse
           else
             ''
           end
