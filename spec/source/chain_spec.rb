@@ -370,6 +370,11 @@ end
       pins = define_literal("Routes.get(to: 'posts#show')", 17, 'path')
       expect(pins).to be_empty
     end
+
+    it 'does not pass the key of a hash pair to a parameter' do
+      pins = define_literal("Routes.get('posts#show' => 'latest')", 13, 'mapping')
+      expect(pins).to be_empty
+    end
   end
 
   it "follows constant chains" do
