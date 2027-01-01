@@ -1629,5 +1629,88 @@ describe Solargraph::TypeChecker do
       ))
       expect(checker.problems.map(&:message)).to be_empty
     end
+
+    context 'with require_inferred_type_params raised to strong' do
+      # @param code [String]
+      # @param overrides [Hash{Symbol => Symbol}]
+      # @return [Solargraph::TypeChecker]
+      def inferred_params_checker code, overrides = { require_inferred_type_params: :strong }
+        rules = Solargraph::TypeChecker::Rules.new(:strong, overrides)
+        api_map = Solargraph::ApiMap.new(loose_unions: !rules.require_all_unique_types_support_call?)
+        api_map.map(Solargraph::Source.load_string(code, 'test.rb'))
+        Solargraph::TypeChecker.new('test.rb', api_map: api_map, level: :strong, rules: rules)
+      end
+
+      let(:code) do
+        %(
+          # @param types [Array<String>]
+          # @return [Array<String>]
+          def collect types
+            matched = []
+            types.each { |t| matched.push t }
+            matched
+          end
+
+          # @param opts [Hash{Symbol => String}]
+          # @return [void]
+          def htakes opts; end
+
+          # @return [void]
+          def hcaller_uses
+            o = {}
+            htakes o
+          end
+        )
+      end
+
+      it 'reports untyped empty collection literals at their assignments' do
+        problems = inferred_params_checker(code).problems
+        expect(problems.map { |p| [p.location.range.start.line, p.message] })
+          .to eq [[4, 'Empty collection assigned to matched has no @type'],
+                  [15, 'Empty collection assigned to o has no @type']]
+      end
+
+      it 'accepts an empty collection literal with a @type tag' do
+        checker = inferred_params_checker(%(
+          # @param types [Array<String>]
+          # @return [Array<String>]
+          def collect types
+            # @type [Array<String>]
+            matched = []
+            types.each { |t| matched.push t }
+            matched
+          end
+        ))
+        expect(checker.problems.map(&:message)).to be_empty
+      end
+
+      it 'reports untyped collections built by a bare .new' do
+        checker = inferred_params_checker(%(
+          class Foo; end
+
+          # @return [void]
+          def build
+            s = Set.new
+            h = Hash.new
+            a = Array.new(3)
+            f = Foo.new
+            [s, h, a, f]
+          end
+        ))
+        expect(checker.problems.map { |p| [p.location.range.start.line, p.message] })
+          .to eq [[5, 'Empty collection assigned to s has no @type'],
+                  [6, 'Empty collection assigned to h has no @type']]
+      end
+
+      it 'reports nothing with the rule at its default level' do
+        expect(inferred_params_checker(code, {}).problems.map(&:message)).to be_empty
+      end
+
+      it 'still infers an untyped empty array as Array' do
+        checker = inferred_params_checker(code)
+        clip = checker.api_map.clip_at('test.rb', Solargraph::Position.new(6, 13))
+        expect(clip.infer.to_s).to eq('Array')
+      end
+    end
   end
 end
