@@ -10,6 +10,7 @@ module Solargraph
       private
 
       def process_macros
+        panel.api_map.processing_macros = true
         macro_pins = []
         source_maps.each do |source_map|
           method_candidates = source_map.macro_method_candidates(panel.api_map.macro_method_names)
@@ -28,6 +29,8 @@ module Solargraph
           end
         end
         macro_pins
+      ensure
+        panel.api_map.processing_macros = false
       end
     end
   end
