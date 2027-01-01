@@ -61,6 +61,8 @@ module Solargraph
           resolved = []
           unresolved_type = false
           binder.each_unique_type do |context|
+            # @type [::Array<Pin::Method>]
+            stack = []
             if context.duck_type? && context.name[1..] == word
               # explicit: false skips arity checking; the duck type
               # only tells us the method exists, not its signature
@@ -80,7 +82,8 @@ module Solargraph
                                                      gates: name_pin.gates,
                                                      binder: context,
                                                      source: :chain)
-            resolved.concat inferred_pins([pin], api_map, type_name_pin, locals)
+            inferred = inferred_pins([pin], api_map, type_name_pin, locals)
+            resolved.concat(inferred.map { |p| with_ancestor_return_type(p, stack, api_map, type_name_pin, locals) })
           end
           return [] if unresolved_type && !api_map.loose_unions
           return [] if resolved.empty?
@@ -91,6 +94,29 @@ module Solargraph
         end
 
         private
+
+        # A method that documents no return type takes it from the next
+        # method of that name in the receiver's ancestry that does, as
+        # Pin::Method#typify_from_super does from the method's own
+        # namespace, which misses ancestors that only the receiver has,
+        # such as another module it extends.
+        #
+        # @param pin [Pin::Base] the call's pin, from #inferred_pins
+        # @param stack [::Array<Pin::Base>] the receiver's method stack
+        # @param api_map [ApiMap]
+        # @param name_pin [Pin::Base]
+        # @param locals [::Array<Solargraph::Pin::LocalVariable, Solargraph::Pin::Parameter>]
+        # @return [Pin::Base]
+        def with_ancestor_return_type pin, stack, api_map, name_pin, locals
+          return pin unless pin.return_type.undefined? && pin.typify(api_map).undefined?
+
+          stack.drop(1).each do |ancestor|
+            inferred_pins([ancestor], api_map, name_pin, locals).each do |inferred|
+              return pin.proxy(inferred.return_type) if inferred.return_type.defined?
+            end
+          end
+          pin
+        end
 
         # An RBS `def m: (A) -> B | ...` adds overloads to the
         # declaration of the same method that it reopens rather than
