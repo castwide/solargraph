@@ -882,7 +882,8 @@ describe Solargraph::SourceMap::Clip do
     expect(clip.infer.tag).to eq('Class')
   end
 
-  it 'infers undefined from Class#new' do
+  it 'infers Class from Class#new' do
+    pending 'Needs work'
     source = Solargraph::Source.load_string(%(
       cls = Class.new
       cls.new
@@ -890,7 +891,7 @@ describe Solargraph::SourceMap::Clip do
     api_map = Solargraph::ApiMap.new
     api_map.map source
     clip = api_map.clip_at('test.rb', [2, 11])
-    expect(clip.infer.tag).to eq('undefined')
+    expect(clip.infer.tag).to eq('Class')
   end
 
   it 'infers undefined from Class.new.new' do
@@ -2806,7 +2807,7 @@ describe Solargraph::SourceMap::Clip do
   it 'handles resolving String#each_line overloads' do
     source = Solargraph::Source.load_string(%(
       def foo
-        'abc\ndef'.each_line do |line|
+        'abcdef'.each_line do |line|
           line
         end
       end

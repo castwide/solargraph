@@ -52,7 +52,7 @@ module Solargraph
       # @param node [Parser::AST::Node, nil]
       # @param links [::Array<Chain::Link>]
       # @param splat [Boolean]
-      def initialize links, node = nil, splat = false
+      def initialize links, node = nil, splat = false, position: nil
         @links = links.clone
         @links.push UNDEFINED_CALL if @links.empty?
         head = true
@@ -63,12 +63,17 @@ module Solargraph
         end
         @node = node
         @splat = splat
+        @position = position
+      end
+
+      def position
+        @position ||= Range.from_node(node)&.ending
       end
 
       # @return [Chain]
       def base
         # @sg-ignore Need to add nil check here
-        @base ||= Chain.new(links[0..-2])
+        @base ||= Chain.new(links[0..-2], position: position)
       end
 
       # Determine potential Pins returned by this chain of words
