@@ -1,5 +1,23 @@
 # frozen_string_literal: true
 
+# Contributes a fixed set of pins to every source map, standing in for
+# the pins a resolved `require` brings in from a gem or the stdlib.
+# Specs assign #pins, register it, and unregister it again afterwards.
+class RbsPinConvention < Solargraph::Convention::Base
+  class << self
+    # @return [Array<Solargraph::Pin::Base>]
+    attr_accessor :pins
+  end
+
+  self.pins = []
+
+  # @param _source_map [Solargraph::SourceMap]
+  # @return [Solargraph::Environ]
+  def local _source_map
+    Solargraph::Environ.new(pins: self.class.pins)
+  end
+end
+
 describe Solargraph::Source::Chain::Call do
   it 'recognizes core methods that return subtypes' do
     api_map = Solargraph::ApiMap.new
@@ -891,6 +909,281 @@ describe Solargraph::Source::Chain::Call do
 
     clip = api_map.clip_at('test.rb', [14, 14])
     expect(clip.infer.rooted_tags).to eq('::Set<::Foo::Bar::Symbol>')
+  end
+
+  context 'with overloads distinguished by literal-typed parameters' do
+    let(:api_map) do
+      source = Solargraph::Source.load_string(%(
+        class User; end
+        class Post; end
+        class Tag; end
+        module Factory
+          # @overload create(name, *traits, **overrides)
+          #   @param name [:post]
+          #   @return [Post]
+          # @overload create(name, *traits, **overrides)
+          #   @param name [:user, :person]
+          #   @return [User]
+          # @overload create(name, *traits, **overrides)
+          #   @param name ['post']
+          #   @return [Post]
+          # @overload create(name, *traits, **overrides)
+          #   @param name ['tag']
+          #   @return [Tag]
+          def self.create(name, *traits, **overrides); end
+
+          # @overload pick(value)
+          #   @param value [Symbol]
+          #   @return [User]
+          # @overload pick(value)
+          #   @param value [:post]
+          #   @return [Post]
+          def self.pick(value); end
+        end
+        some_var = 'x'.to_sym
+        a = Factory.create(:user)
+        b = Factory.create(:person)
+        c = Factory.create(:post)
+        d = Factory.create(:person, :trait, title: 'x')
+        e = Factory.create('tag')
+        f = Factory.create(some_var)
+        g = Factory.pick(:post)
+        a
+        b
+        c
+        d
+        e
+        f
+        g
+      ), 'test.rb')
+      api_map = Solargraph::ApiMap.new
+      api_map.map source
+      api_map
+    end
+
+    def infer_at line
+      api_map.clip_at('test.rb', [line, 9]).infer.to_s
+    end
+
+    it 'picks the overload whose symbol literal matches the argument' do
+      expect(infer_at(35)).to eq('User')
+      expect(infer_at(37)).to eq('Post')
+    end
+
+    it 'matches any member of a literal union' do
+      expect(infer_at(36)).to eq('User')
+    end
+
+    it 'matches with trailing splat and keyword arguments' do
+      expect(infer_at(38)).to eq('User')
+    end
+
+    it 'matches string literals' do
+      expect(infer_at(39)).to eq('Tag')
+    end
+
+    it 'falls back to the first arity match for non-literal arguments' do
+      expect(infer_at(40)).to eq('Post')
+    end
+
+    it 'does not filter overloads with non-literal parameter types' do
+      expect(infer_at(41)).to eq('User')
+    end
+  end
+
+  it 'matches positional arguments after a splat against the splat, not keyword parameters' do
+    closure = Solargraph::Pin::Namespace.new(name: 'Foo')
+    method = Solargraph::Pin::Method.new(name: 'create', closure: closure, signatures: [])
+    { 'Integer' => ':post', 'String' => ':user' }.each do |klass, name|
+      sig = Solargraph::Pin::Signature.new(generics: [], parameters: [], closure: method,
+                                           return_type: Solargraph::ComplexType.parse(klass))
+      sig.parameters << Solargraph::Pin::Parameter.new(name: 'name', closure: sig,
+                                                       return_type: Solargraph::ComplexType.parse(name))
+      sig.parameters << Solargraph::Pin::Parameter.new(name: 'traits', closure: sig, decl: :restarg,
+                                                       return_type: Solargraph::ComplexType.parse('Symbol'))
+      sig.parameters << Solargraph::Pin::Parameter.new(name: 'title', closure: sig, decl: :kwoptarg,
+                                                       return_type: Solargraph::ComplexType.parse('String'))
+      method.signatures << sig
+    end
+    api_map = Solargraph::ApiMap.new(pins: [closure, method])
+    args = %w[:post :published :pinned].map { |code| Solargraph::Parser.chain(Solargraph::Parser.parse(code)) }
+    chain = Solargraph::Source::Chain.new([described_class.new('create', nil, args)])
+
+    expect(chain.infer(api_map, closure, []).to_s).to eq('Integer')
+  end
+
+  it 'skips overloads whose keyword parameters do not match the keyword arguments' do
+    closure = Solargraph::Pin::Namespace.new(name: 'Foo')
+    method = Solargraph::Pin::Method.new(name: 'add', closure: closure, signatures: [])
+    { 'Integer' => [%w[path], []], 'String' => [%w[library version], %w[resolve]] }.each do |klass, (req, opt)|
+      sig = Solargraph::Pin::Signature.new(generics: [], parameters: [], closure: method,
+                                           return_type: Solargraph::ComplexType.parse(klass))
+      req.each { |name| sig.parameters << Solargraph::Pin::Parameter.new(name: name, closure: sig, decl: :kwarg) }
+      opt.each { |name| sig.parameters << Solargraph::Pin::Parameter.new(name: name, closure: sig, decl: :kwoptarg) }
+      method.signatures << sig
+    end
+    api_map = Solargraph::ApiMap.new(pins: [closure, method])
+    call = Solargraph::Parser.chain(Solargraph::Parser.parse("add(library: 'set', version: '1')")).links.last
+    chain = Solargraph::Source::Chain.new([described_class.new('add', nil, call.arguments)])
+
+    expect(chain.infer(api_map, closure, []).to_s).to eq('String')
+  end
+
+  it 'defines the matched overload at its own location with its own docs' do
+    closure = Solargraph::Pin::Namespace.new(name: 'Foo')
+    method = Solargraph::Pin::Method.new(name: 'create', closure: closure, signatures: [])
+    { 'String' => [':user', 'A user', 1], 'Integer' => [':post', 'A post', 5] }.each do |klass, (name, doc, line)|
+      sig = Solargraph::Pin::Signature.new(
+        generics: [], parameters: [], closure: method, comments: doc,
+        location: Solargraph::Location.new('factories.rb', Solargraph::Range.from_to(line, 0, line, 10)),
+        return_type: Solargraph::ComplexType.parse(klass)
+      )
+      sig.parameters << Solargraph::Pin::Parameter.new(name: 'name', closure: sig,
+                                                       return_type: Solargraph::ComplexType.parse(name))
+      method.signatures << sig
+    end
+    api_map = Solargraph::ApiMap.new(pins: [closure, method])
+    arg = Solargraph::Parser.chain(Solargraph::Parser.parse(':post'))
+    chain = Solargraph::Source::Chain.new([described_class.new('create', nil, [arg])])
+
+    pin = chain.define(api_map, closure, []).first
+
+    expect(pin.location.range.start.line).to eq(5)
+    expect(pin.documentation).to start_with('A post')
+  end
+
+  it 'matches literal-typed parameters on signatures built in code' do
+    closure = Solargraph::Pin::Namespace.new(name: 'Foo')
+    method = Solargraph::Pin::Method.new(name: 'create', closure: closure, signatures: [])
+    { 'String' => %w[:user :person], 'Integer' => %w[:post] }.each do |klass, names|
+      sig = Solargraph::Pin::Signature.new(generics: [], parameters: [], closure: method,
+                                           return_type: Solargraph::ComplexType.parse(klass))
+      sig.parameters << Solargraph::Pin::Parameter.new(name: 'name', closure: sig,
+                                                       return_type: Solargraph::ComplexType.parse(*names))
+      method.signatures << sig
+    end
+    api_map = Solargraph::ApiMap.new(pins: [closure, method])
+    arg = Solargraph::Parser.chain(Solargraph::Parser.parse(':post'))
+    chain = Solargraph::Source::Chain.new([described_class.new('create', nil, [arg])])
+
+    expect(chain.infer(api_map, closure, []).to_s).to eq('Integer')
+  end
+
+  # Serves an RBS file's pins through the public Convention extension
+  # point, standing in for the pins a resolved `require` contributes via
+  # DocMap, so these specs exercise calls into a gem/stdlib method.
+  shared_context 'with a Box declared in RBS' do
+    # create a temporary directory with the scope of the spec
+    around do |example|
+      require 'tmpdir'
+      Dir.mktmpdir('rspec-solargraph-') do |dir|
+        @temp_dir = dir
+        example.run
+      end
+    end
+
+    attr_reader :temp_dir
+
+    let(:conversions) do
+      loader = RBS::EnvironmentLoader.new(core_root: nil, repository: RBS::Repository.new(no_stdlib: false))
+      loader.add(path: Pathname(temp_dir))
+      Solargraph::RbsMap::Conversions.new(loader: loader)
+    end
+
+    before do
+      File.write(File.join(temp_dir, 'box.rbs'), rbs)
+      RbsPinConvention.pins = conversions.pins
+      Solargraph::Convention.register RbsPinConvention
+    end
+
+    after do
+      Solargraph::Convention.unregister RbsPinConvention
+      RbsPinConvention.pins = []
+    end
+
+    # @param code [String]
+    # @param position [Array(Integer, Integer)]
+    # @return [Solargraph::ComplexType]
+    def infer_at code, position
+      api_map = Solargraph::ApiMap.new
+      source = Solargraph::Source.load_string(code, 'test.rb')
+      source_map = Solargraph::SourceMap.map(source)
+      api_map.catalog(Solargraph::Bench.new(source_maps: [source_map], live_map: source_map))
+      api_map.clip_at('test.rb', position).infer
+    end
+  end
+
+  context 'with an RBS-declared generic block-form overload accepting a kwrest parameter' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.start: (Integer val, ?String opt1, ?String opt2) -> Box
+                         | [T] (Integer val, ?String opt1, ?String opt2, **untyped opts) { (Integer v) -> T } -> T
+        end
+      RBS
+    end
+
+    it 'matches a trailing keyword argument to a kwrest parameter instead of the next positional parameter' do
+      type = infer_at(%(
+        Box.start(1, "x", foo: true) do |v|
+          v
+        end
+      ), [2, 10])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
+
+    it 'still resolves the block-form overload when no keyword argument is passed' do
+      type = infer_at(%(
+        Box.start(1, "x") do |v|
+          v
+        end
+      ), [2, 10])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
+  end
+
+  context 'with an overload that requires a positional argument a keyword call omits' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.read: (String path, String? sep, ?chomp: bool) -> Integer
+                        | (String path, ?chomp: bool) -> String
+        end
+      RBS
+    end
+
+    it 'skips the overload whose required positional argument is missing' do
+      code = %(
+        Box.read("x", chomp: false)
+      )
+      type = infer_at(code, [1, code.lines[1].chomp.length])
+      expect(type.rooted_tags).to eq('::String')
+    end
+  end
+
+  context 'with overloads that differ only in which keyword(s) they accept' do
+    include_context 'with a Box declared in RBS'
+
+    let(:rbs) do
+      <<~RBS
+        class Box
+          def self.add: (path: String) -> Integer
+                       | (library: String, ?resolve_dependencies: untyped) -> String
+        end
+      RBS
+    end
+
+    it 'matches a call by the keyword it actually passes, not an earlier overload with an untyped keyword param' do
+      code = %(
+        Box.add(path: "x")
+      )
+      type = infer_at(code, [1, code.lines[1].chomp.length])
+      expect(type.rooted_tags).to eq('::Integer')
+    end
   end
 
   context 'with an RBS declaration of a core method' do
