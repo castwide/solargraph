@@ -7,15 +7,20 @@ module Solargraph
     class Panel
       attr_reader :api_map, :source_maps, :live_map, :gem_names
 
+      # @return [Array<Pin::Base>] pins from gems and stdlib
+      attr_reader :external_pins
+
       # @param api_map [ApiMap]
       # @param source_maps [Array<SourceMap>]
       # @param live_map [SourceMap, nil]
       # @param gem_names [Array<String>]
-      def initialize api_map:, source_maps: [], live_map: nil, gem_names: []
+      # @param external_pins [Array<Pin::Base>]
+      def initialize api_map:, source_maps: [], live_map: nil, gem_names: [], external_pins: []
         @api_map = api_map
         @source_maps = source_maps
         @live_map = live_map
         @gem_names = gem_names
+        @external_pins = external_pins
       end
 
       def pins
