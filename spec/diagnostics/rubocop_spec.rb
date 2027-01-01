@@ -26,9 +26,13 @@ describe Solargraph::Diagnostics::Rubocop do
         inherit_from:
           - file_not_found.yml
       YAML
+      # Workspace configs are only loaded (and therefore only validated)
+      # when the workspace is trusted.
+      Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = true
       example.run
     ensure
       FileUtils.rm_rf(config_file)
+      Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = nil
     end
 
     it 'handles validation errors' do
@@ -42,14 +46,57 @@ describe Solargraph::Diagnostics::Rubocop do
   end
 
   it 'lints only the given code when the source has no filename' do
-    source = Solargraph::Source.load_string("x = 1\n")
+    source = Solargraph::Source.load_string("# frozen_string_literal: true\n\nx = 1\n")
     results = described_class.new.diagnose(source, nil)
 
     expect(results.map { |r| r[:code] }).to eq(['Lint/UselessAssignment'])
   end
 
+  context 'with a malicious workspace config' do
+    let(:fixture_path) do
+      File.absolute_path('spec/fixtures/rubocop-untrusted-config').gsub('\\', '/')
+    end
+    let(:marker_path) { File.join(fixture_path, 'pwned.txt') }
+
+    around do |example|
+      config_file = File.join(fixture_path, '.rubocop.yml')
+      File.write(config_file, <<~YAML)
+        <% File.write(#{marker_path.inspect}, 'ERB payload fired') %>
+        AllCops:
+          NewCops: disable
+      YAML
+      FileUtils.rm_f(marker_path)
+      example.run
+      FileUtils.rm_f(config_file)
+      FileUtils.rm_f(marker_path)
+    ensure
+      Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = nil
+    end
+
+    it 'does not evaluate the workspace config in an untrusted workspace' do
+      file = File.realpath(File.join(fixture_path, 'app.rb.example'))
+      source = Solargraph::Source.load(file)
+      rubocop = described_class.new
+      results = rubocop.diagnose(source, nil)
+      # Diagnostics still run with the default configuration...
+      expect(results).to be_an(Array)
+      # ...but the ERB payload in .rubocop.yml never executes.
+      expect(File).not_to exist(marker_path)
+    end
+
+    it 'loads the workspace config in a trusted workspace' do
+      Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = true
+      file = File.realpath(File.join(fixture_path, 'app.rb.example'))
+      source = Solargraph::Source.load(file)
+      rubocop = described_class.new
+      results = rubocop.diagnose(source, nil)
+      expect(results).to be_an(Array)
+      expect(File).to exist(marker_path)
+    end
+  end
+
   it 'calculates ranges' do
-    file = File.realpath(File.join('spec', 'fixtures', 'rubocop-unused-variable-error', 'app.rb'))
+    file = File.realpath(File.join('spec', 'fixtures', 'rubocop-unused-variable-error', 'app.rb.example'))
     source = Solargraph::Source.load(file)
     rubocop = described_class.new
     results = rubocop.diagnose(source, nil)
