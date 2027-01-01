@@ -20,9 +20,10 @@ describe Solargraph::External do
 
   context 'with cached sources' do
     before(:all) do # rubocop:disable RSpec/BeforeAfterAll
+      repo = Solargraph::Repo.new(File.join('spec', 'fixtures', 'external_bundled_gem'))
       %w[backport reverse_markdown nokogiri].each do |name|
-        metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name(name))
-        Solargraph::Collection::Gem.load(metagem) unless Solargraph::Collection::Gem.cached?(metagem)
+        metagem = repo.find_by_name(name)
+        Solargraph::Collection::Gem.load(metagem)
       end
     end
 
@@ -47,6 +48,7 @@ describe Solargraph::External do
 
     it 'loads gems from transitive dependencies' do
       # nokogiri is a transitive dependency of reverse_markdown
+      puts external.unloaded_gems.map(&:name)
       expect(external.loaded_gems.map(&:name)).to include('nokogiri')
     end
   end
@@ -91,5 +93,17 @@ describe Solargraph::External do
     external = described_class.new(directory, ['net/http'])
     pin_paths = external.pins.map(&:path)
     expect(pin_paths).to include('Net::HTTP')
+  end
+
+  context 'with a default gem whose signatures are in stdlib RBS' do
+    let(:directory) { Dir.pwd }
+
+    it 'types the gem methods from the stdlib signatures' do
+      metagem = Solargraph::Metagem.from_specification(Gem::Specification.find_by_name('benchmark'))
+      Solargraph::Collection::Gem.load(metagem)
+      external = described_class.new(directory, ['benchmark'], ['benchmark'])
+      pins = external.pins.select { |pin| pin.path == 'Benchmark::Tms#real' }
+      expect(pins.map { |pin| pin.return_type.to_s }.uniq).to eq(['Float'])
+    end
   end
 end

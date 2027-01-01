@@ -11,21 +11,7 @@ RSpec.describe Solargraph::LanguageServer::Message::Workspace::DidChangeConfigur
         message = { 'params' => { 'settings' => { 'solargraph' => {} } } }
         described_class.new(host, message).process
 
-        expect(host.options).to eq(
-          'completion' => true,
-          'hover' => true,
-          'symbols' => true,
-          'definitions' => true,
-          'typeDefinitions' => true,
-          'rename' => true,
-          'references' => true,
-          'autoformat' => false,
-          'diagnostics' => true,
-          'formatting' => false,
-          'folding' => true,
-          'highlights' => true,
-          'logLevel' => 'warn'
-        )
+        expect(host.options).to eq(host.default_configuration)
       end
     end
 
@@ -41,21 +27,7 @@ RSpec.describe Solargraph::LanguageServer::Message::Workspace::DidChangeConfigur
         message = { 'params' => { 'settings' => { 'solargraph' => { 'typeDefinitions' => false } } } }
         described_class.new(host, message).process
 
-        expect(host.options).to eq(
-          'completion' => true,
-          'hover' => true,
-          'symbols' => true,
-          'definitions' => true,
-          'typeDefinitions' => false,
-          'rename' => true,
-          'references' => true,
-          'autoformat' => false,
-          'diagnostics' => true,
-          'formatting' => false,
-          'folding' => true,
-          'highlights' => true,
-          'logLevel' => 'warn'
-        )
+        expect(host.options).to eq(host.default_configuration.merge({ 'typeDefinitions' => false }))
       end
     end
 
