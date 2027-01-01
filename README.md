@@ -118,6 +118,22 @@ formatter:
     version: 0.61.0       # formatting
 ```
 
+### RuboCop Workspace Trust
+
+For security reasons, RuboCop diagnostics use RuboCop's default configuration
+unless the workspace is explicitly trusted. Trust can be granted in three ways:
+
+1. The `trustedWorkspace` option in the client's initialization or
+   configuration settings (for example, `"solargraph.trustedWorkspace": true`
+   in your editor settings).
+2. A `trusted: true` value under a top-level `rubocop` key in the global
+   Solargraph config (`~/.config/solargraph/config.yml`).
+3. The `SOLARGRAPH_TRUSTED_WORKSPACE` environment variable, set to `true`
+   or `1`.
+
+Until a workspace is trusted, RuboCop diagnostics still run - they just use
+RuboCop's default configuration instead of the project's `.rubocop.yml`.
+
 ### Integrating Other Editors
 
 The [language server protocol](https://microsoft.github.io/language-server-protocol/specification) is the recommended way for integrating Solargraph into editors and IDEs. Clients can connect using either stdio or TCP. Language client developers should refer to [https://solargraph.org/guides/language-server](https://solargraph.org/guides/language-server).
