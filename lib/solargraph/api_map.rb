@@ -111,7 +111,7 @@ module Solargraph
         unless Convention.conventions.empty? || @convention_warning
           @convention_warning = true
           Solargraph.logger.warn 'Convention is deprecated and will be removed in a future release. Use a Plugin implementation instead.'
-          Solargraph.logger.warn "Currently registered conventions: #{Convention.conventions.join(',')}"
+          Solargraph.logger.warn "Currently registered conventions: #{Convention.conventions.map(&:class).join(',')}"
         end
         cache.clear
         addon.clear
@@ -864,7 +864,7 @@ module Solargraph
       # namespaces; resolving the generics in the method pins is this
       # class' responsibility
       methods = store.get_methods(fqns, scope: scope, visibility: visibility).sort { |a, b| a.name <=> b.name }
-      logger.info do
+      logger.debug do
         "ApiMap#inner_get_methods(rooted_tag=#{rooted_tag.inspect}, scope=#{scope.inspect}, visibility=#{visibility.inspect}, deep=#{deep.inspect}, skip=#{skip.inspect}, fqns=#{fqns}) - added from store: #{methods}"
       end
       result.concat methods
@@ -887,7 +887,7 @@ module Solargraph
                                                            visibility, true, skip, no_core)
           end
         else
-          logger.info do
+          logger.debug do
             "ApiMap#inner_get_methods(#{fqns}, #{scope}, #{visibility}, #{deep}, #{skip}) - looking for get_extends() from #{fqns}"
           end
           store.get_extends(fqns).reverse.each do |em|
