@@ -263,7 +263,11 @@ module Solargraph
         found = source.references(pin.name)
         found.select! do |loc|
           referenced = definitions_at(loc.filename, loc.range.ending.line, loc.range.ending.character)&.first
-          referenced&.path == pin.path
+          if pin.is_a?(Pin::Parameter)
+            referenced.is_a?(Pin::Parameter) && referenced.location == pin.location
+          else
+            referenced&.path == pin.path
+          end
         end
         if pin.path == 'Class#new'
           caller = cursor.chain.base.infer(api_map, clip.send(:closure), clip.locals).first
