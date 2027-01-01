@@ -15,6 +15,7 @@ module Solargraph
 
       # A static pinset for the Ruby core
       #
+      # @return [ApiMap::Pinset]
       def self.pinset
         @pinset ||= ApiMap::Pinset.new(Core.load)
       end
