@@ -29,6 +29,8 @@ module Solargraph
 
     # @!method resolve_rooted(api_map, gates)
     #   @abstract
+    #   Replace each relative name with the fully qualified name the gates
+    #   find for it, keeping any name they don't find.
     #   @param api_map [ApiMap]
     #   @param gates [Array<String>]
     #   @return [Type]
@@ -42,46 +44,61 @@ module Solargraph
 
     # @!method flat_types
     #   @abstract
+    #   The member types of a union, or a single type on its own.
     #   @return [Array<Typedef::Concrete>]
 
     # @!method to_complex_type
     #   @abstract
+    #   The same type as a ComplexType, for code outside Typedef.
     #   @return [ComplexType]
 
     # @!method to_s
     #   @abstract
+    #   Readable form, such as +Array[String] | nil+.
     #   @return [String]
 
     # @!method to_s_for_complex_type
     #   @abstract
+    #   YARD-style form that ComplexType can parse, such as
+    #   +Array<::String>, nil+.
     #   @return [String]
 
     # @!method rooted?
     #   @abstract
+    #   True if every name is fully qualified.
     #   @return [Boolean]
 
     # @!method resolved?
     #   @abstract
+    #   True if every path is rooted and no generic or other placeholder
+    #   token, such as +self+, is left.
     #   @return [Boolean]
 
     # @!method expanded?
     #   @abstract
+    #   True if no generic or other placeholder token is left for #expand
+    #   to replace.
     #   @return [Boolean]
 
     # @!method nullable?
     #   @abstract
+    #   True if nil is the type or a member of the union, but not if only
+    #   a type parameter allows nil.
     #   @return [Boolean]
 
     # @!method generic?
     #   @abstract
+    #   True if a generic token appears anywhere, type parameters included.
     #   @return [Boolean]
 
     # @!method undefined?
     #   @abstract
+    #   True if nothing is known about the type.
     #   @return [Boolean]
 
     # @!method defined?
     #   @abstract
+    #   Opposite of #undefined?.
     #   @return [Boolean]
   end
 end
