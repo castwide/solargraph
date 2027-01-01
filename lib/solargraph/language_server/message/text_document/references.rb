@@ -7,7 +7,7 @@ module Solargraph
         class References < Base
           def process
             locs = host.references_from(params['textDocument']['uri'], params['position']['line'],
-                                        params['position']['character'])
+                                        params['position']['character'], include_super: true)
             result = locs.map do |loc|
               {
                 uri: file_to_uri(loc.filename),
