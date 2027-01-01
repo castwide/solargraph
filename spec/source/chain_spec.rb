@@ -27,6 +27,16 @@ describe Solargraph::Source::Chain do
     expect(pins.first.path).to eq('String')
   end
 
+  it 'logs why it infers undefined from a chain with an unresolved link' do
+    source = Solargraph::Source.load_string('unknown_thing.bar.baz', 'test.rb')
+    api_map = Solargraph::ApiMap.new.map(source)
+    chain = Solargraph::Source::SourceChainer.chain(source, Solargraph::Position.new(0, 19))
+    messages = []
+    allow(Solargraph.logger).to receive(:debug) { |*_args, &block| messages << block&.call }
+    expect(chain.infer(api_map, Solargraph::Pin::ROOT_PIN, [])).to be_undefined
+    expect(messages).to include(/undefined type from/, /undefined - no pins/)
+  end
+
   it "infers types from core classes" do
     api_map = Solargraph::ApiMap.new
     chain = described_class.new([Solargraph::Source::Chain::Constant.new('String')])
