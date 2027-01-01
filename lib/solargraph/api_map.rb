@@ -1070,10 +1070,6 @@ module Solargraph
       @addon ||= Plugin::Addon.new
     end
 
-    def addon
-      @addon ||= Plugin::Addon.new
-    end
-
     protected
 
     # @return [Solargraph::ApiMap::Cache]
