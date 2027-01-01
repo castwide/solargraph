@@ -15,7 +15,7 @@ module Solargraph
         return unless closure_pin.is_a?(Pin::Block)
 
         # the receiver of a block call runs outside the block it receives
-        if Solargraph::Range.from_node(closure_pin.receiver)&.contain?(cursor.range.start)
+        if Solargraph::Range.from_node!(closure_pin.receiver).contain?(cursor.range.start)
           enclosing = closure_pin.closure
           return if enclosing.nil?
 
