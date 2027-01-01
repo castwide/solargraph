@@ -138,7 +138,7 @@ module Solargraph
         end
 
         # The index of the literal in the method call chain.
-        # @return [Integer, nil]
+        # @return [Integer]
         def current_index
           @current_index ||= method_call_chain.node.children[2..].index(literal.node)
         end
