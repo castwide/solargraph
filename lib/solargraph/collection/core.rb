@@ -12,6 +12,12 @@ module Solargraph
       def pins
         @pins ||= RbsMap::Core.pins
       end
+
+      # A static pinset for the Ruby core
+      #
+      def self.pinset
+        @pinset ||= ApiMap::Pinset.new(Core.load)
+      end
     end
   end
 end

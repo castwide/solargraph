@@ -6,12 +6,13 @@ module Solargraph
   #
   module Convention
     autoload :Base,    'solargraph/convention/base'
-    autoload :Gemfile, 'solargraph/convention/gemfile'
-    autoload :Gemspec, 'solargraph/convention/gemspec'
-    autoload :Rakefile, 'solargraph/convention/rakefile'
 
     # @type [Set<Convention::Base>]
     @@conventions = Set.new
+
+    def self.conventions
+      @@conventions
+    end
 
     # @param convention [Class<Convention::Base>]
     # @return [void]
@@ -68,9 +69,5 @@ module Solargraph
       end
       result
     end
-
-    register Gemfile
-    register Gemspec
-    register Rakefile
   end
 end
