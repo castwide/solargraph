@@ -74,14 +74,6 @@ describe Solargraph::Typedef::Typeset do
     end
   end
 
-  describe '#extract_generics' do
-    it 'pairs its first member with a type' do
-      typeset = Solargraph::ComplexType.parse('generic<T>, nil').to_typedef_typeset
-      type = Solargraph::ComplexType.parse('String').to_typedef_typeset
-      expect(typeset.extract_generics(type).transform_values(&:to_s)).to eq({ 'generic<T>' => 'String' })
-    end
-  end
-
   describe '#nullable?' do
     it 'returns true with a nil return type' do
       complex_type = Solargraph::ComplexType.parse('String, nil')
@@ -159,6 +151,14 @@ describe Solargraph::Typedef::Typeset do
     it 'is false when a member is not rooted' do
       typeset = described_class.union(%w[::String Integer].map { |name| Solargraph::Typedef::Type.new(name) })
       expect(typeset).not_to be_rooted
+    end
+  end
+
+  describe '#extract_generics' do
+    it 'extracts generics from a single type' do
+      typeset = Solargraph::ComplexType.parse('generic<T>, nil').to_typedef_typeset
+      type = Solargraph::ComplexType.parse('String').to_typedef_typeset
+      expect(typeset.extract_generics(type).transform_values(&:to_s)).to eq({ 'generic<T>' => 'String' })
     end
   end
 end
