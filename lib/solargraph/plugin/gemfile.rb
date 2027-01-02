@@ -8,7 +8,7 @@ module Solargraph
 
         Addon.new(
           gem_names: ['bundler'],
-          pins: [Pin::Reference::Include.new(name: 'Bundler::Dsl', closure: Pin::ROOT_PIN)]
+          pins: [Pin::Reference::Extend.new(name: 'Bundler::Dsl', closure: Pin::ROOT_PIN)]
         )
       end
     end

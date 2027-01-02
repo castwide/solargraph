@@ -9,7 +9,7 @@ module Solargraph
 
         Addon.new(
           gem_names: ['rake'],
-          pins: [Pin::Reference::Include.new(name: 'Rake::DSL', closure: Pin::ROOT_PIN)]
+          pins: [Pin::Reference::Extend.new(name: 'Rake::DSL', closure: Pin::ROOT_PIN)]
         )
       end
     end

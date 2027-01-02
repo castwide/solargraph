@@ -141,6 +141,64 @@ describe Solargraph::Shell do
         expect(output).to include('plain.rb:1: Unresolved call to gem', 'plain.rb:2: Unresolved call to desc')
       end
     end
+
+    context 'with a gem that extends the top-level object' do
+      let(:workspace_dir) { Dir.mktmpdir }
+
+      let(:gem_dir) { Dir.mktmpdir }
+
+      let(:output) do
+        capture_stdout do
+          shell.options = { level: 'strong', directory: workspace_dir }
+          shell.typecheck
+        rescue SystemExit
+          nil
+        end
+      end
+
+      before do
+        FileUtils.mkdir_p File.join(gem_dir, 'lib')
+        File.write File.join(gem_dir, 'helpers.gemspec'), <<~GEMSPEC
+          Gem::Specification.new do |s|
+            s.name = 'helpers'
+            s.version = '0.1.0'
+            s.summary = 'Helpers'
+            s.authors = ['Solargraph']
+            s.files = ['lib/helpers.rb']
+          end
+        GEMSPEC
+        File.write File.join(gem_dir, 'lib', 'helpers.rb'), <<~RUBY
+          module Helpers
+            # @param name [String]
+            def group name; end
+
+            # @param name [String]
+            def task name; end
+          end
+
+          extend Helpers
+        RUBY
+        FileUtils.mkdir_p File.join(workspace_dir, 'lib')
+        File.write File.join(workspace_dir, '.solargraph.yml'), "include:\n  - Gemfile\n  - Rakefile\n  - lib/*.rb\n"
+        File.write File.join(workspace_dir, 'Gemfile'),
+                   "gem 'rake'\ngem 'helpers', path: '#{gem_dir}'\ngroup :test do\nend\n"
+        File.write File.join(workspace_dir, 'Rakefile'), "task :hi\n"
+        File.write File.join(workspace_dir, 'lib', 'app.rb'), "require 'helpers'\n"
+        install_output, status = Bundler.with_unbundled_env do
+          Open3.capture2e('bundle install --local', chdir: workspace_dir)
+        end
+        raise "Failure installing bundle: #{install_output}" unless status.success?
+      end
+
+      after do
+        FileUtils.rm_rf(workspace_dir)
+        FileUtils.rm_rf(gem_dir)
+      end
+
+      it 'resolves the Bundler and Rake DSLs ahead of the extended methods' do
+        expect(output).not_to include('Gemfile:', 'Rakefile:')
+      end
+    end
   end
 
   describe 'gems' do
