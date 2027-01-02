@@ -36,6 +36,14 @@ module Solargraph
                               source: :core_fill),
         Override.from_comment('Module#module_exec', '@yieldreceiver [::Module<self>]',
                               source: :core_fill),
+        # Solargraph drops RBS's [self: Class] block binding, and before rbs
+        # 4.4 `Class.new { ... }` resolves to Class#new, not the
+        # Class#initialize carrying it. @yieldreceiver can't reference the
+        # superclass argument, so this matches RBS's unparameterized Class.
+        Override.from_comment('Class#new', '@yieldreceiver [::Class]',
+                              source: :core_fill),
+        Override.from_comment('Class.new', '@yieldreceiver [::Class]',
+                              source: :core_fill),
         # RBS does not define Class with a generic, so all calls to
         # generic() return an 'untyped'.  We can do better:
         Override.method_return('Class#allocate', 'self', source: :core_fill)
