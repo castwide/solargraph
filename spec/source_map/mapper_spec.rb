@@ -186,6 +186,23 @@ describe Solargraph::SourceMap::Mapper do
     expect(pin.return_type.tag).to eq('String')
   end
 
+  it 'closes attribute directives attached to methods over their namespace' do
+    map = Solargraph::SourceMap.load_string(%(
+      class Foo
+        # @!attribute [r] bar
+        #   @return [String]
+        def bar; end
+
+        # @!attribute [r] baz
+        #   @return [String]
+        attr_reader :baz
+      end
+    ))
+    foo = map.first_pin('Foo')
+    attribute_pins = map.pins.select { |pin| pin.source == :yard_map && %w[bar baz].include?(pin.name) }
+    expect(attribute_pins.map(&:closure)).to eq([foo, foo])
+  end
+
   it 'processes private visibility directives attached to methods' do
     map = Solargraph::SourceMap.load_string(%(
       class Foo
@@ -1550,6 +1567,19 @@ describe Solargraph::SourceMap::Mapper do
     paths = map.pins.map(&:path)
     expect(paths).to include('Foo#foobaz')
     expect(paths).to include('Bar#barbaz')
+  end
+
+  it 'encloses singleton methods in class_eval receivers' do
+    map = Solargraph::SourceMap.load_string(%(
+      class Foo
+      end
+
+      Foo.class_eval do
+        def self.foobaz; end
+      end
+    ))
+    expect(map.first_pin('Foo.foobaz')).to be_a(Solargraph::Pin::Method)
+    expect(map.first_pin('.foobaz')).to be_nil
   end
 
   it 'sends local variables to remote class_eval receivers' do

@@ -194,6 +194,10 @@ module Solargraph
       end
     end
 
+    def loaded_plugins
+      @loaded_plugins ||= []
+    end
+
     private
 
     # The language server configuration (or an empty hash if the workspace was
@@ -215,18 +219,27 @@ module Solargraph
       raise WorkspaceTooLargeError, "The workspace is too large to index (#{size} files, #{config.max_files} max)" if config.max_files.positive? && size > config.max_files
       config.calculated.each do |filename|
         source_hash[filename] = Solargraph::Source.load(filename)
-      rescue Errno::ENOENT => e
+      rescue Errno::ENOENT, Errno::EACCES => e
         Solargraph.logger.warn("Error loading #{filename}: [#{e.class}] #{e.message}")
       end
     end
 
     # @return [void]
     def require_plugins
+      separators = [File::SEPARATOR, File::ALT_SEPARATOR].compact
+      prefixes = ['./', '../', '~/', '.\\', '..\\']
       config.plugins.each do |plugin|
+        if Pathname.new(plugin).absolute? || plugin.start_with?(*prefixes) ||
+           separators.any? { |sep| plugin.include?(sep) }
+          Solargraph.logger.warn "Refusing to load workspace plugin path '#{plugin}'"
+          next
+        end
         require plugin
+        loaded_plugins.push plugin
       rescue LoadError
         Solargraph.logger.warn "Failed to load plugin '#{plugin}'"
       end
+      loaded_plugins.freeze
     end
 
     # @return [String, nil]

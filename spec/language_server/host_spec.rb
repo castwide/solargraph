@@ -54,6 +54,16 @@ describe Solargraph::LanguageServer::Host do
     end
   end
 
+  it 'configures RuboCop workspace trust from options' do
+    host = described_class.new
+    host.configure({ 'trustedWorkspace' => true })
+    expect(Solargraph::Diagnostics::RubocopHelpers.trusted_workspace).to be(true)
+    host.configure({ 'trustedWorkspace' => false })
+    expect(Solargraph::Diagnostics::RubocopHelpers.trusted_workspace).to be(false)
+  ensure
+    Solargraph::Diagnostics::RubocopHelpers.trusted_workspace = nil
+  end
+
   it 'cancels requests' do
     host = described_class.new
     host.cancel 1
@@ -120,6 +130,33 @@ describe Solargraph::LanguageServer::Host do
     app2_map = host.document_symbols(file2_uri).map(&:path)
     expect(app2_map).to include('Folder2App')
     expect(app2_map).not_to include('Folder1App')
+  end
+
+  it 'never reports mapping progress over 100 percent' do
+    host = described_class.new
+    host.client_capabilities = { 'window' => { 'workDoneProgress' => true } }
+    library = instance_double Solargraph::Library
+    workspace = instance_double Solargraph::Workspace
+    source_map_hash = {}
+    allow(library).to receive_messages(
+      workspace: workspace,
+      source_map_hash: source_map_hash
+    )
+    # The workspace is scanned before mapping begins, but files can still be
+    # added while the mapping pass is running.
+    allow(workspace).to receive(:sources).and_return [1]
+    mapped = 0
+    allow(library).to receive(:next_map) do
+      mapped += 1
+      source_map_hash["test#{mapped}.rb"] = mapped
+      mapped <= 4
+    end
+    host.send :sync_library_map, library
+    output = host.flush
+    percentages = output.scan(/"percentage":(\d+)/).flatten.map(&:to_i)
+    expect(percentages).not_to be_empty
+    expect(percentages.all? { |pct| pct.between? 0, 100 }).to be true
+    expect(output).to include(%("kind":"end"))
   end
 
   it "sends a library's progress to the client" do

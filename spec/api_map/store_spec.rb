@@ -49,6 +49,23 @@ describe Solargraph::ApiMap::Store do
     expect(store.get_path_pins('Bar')).to eq([bar_pin])
   end
 
+  it 'updates a pinset that follows empty pinsets' do
+    foo_pin = Solargraph::Pin::Namespace.new(name: 'Foo')
+    store = described_class.new([], [])
+    store.update([], [foo_pin])
+
+    expect(store.get_path_pins('Foo')).to eq([foo_pin])
+  end
+
+  it 'reuses the previous index for an empty pinset on update' do
+    foo_pin = Solargraph::Pin::Namespace.new(name: 'Foo')
+    bar_pin = Solargraph::Pin::Namespace.new(name: 'Bar')
+    store = described_class.new([foo_pin], [], [])
+    store.update([foo_pin], [bar_pin], [])
+
+    expect(store.indexes[2]).to equal(store.indexes[1])
+  end
+
   # @todo This will become #get_superclass
   describe '#get_superclass' do
     it 'returns simple superclasses' do
