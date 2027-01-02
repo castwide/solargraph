@@ -797,6 +797,27 @@ describe Solargraph::TypeChecker do
       expect(checker.problems.map(&:message)).to be_empty
     end
 
+    it "picks Hash#fetch's Hash::_Key-typed overload for a Symbol key instead of merging in the block form's generic" do
+      checker = type_checker(%(
+        class Foo; end
+
+        class Holder
+          # @return [Hash{Symbol => Class<Foo>}]
+          def registry
+            { x: Foo }
+          end
+
+          # @return [Foo]
+          def use_it
+            # @type [Class<Foo>]
+            clazz = registry.fetch(:x)
+            clazz.new
+          end
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq([])
+    end
+
     context 'with class name available in more than one gate' do
       let(:checker) do
         type_checker(%(
@@ -1197,27 +1218,6 @@ describe Solargraph::TypeChecker do
       # expect 'sub' to be treated as 'Subclass' inside the block, and
       # an error when trying to declare sub as Subclass
       expect(checker.problems.map(&:message)).not_to include('Unresolved call to bar on Base')
-    end
-
-    it "picks Hash#fetch's Hash::_Key-typed overload for a Symbol key instead of merging in the block form's generic" do
-      checker = type_checker(%(
-        class Foo; end
-
-        class Holder
-          # @return [Hash{Symbol => Class<Foo>}]
-          def registry
-            { x: Foo }
-          end
-
-          # @return [Foo]
-          def use_it
-            # @type [Class<Foo>]
-            clazz = registry.fetch(:x)
-            clazz.new
-          end
-        end
-      ))
-      expect(checker.problems.map(&:message)).to eq([])
     end
 
     it 'resolves the operators TrueClass and FalseClass share on Boolean' do
