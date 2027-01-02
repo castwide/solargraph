@@ -97,6 +97,7 @@ module Solargraph
     # @return [self]
     def catalog bench
       start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @bench = bench
       @workspace = bench.workspace
       @source_map_hash = bench.source_map_hash
       # @type [Array<Pin::Base>]
@@ -114,15 +115,7 @@ module Solargraph
           Solargraph.logger.warn "Currently registered conventions: #{Convention.conventions.map(&:class).join(',')}"
         end
         cache.clear
-        addon.clear
-        Plugin.registry.each do |plugin|
-          panel ||= Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
-          added = plugin.new(panel).addon
-          addon.gem_names.concat added.gem_names
-          addon.pins.concat added.pins
-        rescue StandardError => e
-          Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
-        end
+        @addon = plugin_addon(bench)
         # @todo Determine what needs to be sent to global conventions
         conventions_environ.merge Convention.for_global(nil)
         external.update(bench.external_requires.to_a + conventions_environ.requires, addon.gem_names)
@@ -131,6 +124,37 @@ module Solargraph
 
       Solargraph.logger.info "Cataloging ApiMap finished in #{Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time} seconds"
       self
+    end
+
+    # Catalog the last bench again with the specified file as its live map,
+    # caching any gems plugins add for it. Skips the catalog, which clears
+    # the cache, when the plugins add the same addon as now.
+    #
+    # @param filename [String]
+    # @param out [IO, StringIO, nil] The output stream for messages
+    # @return [self]
+    def catalog_live filename, out = $stderr
+      live_bench = Bench.new(source_maps: source_maps, workspace: @bench.workspace,
+                             external_requires: @bench.external_requires, live_map: source_map(filename))
+      live_addon = plugin_addon(live_bench)
+      return self if live_addon.gem_names == addon.gem_names && live_addon.pins == addon.pins
+
+      catalog live_bench
+      return self if external.unloaded_gems.empty?
+
+      cache_unloaded_gems out
+      catalog live_bench
+    end
+
+    # Cache the gems the last catalog found uncached.
+    #
+    # @param out [IO, StringIO, nil] The output stream for messages
+    # @return [void]
+    def cache_unloaded_gems out
+      external.unloaded_gems.each do |metagem|
+        out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
+        Collection::Gem.load metagem, @bench.workspace.config.plugins
+      end
     end
 
     def external
@@ -222,10 +246,7 @@ module Solargraph
       api_map = load(directory, loose_unions: loose_unions)
       return api_map if api_map.external.unloaded_gems.empty?
 
-      api_map.external.unloaded_gems.each do |metagem|
-        out&.puts "Caching gem #{metagem.name} (#{metagem.cache_name})"
-        Collection::Gem.load metagem, api_map.workspace.config.plugins
-      end
+      api_map.cache_unloaded_gems out
       load(directory, loose_unions: loose_unions)
     end
 
@@ -915,6 +936,21 @@ module Solargraph
     # @return [Hash]
     def path_macros
       @path_macros ||= {}
+    end
+
+    # @param bench [Bench]
+    # @return [Plugin::Addon]
+    def plugin_addon bench
+      result = Plugin::Addon.new
+      panel = Plugin::Panel.new(api_map: self, source_maps: bench.source_maps, live_map: bench.live_map, gem_names: external.configured_gem_names)
+      Plugin.registry.each do |plugin|
+        added = plugin.new(panel).addon
+        result.gem_names.concat added.gem_names
+        result.pins.concat added.pins
+      rescue StandardError => e
+        Solargraph.logger.warn "#{plugin} failed - [#{e.class}] #{e.message}"
+      end
+      result
     end
 
     # Get the namespace's type (Class or Module).

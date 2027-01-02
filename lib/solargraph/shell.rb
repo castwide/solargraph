@@ -249,6 +249,7 @@ module Solargraph
       filecount = 0
       time = Benchmark.measure do
         files.each do |file|
+          api_map.catalog_live file, $stdout
           checker = TypeChecker.new(file, api_map: api_map, rules: rules, level: options[:level].to_sym,
                                           workspace: workspace)
           problems = checker.problems

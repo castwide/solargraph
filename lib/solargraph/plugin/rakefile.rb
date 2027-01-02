@@ -4,11 +4,12 @@ module Solargraph
   module Plugin
     class Rakefile < Base
       def addon
-        return EMPTY_ADDON unless panel.live_map&.filename && File.basename(panel.live_map.filename) == 'Rakefile'
+        filename = panel.live_map&.filename
+        return EMPTY_ADDON unless filename && (File.basename(filename) == 'Rakefile' || filename.end_with?('.rake'))
 
         Addon.new(
           gem_names: ['rake'],
-          pins: [Pin::Reference::Include.new(name: 'Rake::DSL', closure: Pin::ROOT_PIN)]
+          pins: [Pin::Reference::Extend.new(name: 'Rake::DSL', closure: Pin::ROOT_PIN)]
         )
       end
     end
