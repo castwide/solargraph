@@ -93,13 +93,14 @@ module Solargraph
 
     # @!method undefined?
     #   @abstract
-    #   True if nothing is known about the type.
+    #   True only for +undefined+, which stands for a type Solargraph
+    #   couldn't work out.
     #   @return [Boolean]
 
     # @!method defined?
     #   @abstract
-    #   True if anything is known about the type, even if it isn't rooted
-    #   or expanded: +Foo+ and +self+ are both defined.
+    #   True for every type but +undefined+, including ones that aren't
+    #   rooted or expanded, such as +Foo+ and +self+.
     #   @return [Boolean]
   end
 end
