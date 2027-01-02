@@ -480,6 +480,27 @@ describe Solargraph::TypeChecker do
       expect(checker.problems.map(&:message)).to include('Not enough arguments to #foo')
     end
 
+    it "picks Hash#fetch's Hash::_Key-typed overload for a Symbol key instead of merging in the block form's generic" do
+      checker = type_checker(%(
+        class Foo; end
+
+        class Holder
+          # @return [Hash{Symbol => Class<Foo>}]
+          def registry
+            { x: Foo }
+          end
+
+          # @return [Foo]
+          def use_it
+            # @type [Class<Foo>]
+            clazz = registry.fetch(:x)
+            clazz.new
+          end
+        end
+      ))
+      expect(checker.problems.map(&:message)).to eq([])
+    end
+
     it 'reports missing param tags' do
       checker = type_checker(%(
         class Foo
@@ -795,27 +816,6 @@ describe Solargraph::TypeChecker do
         end
       ))
       expect(checker.problems.map(&:message)).to be_empty
-    end
-
-    it "picks Hash#fetch's Hash::_Key-typed overload for a Symbol key instead of merging in the block form's generic" do
-      checker = type_checker(%(
-        class Foo; end
-
-        class Holder
-          # @return [Hash{Symbol => Class<Foo>}]
-          def registry
-            { x: Foo }
-          end
-
-          # @return [Foo]
-          def use_it
-            # @type [Class<Foo>]
-            clazz = registry.fetch(:x)
-            clazz.new
-          end
-        end
-      ))
-      expect(checker.problems.map(&:message)).to eq([])
     end
 
     context 'with class name available in more than one gate' do
