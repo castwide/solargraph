@@ -106,6 +106,11 @@ module Solargraph
 
             private
 
+            # @return [StructDefinition::StructDefintionNode, StructDefinition::StructAssignmentNode]
+            def struct_definition_node!
+              Solargraph.must(struct_definition_node) { "#{node.type} node is not a Struct definition" }
+            end
+
             # @return [StructDefinition::StructDefintionNode, StructDefinition::StructAssignmentNode, nil]
             def struct_definition_node
               @struct_definition_node ||= if StructDefintionNode.match?(node)
@@ -125,8 +130,7 @@ module Solargraph
             # @return [YARD::Docstring]
             def parse_comments
               struct_comments = comments_for(node) || ''
-              # @sg-ignore Need to add nil check here
-              struct_definition_node.attributes.each do |attr_node, attr_name|
+              struct_definition_node!.attributes.each do |attr_node, attr_name|
                 comment = comments_for(attr_node)
                 next if comment.nil?
 

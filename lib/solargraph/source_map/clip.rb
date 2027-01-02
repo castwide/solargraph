@@ -15,7 +15,9 @@ module Solargraph
         return unless closure_pin.is_a?(Pin::Block)
 
         # the receiver of a block call runs outside the block it receives
-        if Solargraph::Range.from_node(closure_pin.receiver)&.contain?(cursor.range.start)
+        if closure_pin.receiver &&
+           # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+           Solargraph::Range.from_node(closure_pin.receiver)&.contain?(cursor.range.start)
           enclosing = closure_pin.closure
           return if enclosing.nil?
 
@@ -195,18 +197,20 @@ module Solargraph
         if match
           # @sg-ignore Need to add nil check here
           full = match[1]
-          # @sg-ignore Need to add nil check here
+          raise 'Tag completion matched no type name' unless full
+
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1395
           if full.include?('::')
-            # @sg-ignore Need to add nil check here
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1395
             if full.end_with?('::')
-              # @sg-ignore Need to add nil check here
+              # @sg-ignore https://github.com/castwide/solargraph/pull/1395
               result.concat api_map.get_constants(full[0..-3], *gates)
             else
-              # @sg-ignore Need to add nil check here
+              # @sg-ignore https://github.com/castwide/solargraph/pull/1395
               result.concat api_map.get_constants(full.split('::')[0..-2].join('::'), *gates)
             end
           else
-            # @sg-ignore Need to add nil check here
+            # @sg-ignore https://github.com/castwide/solargraph/pull/1395
             result.concat api_map.get_constants('', full.end_with?('::') ? '' : context_pin.full_context.namespace, *gates) # .select { |pin| pin.name.start_with?(full) }
           end
         end

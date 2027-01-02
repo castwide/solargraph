@@ -5,8 +5,7 @@ module Solargraph
     # A problem reported by TypeChecker.
     #
     class Problem
-      # @todo Missed nil violation
-      # @return [Solargraph::Location]
+      # @return [Solargraph::Location, nil]
       attr_reader :location
 
       # @return [String]
@@ -28,6 +27,11 @@ module Solargraph
         @message = message
         @pin = pin
         @suggestion = suggestion
+      end
+
+      # @return [Solargraph::Location]
+      def location!
+        Solargraph.must(location) { "Problem has no location: #{message}" }
       end
     end
   end

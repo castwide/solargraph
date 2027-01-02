@@ -56,23 +56,27 @@ module Solargraph
       # @return [String] The updated text.
       def repair text
         fixed = new_text.gsub(/[^\s]/, ' ')
-        if range.nil?
-          fixed
-        else
-          result = commit text, fixed
-          # @sg-ignore flow sensitive typing needs to handle attrs
-          off = Position.to_offset(text, range.start)
-          # @sg-ignore Need to add nil check here
-          match = result[0, off].match(/[.:]+\z/)
-          if match
-            # @sg-ignore flow sensitive typing should be able to handle redefinition
-            result = result[0, off].sub(/#{match[0]}\z/, ' ' * match[0].length) + result[off..]
-          end
-          result
-        end
+        return fixed if range.nil?
+
+        result = commit text, fixed
+        # @sg-ignore flow sensitive typing needs to handle attrs
+        off = Position.to_offset(text, range.start)
+        before = Solargraph.must(result[0, off]) { 'Offset is past the end of the repaired text' }
+        after = Solargraph.must(result[off..]) { 'Offset is past the end of the repaired text' }
+        blank_trailing_operator(before, after)
       end
 
       private
+
+      # @param before [String] The text before the change
+      # @param after [String] The text from the change on
+      # @return [String] Both texts, with spaces for any . or : ending before
+      def blank_trailing_operator before, after
+        match = before.match(/[.:]+\z/)
+        return before + after unless match
+
+        before.sub(/#{match}\z/, ' ' * match.to_s.length) + after
+      end
 
       # @param text [String]
       # @param insert [String]

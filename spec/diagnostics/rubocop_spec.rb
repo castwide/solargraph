@@ -45,6 +45,13 @@ describe Solargraph::Diagnostics::Rubocop do
     end
   end
 
+  it 'lints only the given code when the source has no filename' do
+    source = Solargraph::Source.load_string("# frozen_string_literal: true\n\nx = 1\n")
+    results = described_class.new.diagnose(source, nil)
+
+    expect(results.map { |r| r[:code] }).to eq(['Lint/UselessAssignment'])
+  end
+
   context 'with a malicious workspace config' do
     let(:fixture_path) do
       File.absolute_path('spec/fixtures/rubocop-untrusted-config').gsub('\\', '/')

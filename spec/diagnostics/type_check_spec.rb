@@ -25,6 +25,19 @@ describe Solargraph::Diagnostics::TypeCheck do
     expect(result[0][:message]).to include('foo')
   end
 
+  it 'reports problems in line order' do
+    source = Solargraph::Source.load_string(%(
+      def foo
+      end
+
+      def bar
+      end
+    ))
+    api_map.map source
+    result = described_class.new('always', 'strong').diagnose(source, api_map)
+    expect(result.map { |problem| problem[:range][:start][:line] }).to eq([1, 4])
+  end
+
   it 'detects defined parameter types' do
     source = Solargraph::Source.load_string(%(
       # @param bar [String]
