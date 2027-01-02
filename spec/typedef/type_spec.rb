@@ -37,4 +37,19 @@ describe Solargraph::Typedef::Type do
       expect(type).not_to be_generic
     end
   end
+
+  describe '#extract_generics' do
+    let(:generic_array) { described_class.new('Array', 'generic<U>') }
+    let(:nested_array) { described_class.new('Array', described_class.new('Array', 'String')) }
+
+    it 'binds a generic parameter to the whole parameterized argument' do
+      expect(generic_array.extract_generics(nested_array).transform_values(&:to_s))
+        .to eq('generic<U>' => 'Array[String]')
+    end
+
+    it 'expands the binding back into a nested type' do
+      expanded = generic_array.expand(generic_array.extract_generics(nested_array))
+      expect(expanded.to_s).to eq('Array[Array[String]]')
+    end
+  end
 end

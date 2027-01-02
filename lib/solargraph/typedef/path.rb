@@ -13,6 +13,11 @@ module Solargraph
         @rooted = true
       end
 
+      # A path holds no tokens, so this always returns self, which tells
+      # callers using #equal? that nothing changed.
+      #
+      # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [self]
       def expand named_values
         self
       end
@@ -50,6 +55,11 @@ module Solargraph
 
       def generic?
         false
+      end
+
+      # @return [Array<String>]
+      def generic_names
+        []
       end
 
       def extract_generics _

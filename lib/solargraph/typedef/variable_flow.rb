@@ -6,16 +6,16 @@ module Solargraph
       # @todo Candidate for deprecation
       include Solargraph::Parser::NodeMethods
 
-      attr_reader :var_name, :position, :typeset, :tree
+      attr_reader :var_name, :position, :union, :tree
 
       # @param var_name [String]
       # @param position [Position]
-      # @param typeset [Typeset]
+      # @param union [Typedef::Union]
       # @param tree [Array<Parser::AST::Node>]
-      def initialize var_name, position, typeset, tree
+      def initialize var_name, position, union, tree
         @var_name = var_name
         @position = position
-        @typeset = typeset
+        @union = union
         @tree = tree
       end
 
@@ -23,37 +23,38 @@ module Solargraph
       # the enclosing conditions, e.g., within the +then+ branch of
       # +if a.is_a?(String)+, a reference to +a+ is narrowed to +String+.
       #
+      # @return [Typedef::Union]
       def reduce
-        return typeset if typeset.undefined?
+        return union if union.undefined?
 
-        tree.reduce(typeset) do |set, node|
+        tree.reduce(union) do |set, node|
           narrow_at(set, node, position)
         end
       end
 
       private
 
-      # Narrows a typeset by the condition of a single control flow node if
+      # Narrows a union by the condition of a single control flow node if
       # the reference is in a branch where the condition is known to be
       # truthy or falsy.
       #
-      # @param typeset [Typedef::Typeset]
+      # @param union [Typedef::Union]
       # @param node [Parser::AST::Node]
       # @param position [Position]
-      # @return [Typedef::Typeset]
-      def narrow_at typeset, node, position
+      # @return [Typedef::Union]
+      def narrow_at union, node, position
         condition, polarity = condition_and_polarity(node, position)
-        return typeset if condition.nil? || polarity.nil?
+        return union if condition.nil? || polarity.nil?
 
         check = narrowing_check(condition)
-        return typeset unless check
+        return union unless check
 
         name, negated = check
         matches = ->(type) { type.to_s.delete_prefix('::') == name.delete_prefix('::') }
         satisfied = negated ? !polarity : polarity
-        kept = satisfied ? typeset.types.select(&matches) : typeset.types.reject(&matches)
-        result = Typeset.new(kept)
-        result.types.empty? ? typeset : result
+        kept = satisfied ? union.union_types.select(&matches) : union.union_types.reject(&matches)
+        result = Union.new(kept)
+        result.union_types.empty? ? union : result
       end
 
       # The condition of a control flow node and whether it is known to be

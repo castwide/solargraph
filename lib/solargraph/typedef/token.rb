@@ -12,21 +12,32 @@ module Solargraph
         @name = name
       end
 
+      # Replace this token with its value in +named_values+, unwrapping
+      # +Class<T>+ to +T+ when +self+ is bound to a union. Returns self when
+      # +named_values+ does not name it, so callers can use #equal? to tell
+      # whether anything changed.
+      #
+      # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [Token, Path, Type, Typeset]
       def expand named_values
         return self unless named_values[name]
-        if name == 'self' && named_values[name].is_a?(Typedef::Typeset)
-          Typedef::Typeset.new(named_values[name].types.map do |type|
+        if name == 'self' && named_values[name].is_a?(Typedef::Union)
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+          #   Need Hash#[] narrowing keyed by an attr_reader
+          Typedef::Union.new(named_values[name].union_types.map do |type|
             if %w[Class Module].include?(type.base.name)
               if type.params.empty?
-                Typeset::UNDEFINED
+                Union::UNDEFINED
               else
-                Typedef::Typeset.new(type.params)
+                Typedef::Union.new(type.params)
               end
             else
               Typedef.tokenize(type)
             end
           end)
         else
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+          #   Need Hash#[] narrowing keyed by an attr_reader
           Typedef.tokenize(named_values[name])
         end
       end
@@ -45,6 +56,11 @@ module Solargraph
 
       def generic?
         name.start_with?('generic<')
+      end
+
+      # @return [Array<String>]
+      def generic_names
+        generic? ? [name] : []
       end
 
       def extract_generics token

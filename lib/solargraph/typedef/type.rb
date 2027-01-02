@@ -5,17 +5,26 @@ module Solargraph
     class Type
       attr_reader :base, :params
 
-      # @param base [Path, Token]
-      # @param params [Array<Typeset>]
+      # @param base [String, Path, Token]
+      # @param params [Array<Path, Token, Type, Typeset>]
       def initialize base, *params
         @base = Typedef.tokenize(base)
         @params = params.map { |par| Typedef.tokenize(par) }
                         .map { |type| Typeset.normalize(type) }
       end
 
+      # Replace each token in the base or parameters that +named_values+
+      # names. Returns self when nothing was replaced, so callers can use
+      # #equal? to tell whether anything changed.
+      #
+      # @param named_values [Hash{String => String, Typedef::Type, Typedef::Union, Typedef::Path, Typedef::Token}]
+      # @return [Type]
       def expand named_values
         new_base = base.expand(named_values)
         new_params = params.map { |par| par.expand(named_values) }
+        # @sg-ignore https://github.com/apiology/solargraph/pull/591
+        return self if new_base.equal?(base) && new_params.zip(params).all? { |new, old| new.equal?(old) }
+
         Type.new(new_base, *new_params)
       end
 
@@ -28,7 +37,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<Path>]
+      # @param gates [Array<String>]
       # @return [Type]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)
@@ -58,6 +67,14 @@ module Solargraph
 
       def generic?
         all.any?(&:generic?)
+      end
+
+      # The names, e.g., +generic<X>+, of the generic tokens in the base or
+      # parameters.
+      #
+      # @return [Array<String>]
+      def generic_names
+        base.generic_names + params.flat_map(&:generic_names)
       end
 
       def nullable?

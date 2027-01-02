@@ -11,11 +11,12 @@ module Solargraph
     autoload :Filter,       'solargraph/typedef/filter'
     autoload :Expansions,   'solargraph/typedef/expansions'
     autoload :Typeset,      'solargraph/typedef/typeset'
+    autoload :Union,        'solargraph/typedef/union'
     autoload :VariableFlow, 'solargraph/typedef/variable_flow'
 
-    # Convert a value to a Path or Token
-    # @param value [String, Path, Token, Type, Array<String, Path, Token, Type>]
-    # @return [Path, Token, Type]
+    # Convert a value to a Path, Token, Type, or Typeset
+    # @param value [String, Path, Token, Type, Typeset, Array<String, Path, Token, Type, Typeset>]
+    # @return [Path, Token, Type, Typeset]
     def self.tokenize value
       case value
       when String

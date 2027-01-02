@@ -15,4 +15,10 @@ describe Solargraph::Typedef::Token do
     token = described_class.new('nil')
     expect(token).to be_resolved
   end
+
+  it 'expands self bound to a class with no parameter to undefined' do
+    self_type = Solargraph::Typedef::Union.new([Solargraph::Typedef::Type.new('Class')])
+    expanded = described_class.new('self').expand({ 'self' => self_type })
+    expect(expanded).to be_undefined
+  end
 end

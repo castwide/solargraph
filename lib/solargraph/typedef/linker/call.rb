@@ -79,7 +79,7 @@ module Solargraph
             return [Pin::ProxyType.anonymous(ComplexType.parse('::Class'))]
           end
           # @todo Quick and dirty hack to force UniqueType to ComplexType
-          types = ComplexType.new([receiver.context]).to_typedef_typeset.types
+          types = ComplexType.new([receiver.context]).to_typedef_typeset.union_types
           # Each member of a union of types defines the call on its own, e.g.,
           # +nil?+ returns +true+ for +nil+ and +false+ for every other type, so
           # unions are resolved one type at a time, and each member binds +self+
@@ -155,7 +155,7 @@ module Solargraph
           typeset = pin.typedef_typeset
           return pin unless typeset.defined?
 
-          pin.proxy(typeset.expand({ 'self' => Typeset.new([type]) }).to_complex_type)
+          pin.proxy(typeset.expand({ 'self' => Union.new([type]) }).to_complex_type)
         end
 
         # The pins that define a method call for the specified types. Methods
@@ -249,13 +249,15 @@ module Solargraph
           typeset = pin.typedef_typeset
           return pin unless typeset.generic?
 
-          names = (generic_names(pin.block.typedef_typeset) & generic_names(typeset)).uniq
+          names = (pin.block.typedef_typeset.generic_names & typeset.generic_names).uniq
+          # @sg-ignore Unresolved call to empty?
           return pin if names.empty?
           return pin if block_passed_by_reference?
 
           inferred = Dictionary.new(api_map, source_map, link.block).infer
           return pin if inferred.undefined?
 
+          # @sg-ignore Unresolved call to to_h
           named_values = names.to_h { |name| [name, inferred] }
           pin.proxy(typeset.expand(named_values).to_complex_type)
         end
@@ -270,24 +272,6 @@ module Solargraph
 
           link.block.links.any? do |block_link|
             block_link.is_a?(Source::Chain::BlockSymbol) || block_link.is_a?(Source::Chain::BlockVariable)
-          end
-        end
-
-        # The names, e.g., +generic<X>+, of the generic tokens within a
-        # Typedef node.
-        #
-        # @param node [Typedef::Typeset, Typedef::Type, Typedef::Path, Typedef::Token]
-        # @return [Array<String>]
-        def generic_names node
-          case node
-          when Typedef::Typeset
-            node.types.flat_map { |type| generic_names type }
-          when Typedef::Type
-            node.all.flat_map { |part| generic_names part }
-          when Typedef::Token
-            node.generic? ? [node.name] : node.params.flat_map { |par| generic_names Typedef.tokenize(par) }
-          else
-            []
           end
         end
 
@@ -316,7 +300,7 @@ module Solargraph
             arg = link.arguments[idx]
             next if arg.nil?
             token = Typedef.tokenize(Solargraph::Parser::ParserGem::NodeMethods.simple_convert(arg.node))
-            named_values[param.name] = Typeset.new([Type.new(token)])
+            named_values[param.name] = Union.new([Type.new(token)])
           end
           pin.proxy(pin.typedef_typeset.expand(named_values).to_complex_type)
         end
@@ -372,26 +356,10 @@ module Solargraph
         # @return [Pin::Base]
         def expand_self_type pin
           typeset = pin.typedef_typeset
-          return pin unless selfy?(typeset)
-          pin.proxy(typeset.expand({ 'self' => nearest_method_pin.context.to_typedef_typeset }).to_complex_type)
-        end
+          expanded = typeset.expand({ 'self' => nearest_method_pin.context.to_typedef_typeset })
+          return pin if expanded.equal?(typeset)
 
-        # True if the given Typedef node contains a +self+ token, either
-        # as a base or nested within parameters.
-        #
-        # @param node [Typedef::Typeset, Typedef::Type, Typedef::Token, Typedef::Path]
-        # @return [Boolean]
-        def selfy? node
-          case node
-          when Typedef::Typeset
-            node.types.any? { |type| selfy?(type) }
-          when Typedef::Type
-            node.all.any? { |part| selfy?(part) }
-          when Typedef::Token
-            node.name == 'self'
-          else
-            false
-          end
+          pin.proxy(expanded.to_complex_type)
         end
 
         def nearest_method_pin

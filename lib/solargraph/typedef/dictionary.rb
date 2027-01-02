@@ -59,28 +59,28 @@ module Solargraph
 
       # Get the first declared return type without inference.
       #
-      # @return [Typeset]
+      # @return [Union]
       def declare
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:declare), Typeset::UNDEFINED do
+        Typedef.memos.fetch memo_key(:declare), Union::UNDEFINED do
           typify infer: false
         end
       end
 
       # Get the first declared return type or infer the type from code.
       #
-      # @return [Typeset]
+      # @return [Union]
       def infer
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:infer), Typeset::UNDEFINED do
+        Typedef.memos.fetch memo_key(:infer), Union::UNDEFINED do
           typify infer: true
         end
       end
 
-      # @return [Typeset]
+      # @return [Union]
       def context
         # rubocop:disable-next Lint/UselessDefaultValueArgument
-        Typedef.memos.fetch memo_key(:context), Typeset::UNDEFINED do
+        Typedef.memos.fetch memo_key(:context), Union::UNDEFINED do
           break closure.binder.to_typedef_typeset if chain.links.one?
 
           _pins, receiver = define_from_chain
@@ -103,7 +103,7 @@ module Solargraph
 
       def typify infer: true
         pins, receiver = define_from_chain
-        return Typeset::UNDEFINED if pins.empty?
+        return Union::UNDEFINED if pins.empty?
 
         Filter.new(api_map, pins, receiver, infer: infer)
               .typeset

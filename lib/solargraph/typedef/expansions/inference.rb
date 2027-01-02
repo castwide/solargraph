@@ -10,7 +10,7 @@ module Solargraph
           if receiver.is_a?(Pin::Block)
             key = Memoizer::Key.new(api_map, pin.filename, { pin: pin, receiver: receiver, action: :infer })
             # rubocop:disable-next Lint/UselessDefaultValueArgument
-            from_block = Typedef.memos.fetch(key, Typeset::UNDEFINED) do
+            from_block = Typedef.memos.fetch(key, Union::UNDEFINED) do
               Block.expand(api_map, pin, receiver)
             end
             return from_block if from_block.defined?
@@ -18,16 +18,16 @@ module Solargraph
 
           key = Memoizer::Key.new(api_map, pin.filename, { klass: pin.class, location: pin.location, action: :infer })
           # rubocop:disable-next Lint/UselessDefaultValueArgument
-          Typedef.memos.fetch(key, Typeset::UNDEFINED) do
+          Typedef.memos.fetch(key, Union::UNDEFINED) do
             case pin
             when Pin::BaseVariable, Pin::Constant
-              return_typeset_from_node(pin.assignment)
+              return_union_from_node(pin.assignment)
             else
-              return_typeset_from_attribute || return_typeset_from_node(next_node)
+              return_typeset_from_attribute || return_union_from_node(next_node)
             end
           end
         rescue FileNotFoundError => _e
-          Typeset::UNDEFINED
+          Union::UNDEFINED
         end
 
         private
@@ -69,8 +69,8 @@ module Solargraph
         end
 
         # @param parent_node [Parser::AST::Node]
-        # @return [Typeset]
-        def return_typeset_from_node parent_node
+        # @return [Union]
+        def return_union_from_node parent_node
           return ComplexType::NIL.to_typedef_typeset if pin.is_a?(Pin::Method) && pin.node && parent_node.nil?
           return ComplexType::UNDEFINED.to_typedef_typeset if parent_node.nil?
 
@@ -85,8 +85,8 @@ module Solargraph
               types.push result
             end
           end
-          return Typeset::UNDEFINED if types.empty?
-          Typeset.new(types)
+          return Union::UNDEFINED if types.empty?
+          Union.new(types)
         rescue FileNotFoundError
           # @todo Necessary for pins from source maps that are not part of the workspace
           ComplexType::UNDEFINED.to_typedef_typeset
