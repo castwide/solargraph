@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe Solargraph::Typedef::Type do
+describe Solargraph::Typedef::Concrete do
   describe '#expand' do
     it 'resolves simple named tokens to paths' do
       named_values = { 'foo' => 'String' }
