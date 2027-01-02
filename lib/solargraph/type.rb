@@ -65,7 +65,7 @@ module Solargraph
 
     # @!method rooted?
     #   @abstract
-    #   True if every name is fully qualified.
+    #   True if every name is fully qualified: +::Foo+ is, +Foo+ isn't.
     #   @return [Boolean]
 
     # @!method resolved?
@@ -76,8 +76,8 @@ module Solargraph
 
     # @!method expanded?
     #   @abstract
-    #   True if no generic or other placeholder token is left for #expand
-    #   to replace.
+    #   True if no placeholder, such as +self+ or +generic<T>+, is left for
+    #   #expand to replace. +Foo+ is expanded even though it isn't rooted.
     #   @return [Boolean]
 
     # @!method nullable?
@@ -98,7 +98,8 @@ module Solargraph
 
     # @!method defined?
     #   @abstract
-    #   Opposite of #undefined?.
+    #   True if anything is known about the type, even if it isn't rooted
+    #   or expanded: +Foo+ and +self+ are both defined.
     #   @return [Boolean]
   end
 end
