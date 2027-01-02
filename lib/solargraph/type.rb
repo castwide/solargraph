@@ -93,8 +93,8 @@ module Solargraph
 
     # @!method undefined?
     #   @abstract
-    #   True only for +undefined+, which stands for a type Solargraph
-    #   couldn't work out.
+    #   True only for +undefined+, an unknown type that matches any other
+    #   type, like +Any+ in other type systems.
     #   @return [Boolean]
 
     # @!method defined?
