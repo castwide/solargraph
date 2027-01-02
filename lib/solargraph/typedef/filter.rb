@@ -32,7 +32,7 @@ module Solargraph
         @infer
       end
 
-      # @return [Typeset]
+      # @return [Type, Typeset]
       def typeset
         case pins.first
         when Pin::BaseVariable
@@ -52,7 +52,7 @@ module Solargraph
 
       private
 
-      # @return [Typeset]
+      # @return [Type, Typeset]
       def first_declared_or_combined
         return first_declared if first_declared.defined? || !infer?
 
@@ -62,10 +62,10 @@ module Solargraph
           inferred
         end
 
-        Typeset.new(inferred)
+        Typeset.union(inferred)
       end
 
-      # @return [Typeset]
+      # @return [Type, Typeset]
       def first_declared_or_inferred
         return declared_types if declared_types.defined? || !infer?
 
@@ -82,11 +82,11 @@ module Solargraph
       # own type, e.g., +nil?+ returns +true+ for +nil+ and +false+ for every
       # other type.
       #
-      # @return [Typeset]
+      # @return [Type, Typeset]
       def declared_types
         @declared_types ||= begin
           declared = union_receiver? ? pins.map(&:typedef_typeset).select(&:defined?) : []
-          declared.empty? ? first_declared : Typeset.new(declared)
+          declared.empty? ? first_declared : Typeset.union(declared)
         end
       end
 
@@ -94,7 +94,7 @@ module Solargraph
       def union_receiver?
         return false if receiver.nil?
 
-        ComplexType.new([receiver.context]).to_typedef_typeset.types.length > 1
+        ComplexType.new([receiver.context]).to_typedef_typeset.flat_types.length > 1
       end
 
       def first_declared
@@ -111,7 +111,7 @@ module Solargraph
       # from a context where that constant is not visible by that name.
       #
       # @param pin [Pin::Base]
-      # @return [Typeset]
+      # @return [Type, Typeset]
       def expand_root pin
         pin.typedef_typeset.resolve_rooted(api_map, pin.gates)
       end

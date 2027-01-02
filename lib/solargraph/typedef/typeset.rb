@@ -3,12 +3,41 @@
 module Solargraph
   module Typedef
     class Typeset
+      # @return [Array<Type, Path>]
       attr_reader :types
 
-      # @param types [Array<Typeset, Type>]
+      # @param types [Array<Typeset, Type, Path, Token>]
       def initialize types
+        @types = Typeset.reduce(types)
+        return unless @types.one?
+
+        Solargraph.assert_or_log(:typeset_single_member) do
+          "Typeset built with the one member #{@types.first}; use Typeset.union"
+        end
+      end
+
+      # The lone alternative among the given types, or a Typeset when there
+      # are several.
+      #
+      # @overload union(types)
+      #   @param types [Array<Type, Typeset>]
+      #   @return [Type, Typeset]
+      # @overload union(types)
+      #   @param types [Array<Typeset, Type, Path, Token>]
+      #   @return [Typeset, Type, Path, Token]
+      def self.union types
+        members = reduce(types)
+        members.one? ? members.fetch(0) : new(members)
+      end
+
+      # The distinct alternatives among the given types, with nested
+      # typesets flattened and +true+ and +false+ reduced to +Boolean+.
+      #
+      # @param types [Array<Typeset, Type, Path, Token>]
+      # @return [Array<Type, Path, Token>]
+      def self.reduce types
         # @todo Slightly naive reduction of nested typesets to types
-        @types = types.flat_map do |type_or_set|
+        members = types.flat_map do |type_or_set|
           if type_or_set.is_a?(Typeset)
             type_or_set.types
           elsif type_or_set.is_a?(Type) && type_or_set.base.is_a?(Typeset) && type_or_set.params.empty?
@@ -16,25 +45,54 @@ module Solargraph
           else
             type_or_set
           end
-        end
-        reduce!
+        end.uniq(&:to_s)
+        return members unless boolean_literals?(members)
+
+        members.reject { |type| boolean_literal?(type) }.push(BOOLEAN)
+      end
+
+      # True if the types include both of the literal types, +true+ and
+      # +false+. RBS defines +bool+ as +true | false+, which Solargraph
+      # represents as +Boolean+.
+      #
+      # @param types [Array<Type, Path, Token>]
+      # @return [Boolean]
+      def self.boolean_literals? types
+        literals = types.select { |type| boolean_literal?(type) }.map(&:to_s)
+        literals.include?('true') && literals.include?('false')
+      end
+
+      # True if the type is one of the literal types, +true+ or +false+.
+      #
+      # @param type [Type, Path, Token]
+      # @return [Boolean]
+      def self.boolean_literal? type
+        return false unless type.respond_to?(:params)
+
+        type.params.empty? && %w[true false].include?(type.to_s)
       end
 
       # @param named_values [Hash]
       def expand named_values
-        Typeset.new(types.map { |type| type.expand(named_values) })
+        Typeset.union(types.map { |type| type.expand(named_values) })
       end
 
-      # @param typeset [Typeset, nil]
-      def extract_generics typeset
-        return {} unless generic? && typeset.is_a?(Typeset)
+      # Pairs each member with the alternative at the same position in the
+      # given type.
+      #
+      # @param other [Typeset, Type, Path, Token, nil]
+      # @return [Hash{String => Type, Typeset, Path, Token}]
+      def extract_generics other
+        return {} unless generic? && other
+
+        others = other.is_a?(Typeset) ? other.types : [other]
         extracted = {}
-        types.each.with_index { |type, idx| extracted.merge! type.extract_generics(typeset.types[idx]) }
+        types.each.with_index { |type, idx| extracted.merge! type.extract_generics(others[idx]) }
         extracted
       end
 
       def resolve_rooted api_map, gates
-        Typeset.new(types.map { |type| type.resolve_rooted(api_map, gates) })
+        Typeset.union(types.map { |type| type.resolve_rooted(api_map, gates) })
       end
 
       def generic?
@@ -50,32 +108,13 @@ module Solargraph
         ComplexType.new(types.map(&:to_complex_type))
       end
 
+      # @return [Array<Type>]
       def flat_types
         types.flat_map(&:flat_types)
       end
 
       def nullable?
         types.any?(&:nullable?)
-      end
-
-      # True if this typeset contains both of the literal types, +true+ and
-      # +false+. RBS defines +bool+ as +true | false+, which Solargraph
-      # represents as +Boolean+.
-      #
-      # @return [Boolean]
-      def boolean_literals?
-        literals = types.select { |type| boolean_literal?(type) }.map(&:to_s)
-        literals.include?('true') && literals.include?('false')
-      end
-
-      # True if the type is one of the literal types, +true+ or +false+.
-      #
-      # @param type [Type, Path, Token]
-      # @return [Boolean]
-      def boolean_literal? type
-        return false unless type.respond_to?(:params)
-
-        type.params.empty? && %w[true false].include?(type.to_s)
       end
 
       def to_s
@@ -94,25 +133,16 @@ module Solargraph
         !undefined?
       end
 
-      # @param type [Typeset, Type]
+      # A Token such as +generic<U>+ stays a Token so it binds the whole argument.
+      #
+      # @param type [Type, Typeset, Path, Token]
+      # @return [Type, Typeset, Token]
       def self.normalize type
-        return type if type.is_a?(Type)
-        Typeset.new([type])
-      end
-
-      private
-
-      def reduce!
-        types.uniq!(&:to_s)
-        return unless boolean_literals?
-
-        types.reject! { |type| boolean_literal?(type) }
-        types.push BOOLEAN
+        type.is_a?(Path) ? Type.new(type) : type
       end
     end
 
     # The type used to reduce literal +true+ and +false+ types.
     Typeset::BOOLEAN = Type.new('Boolean')
-    Typeset::UNDEFINED = Typeset.new([Type::UNDEFINED])
   end
 end

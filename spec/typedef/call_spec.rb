@@ -354,4 +354,38 @@ describe Solargraph::Typedef::Dictionary do
     call = Solargraph::Typedef::Linker::Call.new(dictionary, dictionary.chain.links.first, dictionary.closure)
     expect(call.resolve.first.typedef_typeset.to_s).to eq('String')
   end
+
+  it 'expands self within a union return type from super' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @return [self, Integer]
+        def me; end
+      end
+      class Bar < Foo
+        def me
+          super
+        end
+      end
+    ), 'test.rb')
+
+    api_map = Solargraph::ApiMap.new.map(source)
+    dictionary = described_class.at(api_map, 'test.rb', [7, 11])
+    expect(dictionary.infer.to_s).to eq('Bar | Integer')
+  end
+
+  it 'infers a generic from the block within a union return type' do
+    source = Solargraph::Source.load_string(%(
+      class Foo
+        # @generic T
+        # @yieldreturn [generic<T>]
+        # @return [generic<T>, Integer]
+        def bar(&blk); end
+      end
+      Foo.new.bar { 'x' }
+    ), 'test.rb')
+
+    api_map = Solargraph::ApiMap.new.map(source)
+    dictionary = described_class.at(api_map, 'test.rb', [7, 15])
+    expect(dictionary.infer.to_s).to eq('String | Integer')
+  end
 end

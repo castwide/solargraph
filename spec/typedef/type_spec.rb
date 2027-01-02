@@ -37,4 +37,20 @@ describe Solargraph::Typedef::Type do
       expect(type).not_to be_generic
     end
   end
+
+  describe '#extract_generics' do
+    it 'pairs with the first alternative of a typeset' do
+      type = Solargraph::ComplexType.parse('Array<generic<T>>').to_typedef_typeset
+      typeset = Solargraph::ComplexType.parse('Array<String>, nil').to_typedef_typeset
+      expect(type.extract_generics(typeset).transform_values(&:to_s)).to eq({ 'generic<T>' => 'String' })
+    end
+
+    it 'binds a generic parameter to a whole nested argument' do
+      type = described_class.new('Array', 'generic<U>')
+      other = described_class.new('Array', described_class.new('Array', 'String'))
+      extracted = type.extract_generics(other)
+      expect(extracted.transform_values(&:to_s)).to eq({ 'generic<U>' => 'Array[String]' })
+      expect(type.expand(extracted).to_s).to eq('Array[Array[String]]')
+    end
+  end
 end

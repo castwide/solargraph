@@ -14,7 +14,7 @@ module Solargraph
     autoload :VariableFlow, 'solargraph/typedef/variable_flow'
 
     # Convert a value to a Path or Token
-    # @param value [String, Path, Token, Type, Array<String, Path, Token, Type>]
+    # @param value [String, Path, Token, Type, Typeset, Array<String, Path, Token, Type>]
     # @return [Path, Token, Type]
     def self.tokenize value
       case value

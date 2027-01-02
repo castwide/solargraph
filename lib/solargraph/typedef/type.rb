@@ -6,7 +6,7 @@ module Solargraph
       attr_reader :base, :params
 
       # @param base [Path, Token]
-      # @param params [Array<Typeset>]
+      # @param params [Array<Type, Typeset, Path, Token>]
       def initialize base, *params
         @base = Typedef.tokenize(base)
         @params = params.map { |par| Typedef.tokenize(par) }
@@ -19,7 +19,13 @@ module Solargraph
         Type.new(new_base, *new_params)
       end
 
-      def extract_generics type
+      # Pairs this type with the first alternative of the given type, as
+      # Typeset#extract_generics pairs its members by position.
+      #
+      # @param other [Type, Typeset, Path, Token, nil]
+      # @return [Hash{String => Type, Typeset, Path, Token}]
+      def extract_generics other
+        type = other.is_a?(Typeset) ? other.types.first : other
         return {} unless generic? && type.is_a?(Type)
 
         extracted = base.extract_generics(type.base) || {}
@@ -28,7 +34,7 @@ module Solargraph
       end
 
       # @param api_map [ApiMap]
-      # @param gates [Array<Path>]
+      # @param gates [Array<String>]
       # @return [Type]
       def resolve_rooted api_map, gates
         new_base = base.resolve_rooted(api_map, gates)
@@ -76,6 +82,7 @@ module Solargraph
         !undefined?
       end
 
+      # @return [Array<Type>]
       def flat_types
         [self]
       end
