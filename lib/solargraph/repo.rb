@@ -82,7 +82,8 @@ module Solargraph
     end
 
     def bundled_directory?
-      directory && File.file?(gemfile) && File.file?(lockfile)
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1258
+      gemfile && lockfile && File.file?(gemfile) && File.file?(lockfile)
     end
 
     # Load bundled metagems by reading the active bundler definition or parsing
@@ -116,6 +117,7 @@ module Solargraph
 
     def build_from_gemfile_lock
       require 'bundler'
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1494
       parser = Bundler::LockfileParser.new(File.read(lockfile))
       metagems = []
       parsed = Set.new
@@ -176,6 +178,7 @@ module Solargraph
       remote = options['path'] || options['remote']
       root = File.expand_path(remote.to_s, directory)
       spec_file = File.join(root, "#{spec.name}.gemspec")
+      # @sg-ignore https://github.com/castwide/solargraph/pull/1338
       spec_file = Dir[File.join(root, '*.gemspec')].first unless File.file?(spec_file)
       Metagem.new(name: spec.name,
                   full_path: root,
@@ -194,6 +197,7 @@ module Solargraph
       git_home_paths.each do |home|
         Dir[File.join(home, 'bundler', 'gems', "*#{spec.name}-#{scope}*")].each do |dir|
           spec_file = File.join(dir, "#{spec.name}.gemspec")
+          # @sg-ignore https://github.com/castwide/solargraph/pull/1338
           spec_file = Dir[File.join(dir, '*.gemspec')].first unless File.file?(spec_file)
           next unless spec_file && File.file?(spec_file)
           return Metagem.new(name: spec.name,
