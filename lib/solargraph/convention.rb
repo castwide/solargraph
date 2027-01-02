@@ -10,6 +10,7 @@ module Solargraph
     # @type [Set<Convention::Base>]
     @@conventions = Set.new
 
+    # @return [Set<Convention::Base>]
     def self.conventions
       @@conventions
     end

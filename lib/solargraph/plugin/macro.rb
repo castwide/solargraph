@@ -9,10 +9,13 @@ module Solargraph
 
       private
 
+      # @return [Array<Pin::Base>]
       def process_macros
         macro_pins = []
         source_maps.each do |source_map|
+          # @sg-ignore https://github.com/apiology/solargraph/pull/437
           method_candidates = source_map.macro_method_candidates(panel.api_map.macro_method_names)
+          # @sg-ignore https://github.com/apiology/solargraph/pull/437
           method_candidates.each do |node|
             closure = source_map.locate_closure_pin(node.location.line, node.location.column)
             chain = Solargraph::Parser::ParserGem::NodeChainer.chain(node)

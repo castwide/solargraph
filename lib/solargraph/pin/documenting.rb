@@ -30,6 +30,10 @@ module Solargraph
     # A module to add the Pin::Base#documentation method.
     #
     module Documenting
+      # @!method docstring
+      #   @abstract
+      #   @return [YARD::Docstring]
+
       # A documentation formatter that either performs Markdown conversion for
       # text, or applies backticks for code blocks.
       #
@@ -113,7 +117,7 @@ module Solargraph
         left = text.lines.map do |line|
           match = line.match(/^ +/)
           next 0 unless match
-          # @sg-ignore Need to add nil check here
+          # @sg-ignore Unresolved call to length on String, nil
           match[0].length
         end.min
         return text if left.nil? || left.zero?
