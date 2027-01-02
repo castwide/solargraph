@@ -25,7 +25,7 @@ module Solargraph
       # @param other [Type, Typeset, Path, Token, nil]
       # @return [Hash{String => Type, Typeset, Path, Token}]
       def extract_generics other
-        type = Typeset.alternatives([other]).first
+        type = other.is_a?(Typeset) ? other.types.first : other
         return {} unless generic? && type.is_a?(Type)
 
         extracted = base.extract_generics(type.base) || {}
@@ -82,14 +82,8 @@ module Solargraph
         !undefined?
       end
 
-      def flat_types
-        [self]
-      end
-
-      # The alternatives, any one of which describes the value.
-      #
       # @return [Array<Type>]
-      def alternatives
+      def flat_types
         [self]
       end
 

@@ -8,7 +8,7 @@ module Solargraph
 
       # @param types [Array<Typeset, Type, Path, Token>]
       def initialize types
-        @types = Typeset.alternatives(types)
+        @types = Typeset.reduce(types)
         return unless @types.one?
 
         Solargraph.assert_or_log(:typeset_single_member) do
@@ -26,7 +26,7 @@ module Solargraph
       #   @param types [Array<Typeset, Type, Path, Token>]
       #   @return [Typeset, Type, Path, Token]
       def self.union types
-        members = alternatives(types)
+        members = reduce(types)
         members.one? ? members.fetch(0) : new(members)
       end
 
@@ -35,7 +35,7 @@ module Solargraph
       #
       # @param types [Array<Typeset, Type, Path, Token>]
       # @return [Array<Type, Path, Token>]
-      def self.alternatives types
+      def self.reduce types
         # @todo Slightly naive reduction of nested typesets to types
         members = types.flat_map do |type_or_set|
           if type_or_set.is_a?(Typeset)
@@ -85,7 +85,7 @@ module Solargraph
       def extract_generics other
         return {} unless generic? && other
 
-        others = Typeset.alternatives([other])
+        others = other.is_a?(Typeset) ? other.types : [other]
         extracted = {}
         types.each.with_index { |type, idx| extracted.merge! type.extract_generics(others[idx]) }
         extracted
@@ -108,15 +108,9 @@ module Solargraph
         ComplexType.new(types.map(&:to_complex_type))
       end
 
+      # @return [Array<Type>]
       def flat_types
         types.flat_map(&:flat_types)
-      end
-
-      # The alternatives, any one of which describes the value.
-      #
-      # @return [Array<Type, Path>]
-      def alternatives
-        types
       end
 
       def nullable?

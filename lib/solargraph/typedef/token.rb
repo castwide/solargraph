@@ -18,7 +18,7 @@ module Solargraph
         bound = named_values[name]
         return self unless bound
         if name == 'self' && (bound.is_a?(Typedef::Typeset) || bound.is_a?(Typedef::Type))
-          Typedef::Typeset.union(Typedef::Typeset.alternatives([bound]).map do |type|
+          Typedef::Typeset.union(Typedef::Typeset.union([bound]).flat_types.map do |type|
             if type.is_a?(Typedef::Type) && %w[Class Module].include?(type.base.name)
               if type.params.empty?
                 Type::UNDEFINED
